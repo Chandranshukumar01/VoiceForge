@@ -1,0 +1,901 @@
+/* VoiceForge Premium Theme - ROG Gaming Edition
+ * Inspired by ASUS Republic of Gamers aesthetic
+ * Aggressive dark theme with crimson/cyan accents
+ */
+
+/* ===== Google Fonts Import ===== */
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap');
+
+/* ===== Root Variables (ROG Dark Theme) ===== */
+:root {
+    /* Primary Colors - Crimson Red */
+    --primary: #ff0033;
+    --primary-light: #ff3355;
+    --primary-dark: #cc0029;
+    --primary-glow: rgba(255, 0, 51, 0.5);
+
+    /* Secondary Colors - Electric Cyan */
+    --secondary: #00d4ff;
+    --secondary-light: #33ddff;
+    --secondary-dark: #00a8cc;
+    --secondary-glow: rgba(0, 212, 255, 0.5);
+
+    /* Accent Colors */
+    --accent-orange: #ff6600;
+    --accent-purple: #9333ea;
+    --success: #00ff88;
+    --warning: #ffaa00;
+    --error: #ff0055;
+
+    /* Background Colors - Pure Black */
+    --bg-primary: #000000;
+    --bg-secondary: #0a0a0a;
+    --bg-card: #121212;
+    --bg-card-hover: #1a1a1a;
+    --bg-elevated: #1e1e1e;
+
+    /* Text Colors */
+    --text-primary: #ffffff;
+    --text-secondary: #b0b0b0;
+    --text-muted: #666666;
+    --text-accent: #ff0033;
+
+    /* Border Colors */
+    --border: #2a2a2a;
+    --border-light: #3a3a3a;
+    --border-glow: #ff0033;
+
+    /* Gradients */
+    --gradient-primary: linear-gradient(135deg, #ff0033 0%, #ff6600 100%);
+    --gradient-secondary: linear-gradient(135deg, #00d4ff 0%, #9333ea 100%);
+    --gradient-dark: linear-gradient(180deg, #000000 0%, #0a0a0a 50%, #121212 100%);
+    --gradient-cyber: linear-gradient(135deg, #ff0033 0%, #00d4ff 100%);
+    --gradient-card: linear-gradient(145deg, #1a1a1a 0%, #0d0d0d 100%);
+
+    /* Shadows & Glows */
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.7);
+    --glow-red: 0 0 20px rgba(255, 0, 51, 0.4), 0 0 40px rgba(255, 0, 51, 0.2);
+    --glow-cyan: 0 0 20px rgba(0, 212, 255, 0.4), 0 0 40px rgba(0, 212, 255, 0.2);
+    --glow-intense: 0 0 30px rgba(255, 0, 51, 0.6), 0 0 60px rgba(255, 0, 51, 0.3);
+
+    /* Typography */
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Rajdhani', sans-serif;
+
+    /* Spacing */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 32px;
+    --space-2xl: 48px;
+
+    /* Border Radius */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+
+    /* Transitions */
+    --transition-fast: 0.15s ease;
+    --transition-normal: 0.3s ease;
+    --transition-slow: 0.5s ease;
+}
+
+/* ===== IVORY & GOLD LUXURY LIGHT THEME ===== 
+ * Premium aesthetic inspired by Apple, Aesop, and luxury brands
+ * Frosted glass, champagne gold accents, soft ivory backgrounds
+ */
+[data-theme="light"] {
+    /* Primary Colors - Champagne Gold */
+    --primary: #D4AF37;
+    --primary-light: #EAC85F;
+    --primary-dark: #B8960C;
+    --primary-glow: rgba(212, 175, 55, 0.25);
+
+    /* Secondary Colors - Warm Taupe */
+    --secondary: #8B7355;
+    --secondary-light: #A68B6A;
+    --secondary-dark: #6B5344;
+    --secondary-glow: rgba(139, 115, 85, 0.2);
+
+    /* Accent Colors - Luxury Palette */
+    --accent-orange: #CD853F;
+    --accent-purple: #9370DB;
+    --success: #2E8B57;
+    --warning: #DAA520;
+    --error: #CD5C5C;
+
+    /* Background Colors - Warm Ivory */
+    --bg-primary: #FFFFF0;
+    --bg-secondary: #FFF8ED;
+    --bg-card: rgba(255, 255, 255, 0.85);
+    --bg-card-hover: rgba(255, 255, 255, 0.95);
+    --bg-elevated: #FEFEFE;
+
+    /* Text Colors - Warm & Readable */
+    --text-primary: #2C2416;
+    --text-secondary: #5C4D3C;
+    --text-muted: #A09080;
+    --text-accent: #B8960C;
+
+    /* Border Colors - Subtle & Refined */
+    --border: rgba(139, 115, 85, 0.15);
+    --border-light: rgba(139, 115, 85, 0.08);
+    --border-glow: #D4AF37;
+
+    /* Gradients - Soft Gold */
+    --gradient-primary: linear-gradient(135deg, #D4AF37 0%, #EAC85F 50%, #D4AF37 100%);
+    --gradient-secondary: linear-gradient(135deg, #8B7355 0%, #A68B6A 100%);
+    --gradient-dark: linear-gradient(180deg, #FFFFF0 0%, #FFF8ED 50%, #F5EFE0 100%);
+    --gradient-cyber: linear-gradient(135deg, #D4AF37 0%, #8B7355 100%);
+    --gradient-card: linear-gradient(145deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 248, 237, 0.9) 100%);
+
+    /* Shadows - Luxurious & Soft */
+    --shadow-sm: 0 2px 8px rgba(44, 36, 22, 0.06);
+    --shadow-md: 0 4px 16px rgba(44, 36, 22, 0.08);
+    --shadow-lg: 0 12px 40px rgba(44, 36, 22, 0.12);
+    --glow-red: 0 4px 20px rgba(212, 175, 55, 0.2);
+    --glow-cyan: 0 4px 20px rgba(139, 115, 85, 0.15);
+    --glow-intense: 0 8px 40px rgba(212, 175, 55, 0.3);
+}
+
+/* Light theme base overrides */
+[data-theme="light"] .stApp {
+    background: linear-gradient(135deg, #fafaf9 0%, #f5f5f4 50%, #fefefe 100%);
+}
+
+[data-theme="light"] .stApp::before {
+    background:
+        linear-gradient(90deg, rgba(225, 29, 72, 0.02) 1px, transparent 1px),
+        linear-gradient(rgba(79, 70, 229, 0.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+}
+
+/* Light sidebar */
+[data-theme="light"] [data-testid="stSidebar"] {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 250, 249, 0.98) 100%);
+    border-right: 1px solid rgba(0, 0, 0, 0.06);
+    backdrop-filter: blur(20px);
+}
+
+[data-theme="light"] [data-testid="stSidebar"]::before {
+    background: linear-gradient(180deg, var(--primary) 0%, transparent 50%, var(--secondary) 100%);
+}
+
+/* Light theme glassmorphism cards */
+[data-theme="light"] .glass-card {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-md);
+}
+
+[data-theme="light"] .glass-card:hover {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-lg), var(--glow-red);
+}
+
+/* Light theme buttons */
+[data-theme="light"] .stButton>button {
+    background: var(--gradient-primary);
+    box-shadow: var(--shadow-md);
+}
+
+[data-theme="light"] .stButton>button:hover {
+    box-shadow: var(--shadow-lg), var(--glow-red);
+}
+
+/* Light theme file uploader */
+[data-theme="light"] [data-testid="stFileUploader"] {
+    background: rgba(255, 255, 255, 0.6);
+    border: 2px dashed rgba(225, 29, 72, 0.3);
+}
+
+[data-theme="light"] [data-testid="stFileUploader"]:hover {
+    border-color: var(--primary);
+    background: rgba(225, 29, 72, 0.03);
+}
+
+/* Light theme inputs */
+[data-theme="light"] .stTextArea>div>div>textarea,
+[data-theme="light"] .stSelectbox>div>div {
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    color: var(--text-primary);
+}
+
+/* Light theme metrics */
+[data-theme="light"] [data-testid="stMetric"] {
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    box-shadow: var(--shadow-sm);
+}
+
+[data-theme="light"] [data-testid="stMetricValue"] {
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Light theme tabs */
+[data-theme="light"] .stTabs [data-baseweb="tab"] {
+    background: rgba(255, 255, 255, 0.6);
+    border: 1px solid rgba(0, 0, 0, 0.05);
+    color: var(--text-secondary);
+}
+
+[data-theme="light"] .stTabs [data-baseweb="tab"]:hover {
+    background: rgba(225, 29, 72, 0.05);
+    border-color: var(--primary);
+}
+
+[data-theme="light"] .stTabs [aria-selected="true"] {
+    background: var(--gradient-primary) !important;
+    color: white !important;
+}
+
+/* Light scrollbar */
+[data-theme="light"] ::-webkit-scrollbar-track {
+    background: #f5f5f4;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+    background: var(--gradient-primary);
+}
+
+/* ===== Light Theme Text Visibility Fixes ===== */
+/* Ensure all text is readable in light mode */
+[data-theme="light"] {
+    color: #2C2416;
+}
+
+[data-theme="light"] p,
+[data-theme="light"] span,
+[data-theme="light"] label,
+[data-theme="light"] div {
+    color: #2C2416;
+}
+
+[data-theme="light"] h1,
+[data-theme="light"] h2,
+[data-theme="light"] h3,
+[data-theme="light"] h4,
+[data-theme="light"] h5,
+[data-theme="light"] h6 {
+    color: #1a1a1a !important;
+}
+
+/* Fix markdown text */
+[data-theme="light"] .stMarkdown,
+[data-theme="light"] .stMarkdown p,
+[data-theme="light"] .stMarkdown span {
+    color: #2C2416 !important;
+}
+
+/* Fix sidebar text */
+[data-theme="light"] [data-testid="stSidebar"] * {
+    color: #2C2416;
+}
+
+[data-theme="light"] [data-testid="stSidebar"] h1,
+[data-theme="light"] [data-testid="stSidebar"] h2,
+[data-theme="light"] [data-testid="stSidebar"] h3 {
+    color: #1a1a1a !important;
+}
+
+/* Fix caption/muted text - make it darker */
+[data-theme="light"] .stCaption,
+[data-theme="light"] small,
+[data-theme="light"] .element-container small {
+    color: #5C4D3C !important;
+}
+
+/* Fix input labels */
+[data-theme="light"] .stTextInput label,
+[data-theme="light"] .stSelectbox label,
+[data-theme="light"] .stTextArea label,
+[data-theme="light"] .stSlider label {
+    color: #2C2416 !important;
+}
+
+/* Fix expander text */
+[data-theme="light"] .streamlit-expanderHeader {
+    color: #2C2416 !important;
+}
+
+/* Fix cards with light background - ensure text contrast */
+[data-theme="light"] .glass-card,
+[data-theme="light"] .glass-card p,
+[data-theme="light"] .glass-card h3,
+[data-theme="light"] .glass-card span {
+    color: #2C2416 !important;
+}
+
+/* Fix feature card descriptions */
+[data-theme="light"] .glass-card [style*="color: #94a3b8"],
+[data-theme="light"] .glass-card [style*="color: #888"] {
+    color: #5C4D3C !important;
+}
+
+/* Fix any remaining light-on-light issues */
+[data-theme="light"] [style*="color: #fff"],
+[data-theme="light"] [style*="color: white"],
+[data-theme="light"] [style*="color: #f8fafc"] {
+    color: #2C2416 !important;
+}
+
+/* Keep button text white when on gradient buttons */
+[data-theme="light"] .stButton>button,
+[data-theme="light"] .stButton>button span {
+    color: white !important;
+}
+
+/* ===== Base Styles ===== */
+.stApp {
+    background: var(--bg-primary);
+    font-family: var(--font-body);
+}
+
+/* Animated Background Grid Pattern */
+.stApp::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background:
+        linear-gradient(90deg, rgba(255, 0, 51, 0.03) 1px, transparent 1px),
+        linear-gradient(rgba(255, 0, 51, 0.03) 1px, transparent 1px);
+    background-size: 50px 50px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* ===== Sidebar - Aggressive Dark ===== */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0a0a0a 0%, #000000 100%);
+    border-right: 1px solid var(--border);
+}
+
+[data-testid="stSidebar"]::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 2px;
+    height: 100%;
+    background: linear-gradient(180deg, var(--primary) 0%, transparent 50%, var(--secondary) 100%);
+}
+
+[data-testid="stSidebar"] .stMarkdown h1,
+[data-testid="stSidebar"] .stMarkdown h2 {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 700;
+}
+
+/* ===== Headers ===== */
+h1,
+h2,
+h3 {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-primary);
+}
+
+h1 {
+    font-size: 2.5rem;
+    font-weight: 800;
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 30px rgba(255, 0, 51, 0.3);
+}
+
+/* ===== Glass Cards - Angular ROG Style ===== */
+.glass-card {
+    background: var(--gradient-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-lg);
+    margin: var(--space-md) 0;
+    position: relative;
+    overflow: hidden;
+    transition: all var(--transition-normal);
+}
+
+/* Angular corner accent */
+.glass-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, var(--primary) 0%, transparent 50%);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.glass-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(315deg, var(--secondary) 0%, transparent 50%);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.glass-card:hover {
+    border-color: var(--primary);
+    box-shadow: var(--glow-red);
+    transform: translateY(-2px);
+}
+
+/* ===== Buttons - Aggressive Style ===== */
+.stButton>button {
+    background: var(--gradient-primary);
+    color: white;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 14px 28px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    transition: all var(--transition-normal);
+    box-shadow: var(--shadow-md);
+    position: relative;
+    overflow: hidden;
+}
+
+.stButton>button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s ease;
+}
+
+.stButton>button:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: var(--glow-intense);
+}
+
+.stButton>button:hover::before {
+    left: 100%;
+}
+
+.stButton>button:active {
+    transform: translateY(0) scale(1);
+}
+
+.stButton>button[kind="primary"] {
+    background: var(--gradient-primary);
+}
+
+.stButton>button[kind="secondary"] {
+    background: transparent;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+}
+
+.stButton>button[kind="secondary"]:hover {
+    background: rgba(255, 0, 51, 0.1);
+    box-shadow: var(--glow-red);
+}
+
+/* ===== File Uploader - Cyber Style ===== */
+[data-testid="stFileUploader"] {
+    background: var(--bg-card);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-xl);
+    transition: all var(--transition-normal);
+    position: relative;
+}
+
+[data-testid="stFileUploader"]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(45deg, transparent 48%, var(--primary) 49%, var(--primary) 51%, transparent 52%);
+    background-size: 10px 10px;
+    opacity: 0.1;
+    pointer-events: none;
+}
+
+[data-testid="stFileUploader"]:hover {
+    border-color: var(--primary);
+    background: rgba(255, 0, 51, 0.05);
+    box-shadow: var(--glow-red);
+}
+
+/* ===== Select Boxes ===== */
+.stSelectbox>div>div {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+}
+
+.stSelectbox>div>div:hover {
+    border-color: var(--primary);
+    box-shadow: 0 0 10px rgba(255, 0, 51, 0.2);
+}
+
+/* ===== Text Areas ===== */
+.stTextArea>div>div>textarea {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+}
+
+.stTextArea>div>div>textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(255, 0, 51, 0.2);
+}
+
+/* ===== Metrics - ROG Stats ===== */
+[data-testid="stMetric"] {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-lg);
+    position: relative;
+    overflow: hidden;
+}
+
+[data-testid="stMetric"]::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gradient-primary);
+}
+
+[data-testid="stMetricLabel"] {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+}
+
+[data-testid="stMetricValue"] {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 700;
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* ===== Tabs - Angular Style ===== */
+.stTabs [data-baseweb="tab-list"] {
+    gap: var(--space-sm);
+    background: transparent;
+}
+
+.stTabs [data-baseweb="tab"] {
+    background: var(--bg-card);
+    border-radius: 0;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all var(--transition-normal);
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+.stTabs [data-baseweb="tab"]:hover {
+    background: rgba(255, 0, 51, 0.1);
+    border-color: var(--primary);
+    color: var(--text-primary);
+}
+
+.stTabs [aria-selected="true"] {
+    background: var(--gradient-primary) !important;
+    color: white !important;
+    box-shadow: var(--glow-red);
+}
+
+/* ===== Progress Bars ===== */
+.stProgress>div>div>div {
+    background: var(--gradient-primary);
+    box-shadow: var(--glow-red);
+}
+
+/* ===== Expanders ===== */
+.streamlit-expanderHeader {
+    background: var(--bg-card);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    font-family: var(--font-display);
+    text-transform: uppercase;
+}
+
+.streamlit-expanderHeader:hover {
+    border-color: var(--primary);
+    box-shadow: 0 0 10px rgba(255, 0, 51, 0.2);
+}
+
+/* ===== Scrollbar - Aggressive ===== */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--gradient-primary);
+    border-radius: 0;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--primary);
+    box-shadow: var(--glow-red);
+}
+
+/* ===== Animations ===== */
+@keyframes pulse-red {
+
+    0%,
+    100% {
+        box-shadow: 0 0 20px rgba(255, 0, 51, 0.4);
+    }
+
+    50% {
+        box-shadow: 0 0 40px rgba(255, 0, 51, 0.6);
+    }
+}
+
+@keyframes glow-cycle {
+
+    0%,
+    100% {
+        border-color: var(--primary);
+        box-shadow: 0 0 20px rgba(255, 0, 51, 0.4);
+    }
+
+    50% {
+        border-color: var(--secondary);
+        box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+    }
+}
+
+@keyframes scanline {
+    0% {
+        transform: translateY(-100%);
+    }
+
+    100% {
+        transform: translateY(100vh);
+    }
+}
+
+@keyframes gradient-shift {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+.animate-pulse-red {
+    animation: pulse-red 2s ease-in-out infinite;
+}
+
+.animate-glow-cycle {
+    animation: glow-cycle 4s ease-in-out infinite;
+}
+
+.animate-gradient {
+    background-size: 200% 200%;
+    animation: gradient-shift 5s ease infinite;
+}
+
+/* ===== Hero Section ===== */
+.hero-title {
+    font-family: var(--font-display);
+    font-size: 4rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    background: var(--gradient-primary);
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradient-shift 5s ease infinite;
+    text-shadow: 0 0 50px rgba(255, 0, 51, 0.5);
+}
+
+.hero-subtitle {
+    font-family: var(--font-body);
+    font-size: 1.25rem;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    margin-top: var(--space-sm);
+}
+
+/* ===== Feature Cards ===== */
+.feature-icon {
+    font-size: 3rem;
+    margin-bottom: var(--space-md);
+    filter: drop-shadow(0 0 10px rgba(255, 0, 51, 0.5));
+}
+
+.feature-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin-bottom: var(--space-sm);
+}
+
+.feature-desc {
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+/* ===== Status Badges - Cyber Style ===== */
+.status-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+.status-success {
+    background: rgba(0, 255, 136, 0.2);
+    color: #00ff88;
+}
+
+.status-processing {
+    background: rgba(255, 0, 51, 0.2);
+    color: #ff0033;
+    animation: pulse-red 2s ease-in-out infinite;
+}
+
+.status-error {
+    background: rgba(255, 0, 85, 0.2);
+    color: #ff0055;
+}
+
+/* ===== Recording Indicator ===== */
+.recording-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    background: rgba(255, 0, 51, 0.2);
+    border: 1px solid var(--primary);
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    color: var(--primary);
+    animation: pulse-red 1s ease-in-out infinite;
+}
+
+.recording-indicator::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: var(--primary);
+    border-radius: 50%;
+    animation: pulse-red 0.5s ease-in-out infinite;
+}
+
+/* ===== Waveform Container ===== */
+.waveform-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: var(--space-md);
+    height: 100px;
+    position: relative;
+    overflow: hidden;
+}
+
+.waveform-container::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--gradient-primary);
+}
+
+/* ===== Dividers ===== */
+hr {
+    border: none;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--primary), transparent);
+    opacity: 0.5;
+}
+
+/* ===== Audio Player ===== */
+audio {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+}
+
+/* ===== Data Frames ===== */
+.stDataFrame {
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 1px solid var(--border);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+    .hero-title {
+        font-size: 2.5rem;
+        letter-spacing: 2px;
+    }
+
+    .glass-card {
+        padding: var(--space-md);
+    }
+}
+
+/* ===== Chat Message Style (Diarization) ===== */
+.speaker-message {
+    background: var(--bg-card);
+    border-left: 3px solid var(--primary);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: var(--space-md);
+    margin: var(--space-sm) 0;
+    transition: all var(--transition-normal);
+}
+
+.speaker-message:hover {
+    border-left-color: var(--secondary);
+    box-shadow: 0 0 10px rgba(255, 0, 51, 0.1);
+}
+
+/* ===== ROG-Style Warning/Info Boxes ===== */
+.stAlert {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+}
+
+.stAlert[data-baseweb="notification"] {
+    border-left: 3px solid var(--warning);
+}

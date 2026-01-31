@@ -1,0 +1,31 @@
+"""
+VoiceForge API Routes Package
+"""
+
+from .stt import router as stt_router
+from .tts import router as tts_router
+from .health import router as health_router
+from .transcripts import router as transcripts_router
+from .ws import router as ws_router
+from .translation import router as translation_router
+from .batch import router as batch_router
+from .analysis import router as analysis_router
+from .audio import router as audio_router
+from .cloning import router as cloning_router
+from .sign import router as sign_router
+from .auth import router as auth_router
+
+__all__ = [
+    "stt_router",
+    "tts_router",
+    "health_router",
+    "transcripts_router",
+    "ws_router",
+    "translation_router",
+    "batch_router",
+    "analysis_router",
+    "audio_router",
+    "cloning_router",
+    "sign_router",
+    "auth_router",
+]

@@ -1,0 +1,128 @@
+# Changelog
+
+All notable changes to VoiceForge will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [3.0.0] - 2026-01-31
+
+### Major Architecture Updates
+- **Hybrid STT Engine**: 
+  - Integrated `large-v3-turbo` for 8x faster multilingual transcription.
+  - Implemented smart routing between Distil-Whisper (English) and Turbo (Multilingual).
+- **Unified TTS Service**: 
+  - Added `MeloTTS` integration for local, low-latency speech synthesis.
+  - Implemented automatic fallback to EdgeTTS for reliability.
+- **Poetry Migration**: 
+  - Replaced `requirements.txt` with `pyproject.toml` and `poetry.lock`.
+  - Optimized Docker build workflow (multi-stage build ready).
+
+### Fixed
+- **Critical Build Fix**: Resolved `numpy`/`torch` version conflicts that caused 30+ min Docker builds.
+
+## [2.0.1] - 2026-01-31
+
+### Fixed
+- **CRITICAL**: Resolved numpy/torch dependency conflict causing 30+ minute Docker builds
+  - Pinned `numpy==1.26.4` (last stable 1.x version)
+  - Pinned `torch==2.3.1` and `torchaudio==2.3.1` for compatibility
+  - Docker builds now complete in <10 minutes instead of 30+
+- Added version ranges to core dependencies (fastapi, uvicorn, httpx) for stability
+- Added missing `locust` dependency for performance testing
+
+### Added
+- `DEPENDENCY_NOTES.md` documenting version constraints and update strategy
+
+## [2.0.0] - 2026-01-31
+
+### Added
+- **Advanced Test Suite** (Phase 14)
+  - 74+ tests across unit, integration, performance, and security categories
+  - Master test runner (`tests/run_all_tests.py`) for one-command execution
+  - 100% module coverage across all backend services
+- **Quality Automation Tools**
+  - `analyze_codebase.py`: Code complexity and maintainability metrics
+  - `check_syntax.py`: Python syntax and circular import detection
+  - `check_dependencies.py`: Dependency health and security vulnerability scanning
+  - `check_pipeline.py`: CI/CD pipeline validation (GitHub Actions, Docker)
+  - `coverage_tracker.py`: Module coverage matrix and untested function identification
+  - `lighthouse_audit.py`: Frontend performance auditing
+  - `project_audit.py`: Overall project coverage reporting
+- **Mobile App Foundation** (Phase 13 - In Progress)
+  - Flutter mobile app directory structure
+  - Architecture documentation for mobile companion app
+  - WebSocket integration design for real-time transcription
+- **Documentation**
+  - `docs/TESTING.md`: Comprehensive testing guide
+  - Updated `README.md` with testing instructions
+  - Mobile app setup guides
+
+### Changed
+- Updated `httpx.AsyncClient` usage to use `ASGITransport` for compatibility with modern httpx
+- Improved test fixtures with proper async handling (`pytest-asyncio`)
+- Enhanced `PROJECT_SUMMARY.md` with Phase 14 achievements
+
+### Fixed
+- Resolved `httpx` deprecation warnings in integration tests
+- Fixed mock setup in `test_translation_service.py` for `langdetect`
+- Corrected streaming synthesis mock signatures in `test_tts_service.py`
+
+## [1.5.0] - 2026-01-17
+
+### Added
+- Memory management with dynamic model unloading (1.5GB → 500MB)
+- WebSocket TTS streaming (<500ms TTFB)
+- SSML prosody control for advanced voice customization
+
+### Changed
+- Performance improvements across STT and TTS services
+
+## [1.4.0] - 2026-01-15
+
+### Added
+- Batched inference for 2-4x throughput improvement
+- Audio preprocessing with noise reduction
+- Speaker diarization (pyannote.audio integration)
+- Voice cloning with Coqui XTTS v2
+
+## [1.3.0] - 2026-01-10
+
+### Added
+- Phase 11: Optimization implementation
+  - DNS loopback fix (210x cold start improvement)
+  - Int8 quantization + greedy decoding (3x STT speedup)
+  - Distil-Whisper hybrid routing (10x cumulative STT speedup)
+  - Sentence streaming TTS (8x TTFB speedup)
+- Real-Time Factor: 0.28x (super-realtime performance)
+
+### Changed
+- STT latency reduced from 38.5s to 3.7s (10x improvement)
+- TTS TTFB reduced from 8.8s to 1.1s (8x improvement)
+
+## [1.2.0] - 2026-01-05
+
+### Added
+- Phase 10: Performance research
+  - Comprehensive benchmarking suite
+  - 11 optimization dimensions identified
+  - Priority matrix documentation
+
+## [1.0.0] - 2026-01-01
+
+### Added
+- Initial release
+- FastAPI backend with REST API
+- Streamlit frontend with glassmorphism UI
+- Local AI integration (Whisper STT + Edge TTS)
+- WebSocket live recording
+- NLP analysis (sentiment, keywords, summary)
+- Docker containerization
+- Basic documentation
+
+[2.0.0]: https://github.com/yourusername/voiceforge/compare/v1.5.0...v2.0.0
+[1.5.0]: https://github.com/yourusername/voiceforge/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/yourusername/voiceforge/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/yourusername/voiceforge/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/yourusername/voiceforge/compare/v1.0.0...v1.2.0
+[1.0.0]: https://github.com/yourusername/voiceforge/releases/tag/v1.0.0

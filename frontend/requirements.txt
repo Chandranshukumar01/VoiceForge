@@ -1,0 +1,24 @@
+# Streamlit Frontend Dependencies
+
+# Core
+streamlit
+
+# Audio & Recording
+streamlit-webrtc
+streamlit-mic-recorder
+pydub
+
+# HTTP Client
+requests
+httpx
+
+# Visualization
+plotly
+altair
+
+# Audio Processing
+numpy
+scipy
+
+# Utilities
+python-dotenv

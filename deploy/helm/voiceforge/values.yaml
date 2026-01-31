@@ -1,0 +1,91 @@
+# VoiceForge Helm Values
+# Override these for your environment
+
+replicaCount: 2
+
+image:
+  repository: voiceforge/backend
+  tag: latest
+  pullPolicy: IfNotPresent
+
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  hosts:
+    - host: api.voiceforge.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: voiceforge-tls
+      hosts:
+        - api.voiceforge.example.com
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 2Gi
+  requests:
+    cpu: 250m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+persistence:
+  enabled: true
+  storageClassName: gp2
+  size: 10Gi
+  accessModes:
+    - ReadWriteOnce
+
+# Environment variables
+env:
+  REDIS_URL: "redis://{{ .Release.Name }}-redis-master:6379/0"
+  # Secrets should be provided via --set or external secrets manager
+  # ENCRYPTION_KEY: ""
+  # HF_TOKEN: ""
+
+# Redis subchart configuration
+redis:
+  enabled: true
+  auth:
+    enabled: false
+  master:
+    persistence:
+      size: 1Gi
+
+# Monitoring
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    namespace: monitoring
+
+# Health checks
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 30
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 8000
+  initialDelaySeconds: 5
+  periodSeconds: 5

@@ -1,0 +1,19 @@
+apiVersion: v2
+name: voiceforge
+description: Helm chart for VoiceForge Speech Platform
+type: application
+version: 1.0.0
+appVersion: "2.0.0"
+keywords:
+  - speech-to-text
+  - text-to-speech
+  - ai
+  - machine-learning
+maintainers:
+  - name: VoiceForge Team
+    email: team@voiceforge.example.com
+dependencies:
+  - name: redis
+    version: "17.x.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: redis.enabled
