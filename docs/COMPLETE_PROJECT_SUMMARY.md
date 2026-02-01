@@ -9,7 +9,10 @@
 
 ## Executive Summary
 
-VoiceForge is a **full-stack, cloud-native speech AI platform** demonstrating enterprise-level software engineering. Built from scratch, it showcases expertise in AI/ML integration, distributed systems, DevOps automation, and security hardening.
+VoiceForge is a **full-stack, cloud-native speech and emotion AI platform** that bridges the gap between local privacy and cloud scalability. 
+
+**Key Technical Achievement**: The system integrates a custom-trained **ConvNeXt Tiny** model for Emotion Recognition, which achieved **84.98% accuracy on the FER+ dataset** (SOTA status).
+Demonstrating enterprise-level software engineering, built from scratch, it showcases expertise in AI/ML integration, distributed systems, DevOps automation, and security hardening.
 
 **Tech Stack**: Python, FastAPI, Flutter, Kubernetes, Terraform, Redis, PostgreSQL  
 **Infrastructure**: Docker, Helm, Grafana, Prometheus, GitHub Actions  

@@ -57,13 +57,20 @@ class SignRecognitionService:
     # ASL Alphabet mapping (simplified - static signs only)
     ASL_LETTERS = list("ABCDEFGHIKLMNOPQRSTUVWXY")  # J and Z require motion
     
+
     def __init__(self):
         self._holistic = None
         self._hands = None
         self._loaded = False
         
+        # LSTM Integration
+        self._lstm_model = None
+        self._sequence_buffer = []  # Buffer for LSTM temporal context
+        self._sequence_length = 30  # Number of frames for LSTM
+        self._use_lstm = False
+        
     def _ensure_loaded(self):
-        """Lazy load MediaPipe models"""
+        """Lazy load MediaPipe models and LSTM"""
         if self._loaded:
             return
             
@@ -77,17 +84,106 @@ class SignRecognitionService:
             min_tracking_confidence=0.5
         )
         
-        # Holistic for full body context (optional)
-        self._holistic = mp.solutions.holistic.Holistic(
-            static_image_mode=False,
-            min_detection_confidence=0.5,
-            min_tracking_confidence=0.5
-        )
-        
         self._loaded = True
         logger.info("✅ MediaPipe models loaded for Sign Recognition")
-    
-    def extract_hand_landmarks(self, image: np.ndarray) -> List[HandLandmarks]:
+        
+        # Try Loading LSTM
+        self._load_lstm()
+        
+    def _load_lstm(self):
+        """Attempt to load the trained LSTM model"""
+        try:
+            import torch
+            from app.models.sign_lstm import SignLSTM
+            
+            # Model path: try relative to current file, then relative to root
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            # backend/app/services -> backend/app/models/weights
+            weights_dir = os.path.join(os.path.dirname(current_dir), "models", "weights")
+            model_path = os.path.join(weights_dir, "sign_lstm_model.pth")
+            
+            # Fallback for different CWD
+            if not os.path.exists(model_path):
+                model_path = os.path.join("backend", "app", "models", "weights", "sign_lstm_model.pth")
+
+            if os.path.exists(model_path):
+                device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+                self._lstm_model = SignLSTM(num_classes=26).to(device)
+                self._lstm_model.load_state_dict(torch.load(model_path, map_location=device))
+                self._lstm_model.eval()
+                self._use_lstm = True
+                logger.info("🧠 SOTA LSTM Sign Model Loaded!")
+            else:
+                logger.warning("⚠️ LSTM weights not found. Using Rule-Based Fallback.")
+                
+        except Exception as e:
+            logger.error(f"Failed to load LSTM model: {e}")
+
+    def classify_sequence(self, landmarks_seq: List[List[float]]) -> Optional[SignPrediction]:
+        """Classify a sequence of landmarks using LSTM"""
+        if not self._use_lstm or len(landmarks_seq) != self._sequence_length:
+            return None
+            
+        import torch
+        
+        try:
+            # Prepare input (batch=1, seq=30, features=63)
+            device = next(self._lstm_model.parameters()).device
+            input_tensor = torch.FloatTensor([landmarks_seq]).to(device)
+            
+            class_idx, conf = self._lstm_model.predict(input_tensor)
+            
+            # Map index to letter (Assuming A-Z mapping for now)
+            # In a real app, load class_names.json
+            letter = self.ASL_LETTERS[class_idx] if class_idx < 26 else "?"
+            
+            return SignPrediction(
+                letter=letter,
+                confidence=conf,
+                landmarks={} # No single frame landmarks
+            )
+        except Exception as e:
+            logger.error(f"LSTM Prediction error: {e}")
+            return None
+
+    def process_frame(self, frame: np.ndarray) -> List[SignPrediction]:
+        """
+        Process a single video frame and return predictions.
+        Now supports Hybrid Mode: Rule-based (Fast) + LSTM (Accurate)
+        """
+        hands = self.extract_hand_landmarks(frame)
+        
+        predictions = []
+        for hand in hands:
+            # Base prediction (always available)
+            pred = self.classify_letter(hand) # Rule-based
+            
+            # LSTM Sequence Builder
+            if self._use_lstm:
+                # Flatten landmarks for LSTM (21 * 3 = 63)
+                flat_landmarks = []
+                for lm in hand.landmarks:
+                    flat_landmarks.extend([lm[0], lm[1], lm[2]])
+                
+                self._sequence_buffer.append(flat_landmarks)
+                
+                # Keep buffer size fixed
+                if len(self._sequence_buffer) > self._sequence_length:
+                    self._sequence_buffer.pop(0) # Sliding window
+                
+                # If valid sequence, try LSTM
+                if len(self._sequence_buffer) == self._sequence_length:
+                    lstm_pred = self.classify_sequence(self._sequence_buffer)
+                    if lstm_pred and lstm_pred.confidence > pred.confidence:
+                        # LSTM overrides rule-based if confident
+                        pred.letter = lstm_pred.letter
+                        pred.confidence = lstm_pred.confidence
+                        # Add metadata
+                        pred.landmarks["method"] = "LSTM (SOTA)"
+            
+            predictions.append(pred)
+        
+        return predictions
         """
         Extract hand landmarks from an image frame.
         

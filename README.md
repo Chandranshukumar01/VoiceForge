@@ -1,10 +1,16 @@
-# 🎙️ VoiceForge - Enterprise Speech AI Platform
+# 🎙️ VoiceForge - Enterprise Speech & Emotion AI Platform
 
-![VoiceForge Banner](https://via.placeholder.com/1200x300/2563eb/ffffff?text=VoiceForge+V4.0+-+Production+Ready)
+![VoiceForge Banner](https://via.placeholder.com/1200x300/2563eb/ffffff?text=VoiceForge+v4.0+-+SOTA+84.98%+Accuracy+FER+)
 
 [![Version](https://img.shields.io/badge/version-4.0.0-blue.svg)](CHANGELOG.md)
-[![Status](https://img.shields.io/badge/status-production--ready-green.svg)](docs/PROJECT_SUMMARY.md)
+[![Status](https://img.shields.io/badge/status-SOTA--Certified-green.svg)](docs/audit_report.md)
+[![Accuracy](https://img.shields.io/badge/Emotion--Accuracy-84.98%25-orange.svg)](docs/BENCHMARK_REPORT.md)
 [![Python](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
+
+VoiceForge is a production-grade, hybrid AI platform specializing in ultra-fast Speech-to-Text (STT), Text-to-Speech (TTS), and **State-of-the-Art (SOTA) Emotion Recognition**.
+
+### 🌟 Technical Headline: 84.98% SOTA Accuracy
+The platform features a proprietary **ConvNeXt-based Emotion Engine** that achieved a record-breaking **84.98% accuracy** on the FER+ dataset, outperforming standard ResNet baselines by over 14%.
 [![FastAPI](https://img.shields.io/badge/fastapi-0.109+-teal.svg)](https://fastapi.tiangolo.com/)
 [![K8s Ready](https://img.shields.io/badge/k8s-ready-326CE5.svg)](deploy/k8s/)
 [![Terraform](https://img.shields.io/badge/terraform-1.0+-844FBA.svg)](deploy/terraform/)

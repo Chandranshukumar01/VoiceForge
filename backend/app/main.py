@@ -34,7 +34,9 @@ from .api.routes import (
     audio_router, 
     cloning_router, 
     sign_router,
-    auth_router
+    auth_router,
+    s2s_router,
+    sign_bridge  # Import the module
 )
 from .models import Base, engine
 
@@ -160,6 +162,8 @@ app.include_router(analysis_router, prefix="/api/v1")
 app.include_router(audio_router, prefix="/api/v1")
 app.include_router(cloning_router, prefix="/api/v1")
 app.include_router(sign_router, prefix="/api/v1")
+app.include_router(s2s_router, prefix="/api/v1") # Added s2s_router
+app.include_router(sign_bridge.router, prefix="/api/v1") # Added sign_bridge_router
 
 
 
