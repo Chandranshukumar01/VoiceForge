@@ -64,7 +64,7 @@ celery==5.3.6
 diskcache>=5.6.3
 
 # Voice Cloning
-TTS>=0.21.3
+coqui-tts>=0.0.1
 # melotts removed - broken build on PyPI, using edge-tts instead
 
 # Utilities
