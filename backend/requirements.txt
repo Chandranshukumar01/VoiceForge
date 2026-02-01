@@ -65,7 +65,7 @@ diskcache>=5.6.3
 
 # Voice Cloning
 TTS>=0.21.3
-melotts==0.1.1  # Fast CPU TTS (Phase 2)
+# melotts removed - broken build on PyPI, using edge-tts instead
 
 # Utilities
 python-dateutil==2.8.2
