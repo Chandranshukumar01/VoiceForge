@@ -5,6 +5,7 @@ Premium Speech-to-Text & Text-to-Speech Interface
 
 import streamlit as st
 from pathlib import Path
+from frontend.services.api_client import get_api_client
 
 # Page configuration - must be first Streamlit command
 st.set_page_config(

@@ -21,7 +21,7 @@ from ...schemas.stt import (
 )
 from ...core.config import get_settings
 from sqlalchemy.orm import Session
-from ...models import get_db, AudioFile, Transcript
+from app.models import get_db, AudioFile, Transcript
 from ...workers.tasks import process_audio_file
 from celery.result import AsyncResult
 from ...schemas.stt import (
