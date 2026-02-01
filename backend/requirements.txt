@@ -64,8 +64,8 @@ celery==5.3.6
 diskcache>=5.6.3
 
 # Voice Cloning
-TTS>=0.22.0
-melotts>=0.1.2  # Fast CPU TTS (Phase 2)
+TTS>=0.21.3
+melotts==0.1.1  # Fast CPU TTS (Phase 2)
 
 # Utilities
 python-dateutil==2.8.2
