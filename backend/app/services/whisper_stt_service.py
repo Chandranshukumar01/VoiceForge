@@ -30,7 +30,7 @@ MEMORY_CHECK_INTERVAL = 60  # Check memory every 60 seconds
 
 def unload_model(model_name: str):
     """Unload a specific model to free memory"""
-    global _whisper_models, _model_last_used
+    # global _whisper_models, _model_last_used # Removed unused global declaration
     
     with _model_lock:
         if model_name in _whisper_models:
@@ -49,7 +49,7 @@ def get_whisper_model(model_name: str = "large-v3-turbo"):
     """
     Lazy-load the Whisper model with caching
     """
-    global _whisper_models, _model_last_used
+    # global _whisper_models, _model_last_used # Removed unused global declaration
     
     # Update last used time
     _model_last_used[model_name] = time.time()

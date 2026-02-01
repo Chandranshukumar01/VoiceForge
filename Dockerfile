@@ -11,7 +11,9 @@ RUN apt-get update && apt-get install -y \
     python3-pip \
     python3-dev \
     ffmpeg \
+    libavformat-dev libavcodec-dev libavdevice-dev libavutil-dev libswscale-dev libswresample-dev libavfilter-dev \
     libsndfile1 \
+    build-essential pkg-config \
     git \
     supervisor \
     && rm -rf /var/lib/apt/lists/*
