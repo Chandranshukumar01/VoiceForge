@@ -1,3 +1,13 @@
+---
+title: VoiceForge Universal
+emoji: 🎙️
+colorFrom: indigo
+colorTo: pink
+sdk: docker
+pinned: true
+app_port: 7860
+---
+
 # 🎙️ VoiceForge - Enterprise Speech & Emotion AI Platform
 
 ![VoiceForge Banner](https://via.placeholder.com/1200x300/2563eb/ffffff?text=VoiceForge+v4.0+-+SOTA+84.98%+Accuracy+FER+)

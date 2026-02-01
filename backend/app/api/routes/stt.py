@@ -162,7 +162,7 @@ async def transcribe_upload(
                 logger.error(f"Validation error for response: {e}")
                 logger.error(f"Response data: {response_data}")
                 raise HTTPException(status_code=500, detail=f"Response validation failed: {str(e)}")
-            return response
+            # return response - removed undefined variable
             
         except Exception as e:
             logger.error(f"Failed to save to DB: {e}")
