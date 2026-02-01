@@ -184,6 +184,8 @@ class SignRecognitionService:
             predictions.append(pred)
         
         return predictions
+
+    def extract_hand_landmarks(self, image: np.ndarray) -> List[HandLandmarks]:
         """
         Extract hand landmarks from an image frame.
         
