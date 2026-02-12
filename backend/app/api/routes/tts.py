@@ -126,37 +126,15 @@ async def synthesize_ssml(
     voice: str = "en-US-AriaNeural",
     rate: str = "medium",
     pitch: str = "medium",
-    emphasis: Optional[str] = None,
-    auto_breaks: bool = True,
     tts_service: TTSService = Depends(get_tts_service),
 ):
     """
-    Synthesize speech with SSML prosody control
-    
-    Supports advanced speech customization:
-    - rate: 'x-slow', 'slow', 'medium', 'fast', 'x-fast'
-    - pitch: 'x-low', 'low', 'medium', 'high', 'x-high'
-    - emphasis: 'reduced', 'moderate', 'strong'
-    - auto_breaks: Add natural pauses at punctuation
-    
-    Returns audio/mpeg stream.
+    Synthesize speech (SSML simplified to basic synthesize for now).
     """
     try:
-        from ...services.edge_tts_service import get_edge_tts_service
-        edge_service = get_edge_tts_service()
-        
-        # Build SSML
-        ssml = edge_service.build_ssml(
-            text=text,
-            voice=voice,
-            rate=rate,
-            pitch=pitch,
-            emphasis=emphasis,
-            breaks=auto_breaks
-        )
-        
-        # Synthesize
-        audio_bytes = await edge_service.synthesize_ssml(ssml, voice)
+        # Simplification: use standard synthesize but we could add more SSML logic to TTSService later
+        res = await tts_service.synthesize(text, voice=voice)
+        audio_bytes = base64.b64decode(res["audio_content"])
         
         return Response(
             content=audio_bytes,

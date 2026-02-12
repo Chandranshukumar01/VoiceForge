@@ -1,70 +1,73 @@
-"""
-Rate Limiting Middleware
-Uses Redis to track and limit request rates per IP address.
-Pure ASGI implementation to avoid BaseHTTPMiddleware issues.
-"""
-
+from fastapi import Request, FastAPI
+from fastapi.responses import JSONResponse
+from fastapi.middleware.cors import CORSMiddleware
+import uuid
 import time
-import redis
-from starlette.responses import JSONResponse
-from starlette.types import ASGIApp, Scope, Receive, Send
-from ..core.config import get_settings
+import logging
+from app.core.security_manager import get_security_manager
+from app.core.i18n_manager import get_i18n_manager
+from app.core.observability import correlation_id_var, get_observability
 
-settings = get_settings()
+logger = logging.getLogger(__name__)
 
-class RateLimitMiddleware:
-    def __init__(self, app: ASGIApp):
-        self.app = app
-        # Hardcoded or from settings (bypassing constructor arg issue)
-        self.requests_per_minute = 60 
-        self.window_size = 60  # seconds
+def setup_middleware(app: FastAPI):
+    """Configure all middlewares for the application"""
+
+    # CORS
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.middleware("http")
+    async def security_middleware(request: Request, call_next):
+        """Apply security checks and correlation IDs"""
+        correlation_id = request.headers.get('X-Correlation-ID', str(uuid.uuid4())[:8])
+        correlation_id_var.set(correlation_id)
         
-        # Connect to Redis
-        try:
-            self.redis_client = redis.from_url(settings.redis_url)
-        except Exception as e:
-            print(f"⚠️ Rate limiter disabled: Could not connect to Redis ({e})")
-            self.redis_client = None
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send):
-        # Skip if not HTTP
-        if scope["type"] != "http":
-            await self.app(scope, receive, send)
-            return
-
-        # Skip rate limiting for non-API routes or if Redis is down
-        path = scope.get("path", "")
-        if not path.startswith("/api/") or self.redis_client is None:
-            await self.app(scope, receive, send)
-            return
-            
-        # Get client IP
-        client = scope.get("client")
-        client_ip = client[0] if client else "unknown"
-        key = f"rate_limit:{client_ip}"
-        
-        try:
-            # Simple fixed window counter
-            current_count = self.redis_client.incr(key)
-            
-            # Set expiry on first request
-            if current_count == 1:
-                self.redis_client.expire(key, self.window_size)
-                
-            if current_count > self.requests_per_minute:
-                response = JSONResponse(
-                    status_code=429,
-                    content={
-                        "detail": "Too many requests", 
-                        "retry_after": self.window_size
-                    },
-                    headers={"Retry-After": str(self.window_size)}
+        security = get_security_manager()
+        for key, value in request.query_params.items():
+            result = security.sanitize_input(value, f"query_{key}")
+            if not result['allowed']:
+                return JSONResponse(
+                    status_code=400,
+                    content={"error": "Suspicious input detected", "correlation_id": correlation_id}
                 )
-                await response(scope, receive, send)
-                return
                 
-        except redis.RedisError:
-            # Fail open if Redis has issues during request
-            pass
-            
-        await self.app(scope, receive, send)
+        response = await call_next(request)
+        response.headers['X-Correlation-ID'] = correlation_id
+        return response
+
+    @app.middleware("http")
+    async def i18n_middleware(request: Request, call_next):
+        """Auto-detect locale from headers"""
+        i18n_mgr = get_i18n_manager()
+        accept_lang = request.headers.get('Accept-Language', 'en')
+        locale = accept_lang.split(',')[0].split(';')[0].strip()
+        i18n_mgr.set_locale(locale)
+
+        response = await call_next(request)
+        response.headers['Content-Language'] = i18n_mgr.current_locale
+        return response
+
+    @app.middleware("http")
+    async def log_request_middleware(request: Request, call_next):
+        """Log request details and duration"""
+        start_time = time.time()
+        obs = get_observability()
+
+        response = await call_next(request)
+
+        process_time = time.time() - start_time
+        obs.logger.info({
+            "event": "request",
+            "method": request.method,
+            "path": request.url.path,
+            "status_code": response.status_code,
+            "duration_ms": round(process_time * 1000, 2)
+        })
+
+        return response

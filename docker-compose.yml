@@ -10,25 +10,55 @@ services:
     volumes:
       - ./backend:/app:ro # Mount code for local dev (Read-Only)
       - backend_data:/app/uploads # Persist uploads
-      - ./backend/voiceforge.db:/app/voiceforge.db # Persist DB (sqlite)
+      - ./backend/voiceforge.db:/app/voiceforge.db # Persist DB (sqlite fallback)
     environment:
-      - REDIS_URL=redis://redis:6379/0
+      - REDIS_URL=redis://valkey:6379/0
+      - DATABASE_URL=postgresql://voiceforge:voiceforge@db:5432/voiceforge
       - UPLOAD_DIR=/app/uploads
-      # Set your API keys here or use .env file
-      # - HF_TOKEN=${HF_TOKEN}
-      # - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - APP_ENV=development
     depends_on:
-      - redis
+      - valkey
+      - db
     restart: unless-stopped
 
-  redis:
-    image: redis:alpine
+  valkey:
+    image: valkey/valkey:latest
+    command: valkey-server --appendonly yes
     ports:
       - "6379:6379"
     volumes:
-      - redis_data:/data
+      - valkey_data:/data
+    restart: unless-stopped
+
+  db:
+    image: ankane/pgvector:latest
+    environment:
+      - POSTGRES_DB=voiceforge
+      - POSTGRES_USER=voiceforge
+      - POSTGRES_PASSWORD=voiceforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
     restart: unless-stopped
 
 volumes:
   backend_data:
-  redis_data:
+  valkey_data:
+  postgres_data:

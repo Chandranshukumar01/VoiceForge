@@ -158,7 +158,7 @@ class NLPService:
             sentences = text.split('.')
             return ".".join(sentences[:sentence_count]) + "."
 
-    def process_transcript(self, text: str) -> Dict[str, Any]:
+    def analyze_transcript(self, text: str) -> Dict[str, Any]:
         """
         Run full NLP pipeline on transcript text
         """

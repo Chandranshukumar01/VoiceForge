@@ -39,17 +39,17 @@ SUPPORTED_PAIRS = {
 
 # Language metadata for UI
 LANGUAGE_INFO = {
-    "en": {"name": "English", "flag": "🇺🇸", "native": "English"},
-    "hi": {"name": "Hindi", "flag": "🇮🇳", "native": "हिन्दी"},
-    "es": {"name": "Spanish", "flag": "🇪🇸", "native": "Español"},
-    "fr": {"name": "French", "flag": "🇫🇷", "native": "Français"},
-    "de": {"name": "German", "flag": "🇩🇪", "native": "Deutsch"},
-    "zh": {"name": "Chinese", "flag": "🇨🇳", "native": "中文"},
-    "ja": {"name": "Japanese", "flag": "🇯🇵", "native": "日本語"},
-    "ko": {"name": "Korean", "flag": "🇰🇷", "native": "한국어"},
-    "ar": {"name": "Arabic", "flag": "🇸🇦", "native": "العربية"},
-    "ru": {"name": "Russian", "flag": "🇷🇺", "native": "Русский"},
-    "pt": {"name": "Portuguese", "flag": "🇧🇷", "native": "Português"},
+    "en": {"name": "English", "flag": "🇺🇸", "native": "English", "default_voice": "af_bella"},
+    "hi": {"name": "Hindi", "flag": "🇮🇳", "native": "हिन्दी", "default_voice": "hi-IN-SwaraNeural"},
+    "es": {"name": "Spanish", "flag": "🇪🇸", "native": "Español", "default_voice": "es-ES-ElviraNeural"},
+    "fr": {"name": "French", "flag": "🇫🇷", "native": "Français", "default_voice": "fr-FR-DeniseNeural"},
+    "de": {"name": "German", "flag": "🇩🇪", "native": "Deutsch", "default_voice": "de-DE-KatjaNeural"},
+    "zh": {"name": "Chinese", "flag": "🇨🇳", "native": "中文", "default_voice": "zh-CN-XiaoxiaoNeural"},
+    "ja": {"name": "Japanese", "flag": "🇯🇵", "native": "日本語", "default_voice": "ja-JP-NanamiNeural"},
+    "ko": {"name": "Korean", "flag": "🇰🇷", "native": "한국어", "default_voice": "ko-KR-SunHiNeural"},
+    "ar": {"name": "Arabic", "flag": "🇸🇦", "native": "العربية", "default_voice": "ar-SA-ZariyahNeural"},
+    "ru": {"name": "Russian", "flag": "🇷🇺", "native": "Русский", "default_voice": "ru-RU-SvetlanaNeural"},
+    "pt": {"name": "Portuguese", "flag": "🇧🇷", "native": "Português", "default_voice": "pt-BR-FranciscaNeural"},
 }
 
 # Cache for loaded models

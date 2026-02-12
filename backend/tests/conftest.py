@@ -16,7 +16,7 @@ from sqlalchemy.pool import StaticPool
 import sys
 print(f"DEBUG: sys.path: {sys.path}")
 from app.main import app
-from app.models.base import Base, get_db
+from app.db.session import Base, get_db
 from app.core.config import get_settings
 
 # Ensure settings are loaded with env vars overrides

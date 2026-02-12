@@ -207,20 +207,18 @@ class BatchProcessingService:
                 import time
                 start_time = time.time()
                 
-                # Transcribe via Celery Worker
-                from app.workers.tasks import transcribe_file_path
+                # Transcribe via Huey Worker
+                from app.workers.huey_tasks import transcribe_file_path
                 
                 # Dispatch task
-                task = transcribe_file_path.delay(
+                result_handle = transcribe_file_path(
                     file_path=file_path,
                     language=language,
                     output_format=output_format
                 )
                 
-                # Wait for result (since this service runs in background thread)
-                # In a full async arch we would return job_id and poll, 
-                # but here we keep the batch logic simple while scaling the compute.
-                task_result = task.get(timeout=600) # 10 min timeout per file
+                # Wait for result
+                task_result = result_handle.get(blocking=True, timeout=600)
                 
                 processing_time = time.time() - start_time
                 
