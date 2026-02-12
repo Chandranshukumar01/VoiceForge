@@ -25,6 +25,7 @@ python-dotenv
 faster-whisper>=1.2.1
 whisper-cpp-python>=0.2.0
 kokoro>=0.9.4
+pyannote.audio>=3.3.2
 whisperx @ git+https://github.com/m-bain/whisperX.git
 transformers>=4.42.4
 torch>=2.3.1
@@ -56,6 +57,7 @@ httpx>=0.27.0
 aiofiles>=23.2.0
 prometheus-fastapi-instrumentator>=6.1.0
 psutil>=5.9.8
+networkx>=3.0
 
 # Testing
 pytest>=7.4.4

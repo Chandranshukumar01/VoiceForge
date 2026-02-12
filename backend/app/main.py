@@ -46,7 +46,7 @@ async def lifespan(app: FastAPI):
     
     # Adaptive Hardware Detection
     adaptive = get_adaptive_manager()
-    
+
     # Create database tables and vector extension
     logger.info("📦 Initializing database schema...")
     with engine.connect() as conn:
@@ -57,7 +57,15 @@ async def lifespan(app: FastAPI):
     
     # Pre-warm AI models based on hardware profile
     logger.info("🔥 Pre-warming SOTA AI models...")
-    # (Implementation details for pre-warming will be in specific services)
+
+    # Start Autonomous Systems
+    from app.core.optimizer import get_optimizer
+    from app.core.cache_manager import get_model_cache
+
+    optimizer = get_optimizer()
+    await optimizer.start()
+
+    logger.info("🚀 Autonomous Optimization Engines Online")
     
     yield
     
