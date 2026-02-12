@@ -3,7 +3,7 @@
 > **Enterprise-Grade Speech & Emotion AI Platform — 100% Free & Open Source**
 
 [![SOTA Certified](https://img.shields.io/badge/Status-SOTA--Certified-green.svg)](docs/BENCHMARK_REPORT.md)
-[![Emotion Accuracy](https://img.shields.io/badge/Emotion--Accuracy-84.98%25-orange.svg)](docs/emotion_report.md)
+[![Emotion Accuracy](https://img.shields.io/badge/Emotion--Accuracy-84.98%25-orange.svg)](docs/AUDIT_REPORT.md)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Local First](https://img.shields.io/badge/Cloud--Free-100%25-brightgreen.svg)](docs/ARCHITECTURE.md)
 
@@ -85,6 +85,16 @@ This project demonstrates expertise in:
 3. **DevOps & IaC**: Full infrastructure automation with K8s/Terraform.
 4. **Security & Privacy**: Biometrics, encryption, and air-gapped design.
 5. **Full-Stack Product Engineering**: Web (Streamlit/React) + Mobile (Flutter).
+
+---
+
+## 📖 Detailed Documentation
+
+- **[Portfolio Showcase](docs/PORTFOLIO.md)**: High-level overview for hiring managers.
+- **[Technical Audit Report](docs/AUDIT_REPORT.md)**: Deep dive into architecture and performance.
+- **[API Guide](docs/API_GUIDE.md)**: Comprehensive developer documentation.
+- **[Security Model](docs/SECURITY_HARDENING.md)**: Details on our 5-layer hardening strategy.
+- **[Internationalization](docs/I18N.md)**: Our approach to global accessibility and RTL support.
 
 ---
 
