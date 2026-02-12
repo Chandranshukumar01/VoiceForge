@@ -149,7 +149,7 @@ class SignRecognitionService:
     def process_frame(self, frame: np.ndarray) -> List[SignPrediction]:
         """
         Process a single video frame and return predictions.
-        Now supports Hybrid Mode: Rule-based (Fast) + LSTM (Accurate)
+        Supports Hybrid Mode: Rule-based (Fast) + LSTM (Accurate)
         """
         hands = self.extract_hand_landmarks(frame)
         
@@ -342,24 +342,6 @@ class SignRecognitionService:
             }
         )
     
-    def process_frame(self, frame: np.ndarray) -> List[SignPrediction]:
-        """
-        Process a single video frame and return predictions.
-        
-        Args:
-            frame: BGR image from webcam
-            
-        Returns:
-            List of SignPrediction for each detected hand
-        """
-        hands = self.extract_hand_landmarks(frame)
-        
-        predictions = []
-        for hand in hands:
-            pred = self.classify_letter(hand)
-            predictions.append(pred)
-        
-        return predictions
     
     def draw_landmarks(self, frame: np.ndarray, predictions: List[SignPrediction] = None) -> np.ndarray:
         """

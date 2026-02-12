@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     
     # Valkey/Redis
     redis_url: str = Field(
-        default="redis://valkey:6379/0",
+        default="redis://localhost:6379/0",
         description="Valkey connection URL for caching and Huey"
     )
     

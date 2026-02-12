@@ -15,15 +15,24 @@ class STTController:
         # Save file
         file_id = str(uuid.uuid4())
         file_ext = os.path.splitext(file.filename)[1]
+
+        if not os.path.exists(settings.upload_dir):
+            os.makedirs(settings.upload_dir, exist_ok=True)
+
         file_path = os.path.join(settings.upload_dir, f"{file_id}{file_ext}")
 
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
         # Trigger background task
-        process_transcription_task(file_path, user_id=user_id)
+        task = process_transcription_task(file_path, user_id=user_id)
 
-        return {"status": "processing", "file_id": file_id, "message": "Transcription started in background"}
+        return {
+            "status": "processing",
+            "task_id": task.id,
+            "file_id": file_id,
+            "message": "Transcription started in background"
+        }
 
     async def get_results(self, db: Session, transcript_id: str):
         result = transcript_repo.get(db, transcript_id)

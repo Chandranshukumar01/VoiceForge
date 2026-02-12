@@ -1,21 +1,16 @@
-"""
-Transcript Management Routes
-CRUD operations and Export
-"""
-
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Response, Query, UploadFile, File, Form
 from sqlalchemy.orm import Session
 from datetime import datetime
+from uuid import UUID
 
-from ...models import get_db, Transcript, AudioFile
+from ...models import get_db, Transcript
 from ...schemas.transcript import TranscriptResponse, TranscriptUpdate
 from ...services.nlp_service import get_nlp_service, NLPService
 from ...services.export_service import ExportService
-
+from ...services.meeting_service import get_meeting_service
 
 router = APIRouter(prefix="/transcripts", tags=["Transcripts"])
-
 
 @router.get("", response_model=List[TranscriptResponse])
 async def list_transcripts(
@@ -23,178 +18,119 @@ async def list_transcripts(
     limit: int = 100,
     db: Session = Depends(get_db),
 ):
-    """List all transcripts"""
-    transcripts = db.query(Transcript).order_by(Transcript.created_at.desc()).offset(skip).limit(limit).all()
-    return transcripts
-
+    """Retrieve all available transcripts for the user"""
+    return db.query(Transcript).order_by(Transcript.created_at.desc()).offset(skip).limit(limit).all()
 
 @router.get("/{transcript_id}", response_model=TranscriptResponse)
-async def get_transcript(
-    transcript_id: int,
-    db: Session = Depends(get_db),
-):
-    """Get specific transcript details"""
+async def get_transcript(transcript_id: UUID, db: Session = Depends(get_db)):
+    """Get detailed information about a specific transcript"""
     transcript = db.query(Transcript).filter(Transcript.id == transcript_id).first()
     if not transcript:
         raise HTTPException(status_code=404, detail="Transcript not found")
-    return transcript
 
+    return {
+        "id": transcript.id,
+        "user_id": transcript.user_id,
+        "processed_text": transcript.text_content,
+        "segments": transcript.speaker_segments,
+        "sentiment": transcript.emotion_analysis,
+        "summary": transcript.meta_info.get("summary") if transcript.meta_info else None,
+        "keywords": transcript.meta_info.get("keywords") if transcript.meta_info else None,
+        "language": transcript.meta_info.get("language") if transcript.meta_info else None,
+        "duration": transcript.meta_info.get("duration") if transcript.meta_info else None,
+        "created_at": transcript.created_at
+    }
 
 @router.post("/{transcript_id}/analyze")
-async def analyze_transcript(
-    transcript_id: int,
+async def run_nlp_analysis(
+    transcript_id: UUID,
     db: Session = Depends(get_db),
-    nlp_service: NLPService = Depends(get_nlp_service),
+    nlp: NLPService = Depends(get_nlp_service),
 ):
-    """Run NLP analysis on a transcript"""
+    """Trigger deep NLP analysis (sentiment, summary, action items) on a transcript"""
     transcript = db.query(Transcript).filter(Transcript.id == transcript_id).first()
-    if not transcript:
-        raise HTTPException(status_code=404, detail="Transcript not found")
-    
-    if not transcript.processed_text:
-        raise HTTPException(status_code=400, detail="Transcript has no text content")
+    if not transcript or not transcript.text_content:
+        raise HTTPException(status_code=404, detail="Valid transcript not found")
         
-    # Run analysis
-    analysis = nlp_service.process_transcript(transcript.processed_text)
+    analysis = nlp.analyze_transcript(transcript.text_content)
     
-    # Update DB
-    transcript.sentiment = analysis["sentiment"]
-    transcript.topics = {"keywords": analysis["keywords"]}
-    transcript.summary = analysis["summary"]
-    transcript.updated_at = datetime.utcnow()
+    transcript.emotion_analysis = analysis["sentiment"]
+    if not transcript.meta_info: transcript.meta_info = {}
+    transcript.meta_info.update({
+        "keywords": analysis["keywords"],
+        "summary": analysis["summary"],
+        "action_items": analysis["action_items"]
+    })
     
     db.commit()
-    db.refresh(transcript)
-    
-    return {
-        "status": "success",
-        "analysis": analysis
-    }
-
+    return {"status": "success", "analysis": analysis}
 
 @router.get("/{transcript_id}/export")
-async def export_transcript(
-    transcript_id: int,
-    format: str = Query(..., regex="^(txt|srt|vtt|pdf)$"),
+async def export_format(
+    transcript_id: UUID,
+    format: str = Query(..., pattern="^(txt|srt|vtt|pdf)$"),
     db: Session = Depends(get_db),
 ):
-    """
-    Export transcript to specific format
-    """
+    """Export the transcript in various formats (PDF, SRT, etc.)"""
     transcript = db.query(Transcript).filter(Transcript.id == transcript_id).first()
     if not transcript:
         raise HTTPException(status_code=404, detail="Transcript not found")
     
-    # Convert model to dict for service
-    data = {
-        "id": transcript.id,
-        "text": transcript.processed_text,
+    export_data = {
+        "id": str(transcript.id),
+        "text": transcript.text_content,
         "created_at": str(transcript.created_at),
-        "duration": 0,
-        "segments": transcript.segments,
+        "duration": transcript.meta_info.get("duration", 0) if transcript.meta_info else 0,
+        "segments": transcript.speaker_segments,
         "words": [],
-        "sentiment": transcript.sentiment,
+        "sentiment": transcript.emotion_analysis,
     }
     
-    if format == "txt":
-        content = ExportService.to_txt(data)
-        media_type = "text/plain"
-    elif format == "srt":
-        content = ExportService.to_srt(data)
-        media_type = "text/plain"
-    elif format == "vtt":
-        content = ExportService.to_vtt(data)
-        media_type = "text/vtt"
-    elif format == "pdf":
-        content = ExportService.to_pdf(data)
-        media_type = "application/pdf"
-    else:
-        raise HTTPException(status_code=400, detail="Unsupported format")
+    format_map = {
+        "txt": (ExportService.to_txt, "text/plain"),
+        "srt": (ExportService.to_srt, "text/plain"),
+        "vtt": (ExportService.to_vtt, "text/vtt"),
+        "pdf": (ExportService.to_pdf, "application/pdf")
+    }
+
+    func, mime = format_map[format]
+    content = func(export_data)
         
     return Response(
         content=content,
-        media_type=media_type,
-        headers={
-            "Content-Disposition": f'attachment; filename="transcript_{transcript_id}.{format}"'
-        }
+        media_type=mime,
+        headers={"Content-Disposition": f'attachment; filename="transcript_{transcript_id}.{format}"'}
     )
+
 @router.post("/meeting")
-async def process_meeting(
-    file: UploadFile = File(..., description="Audio recording of meeting"),
-    num_speakers: Optional[int] = Form(None, description="Number of speakers (hint)"),
-    language: Optional[str] = Form(None, description="Language code"),
+async def process_meeting_upload(
+    file: UploadFile = File(...),
+    num_speakers: Optional[int] = Form(None),
     db: Session = Depends(get_db),
+    meeting_service = Depends(get_meeting_service)
 ):
-    """
-    Process a meeting recording:
-    1. Diarization (Who spoke when)
-    2. Transcription (What was said)
-    3. NLP Analysis (Summary, Action Items, Sentiment)
-    4. Save to DB
-    """
-    import shutil
-    import os
-    import tempfile
-    from ...services.meeting_service import get_meeting_service
+    """Advanced Meeting Intelligence: Diarization + Transcription + Summarization"""
+    import tempfile, os, shutil
     
-    # Save upload to temp file
-    suffix = os.path.splitext(file.filename)[1] or ".wav"
-    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(suffix=os.path.splitext(file.filename)[1] or ".wav", delete=False) as tmp:
         shutil.copyfileobj(file.file, tmp)
         tmp_path = tmp.name
         
     try:
-        meeting_service = get_meeting_service()
+        result = await meeting_service.process_meeting(tmp_path, num_speakers=num_speakers)
         
-        # Run full pipeline
-        # This can be slow (minutes) so strictly speaking should be a background task
-        # But for this MVP level we'll do it synchronously with a long timeout
-        result = meeting_service.process_meeting(
-            audio_path=tmp_path,
-            num_speakers=num_speakers, 
-            language=language
-        )
-        
-        # Save to DB
-        # Create AudioFile record first
-        audio_file = AudioFile(
-            filename=file.filename,
-            filepath="processed_in_memory", # We delete temp file, so no perm path
-            duration=result["metadata"]["duration_seconds"],
-            file_size=0,
-            format=suffix.replace(".", "")
-        )
-        db.add(audio_file)
-        db.commit()
-        db.refresh(audio_file)
-        
-        # Create Transcript record
         transcript = Transcript(
-            audio_file_id=audio_file.id,
-            raw_text=result["raw_text"],
-            processed_text=result["raw_text"],
-            segments=result["transcript_segments"],
-            sentiment=result["sentiment"],
-            topics={"keywords": result["topics"]},
-            action_items=result["action_items"],
-            attendees=result["metadata"]["attendees"],
-            summary=result["summary"],
-            language=result["metadata"]["language"],
-            confidence=0.95, # Estimated
-            duration=result["metadata"]["duration_seconds"],
-            created_at=datetime.utcnow()
+            audio_path="processed_in_memory",
+            text_content=" ".join([s["text"] for s in result["segments"]]),
+            speaker_segments=result["segments"],
+            emotion_analysis=None, # will be updated by analysis if needed
+            meta_info={
+                "analysis": result["analysis"],
+                "duration": result.get("metadata", {}).get("duration_seconds", 0)
+            }
         )
         db.add(transcript)
         db.commit()
-        db.refresh(transcript)
-        
         return result
-        
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
     finally:
-        # Cleanup
-        try:
-            os.unlink(tmp_path)
-        except:
-            pass
+        if os.path.exists(tmp_path): os.unlink(tmp_path)

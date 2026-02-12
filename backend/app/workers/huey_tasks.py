@@ -1,4 +1,5 @@
 import logging
+from huey import crontab
 from app.core.huey_config import huey
 from app.services.stt_service import get_stt_service
 from app.services.nlp_service import get_nlp_service
@@ -30,7 +31,7 @@ def process_transcription_task(audio_path: str, user_id: str = None, language: s
             audio_path=audio_path,
             text_content=result.get("text", ""),
             speaker_segments=result.get("segments", []),
-            metadata={
+            meta_info={
                 "language": result.get("language"),
                 "duration": result.get("duration"),
                 "confidence": result.get("confidence")
@@ -41,8 +42,8 @@ def process_transcription_task(audio_path: str, user_id: str = None, language: s
         nlp_service = get_nlp_service()
         analysis = nlp_service.analyze_transcript(transcript.text_content)
         transcript.emotion_analysis = analysis.get("sentiment")
-        transcript.metadata["summary"] = analysis.get("summary")
-        transcript.metadata["keywords"] = analysis.get("keywords")
+        transcript.meta_info["summary"] = analysis.get("summary")
+        transcript.meta_info["keywords"] = analysis.get("keywords")
 
         db.add(transcript)
         db.commit()
@@ -54,7 +55,29 @@ def process_transcription_task(audio_path: str, user_id: str = None, language: s
     finally:
         db.close()
 
-@huey.periodic_task(huey.crontab(minute='0', hour='*/6'))
+@huey.task()
+def transcribe_file_path(file_path: str, language: str = None, output_format: str = "txt") -> dict:
+    """
+    Generic task to transcribe a file path directly (for Batch Service)
+    """
+    try:
+        stt_service = get_stt_service()
+        result = stt_service.transcribe(
+            audio_path=file_path,
+            language=language
+        )
+
+        return {
+            "text": result.get("text"),
+            "language": result.get("language"),
+            "duration": result.get("duration"),
+            "segments": result.get("segments", [])
+        }
+    except Exception as e:
+        logger.error(f"Huey Task failed: {e}")
+        raise e
+
+@huey.periodic_task(crontab(minute='0', hour='*/6'))
 def cleanup_temp_files():
     """Cleanup temp files every 6 hours"""
     import os

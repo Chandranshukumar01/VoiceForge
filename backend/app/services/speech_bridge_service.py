@@ -9,7 +9,7 @@ import asyncio
 import time
 from typing import Dict, Any, Optional
 
-from app.services.whisper_stt_service import get_whisper_stt_service
+from app.services.stt_service import get_stt_service
 from app.services.translation_service import get_translation_service
 from app.services.tts_service import get_tts_service
 from app.schemas.tts import SynthesisRequest
@@ -22,7 +22,7 @@ class SpeechBridgeService:
     """
     
     def __init__(self):
-        self.stt_service = get_whisper_stt_service()
+        self.stt_service = get_stt_service()
         self.translation_service = get_translation_service()
         self.tts_service = get_tts_service()
         
@@ -31,36 +31,35 @@ class SpeechBridgeService:
         audio_bytes: bytes,
         source_lang: str,
         target_lang: str,
-        voice_id: str = "en-US-AriaNeural"
+        voice_id: str = "af_bella"
     ) -> Dict[str, Any]:
         """
         Execute the full Speech-to-Speech pipeline.
-        
-        Args:
-            audio_bytes: Raw audio data
-            source_lang: Source language code (e.g., 'hi', 'es')
-            target_lang: Target language code (e.g., 'en')
-            voice_id: TTS Voice ID for the output
-            
-        Returns:
-            Dict containing:
-            - source_text: Transcribed text
-            - translated_text: Translated text
-            - audio_content: Base64 encoded output audio (MP3/WAV)
-            - metadata: Timing and model info
         """
         start_time = time.time()
         timings = {}
         
         try:
             # 1. STT: Transcribe Audio
-            # Use quality_mode=False for speed
             t0 = time.time()
-            stt_result = self.stt_service.transcribe_bytes(
-                audio_bytes, 
-                language=source_lang, 
-                quality_mode=False
-            )
+
+            # Helper to write bytes to temp and transcribe
+            import tempfile
+            import os
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+                f.write(audio_bytes)
+                tmp_path = f.name
+
+            try:
+                stt_result = self.stt_service.transcribe(
+                    tmp_path,
+                    language=source_lang,
+                    quality_mode=False
+                )
+            finally:
+                if os.path.exists(tmp_path):
+                    os.unlink(tmp_path)
+
             source_text = stt_result.get("text", "").strip()
             timings["stt_ms"] = int((time.time() - t0) * 1000)
             
@@ -103,10 +102,10 @@ class SpeechBridgeService:
             return {
                 "source_text": source_text,
                 "translated_text": translated_text,
-                "audio_content": tts_result.audio_content, # Base64
+                "audio_content": tts_result["audio_content"], # Base64
                 "source_lang": source_lang,
                 "target_lang": target_lang,
-                "voice_used": tts_result.voice_used,
+                "voice_used": tts_result["voice_used"],
                 "timings": {
                     **timings,
                     "total_ms": int(total_time * 1000)

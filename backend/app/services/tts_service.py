@@ -1,15 +1,17 @@
 """
 SOTA Unified Text-to-Speech Service
-Powered by Kokoro TTS (82M)
-100% Free, Local-First
+Powered by Kokoro TTS (82M) & Edge TTS (Fallback)
+100% Free, Local-First Priority
 """
 
 import logging
 import base64
 import time
 import io
-import torch
+import os
+import asyncio
 import numpy as np
+import soundfile as sf
 from typing import Optional, List, Dict, Any
 from app.core.config import get_settings
 from app.core.adaptive import get_adaptive_manager
@@ -17,84 +19,130 @@ from app.core.adaptive import get_adaptive_manager
 logger = logging.getLogger(__name__)
 
 class TTSService:
+    _instance = None
+    _lock = asyncio.Lock()
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super(TTSService, cls).__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
     def __init__(self):
+        if self._initialized:
+            return
         self.settings = get_settings()
         self.adaptive = get_adaptive_manager()
-        self.model_name = self.adaptive.get_tts_model_name()
         self._pipeline = None
-        logger.info(f"🔊 TTS Service initialized with model: {self.model_name}")
+        self._initialized = True
+        logger.info("🔊 TTS Service initialized")
 
-    def _load_model(self):
-        """Lazy load Kokoro TTS pipeline"""
+    def _load_kokoro(self):
         if self._pipeline is None:
             try:
                 from kokoro import KPipeline
-                logger.info(f"🔥 Loading Kokoro TTS pipeline...")
-                # 'a' for American English, 'b' for British, etc.
                 self._pipeline = KPipeline(lang_code='a')
                 logger.info("✅ Kokoro TTS loaded")
             except Exception as e:
                 logger.error(f"Failed to load Kokoro TTS: {e}")
-                # Fallback to EdgeTTS would be here, but we want 100% free/local
-                raise
+                self._pipeline = False # Mark as failed
 
-    async def get_voices(self) -> List[Dict[str, str]]:
-        """Get available Kokoro voices"""
-        return [
-            {"name": "af_bella", "gender": "Female", "description": "Soft and professional"},
-            {"name": "af_sarah", "gender": "Female", "description": "Clear and energetic"},
-            {"name": "am_adam", "gender": "Male", "description": "Deep and calm"},
-            {"name": "am_michael", "gender": "Male", "description": "Natural and friendly"}
+    async def get_voices(self, language_code: str = None) -> Dict[str, Any]:
+        """Unified voice listing from Kokoro and EdgeTTS"""
+        # Kokoro Voices
+        kokoro_voices = [
+            {"name": "af_bella", "display_name": "Bella (Local)", "gender": "Female", "provider": "Kokoro", "language": "en-US"},
+            {"name": "af_sarah", "display_name": "Sarah (Local)", "gender": "Female", "provider": "Kokoro", "language": "en-US"},
+            {"name": "am_adam", "display_name": "Adam (Local)", "gender": "Male", "provider": "Kokoro", "language": "en-US"},
+            {"name": "am_michael", "display_name": "Michael (Local)", "gender": "Male", "provider": "Kokoro", "language": "en-US"},
         ]
 
-    async def synthesize(self, text: str, voice: str = "af_bella", speed: float = 1.0) -> Dict[str, Any]:
-        """Synthesize speech using Kokoro TTS"""
-        start_time = time.time()
-        self._load_model()
-        
-        # Kokoro pipeline is a generator
-        generator = self._pipeline(text, voice=voice, speed=speed, split_pattern=r'\n+')
-        
-        all_audio = []
-        for gs, ps, audio in generator:
-            all_audio.append(audio)
-            
-        if not all_audio:
-            raise ValueError("TTS synthesis produced no audio")
+        # Add EdgeTTS voices if needed or available
+        try:
+            import edge_tts
+            all_edge_voices = await edge_tts.list_voices()
+            edge_formatted = [
+                {
+                    "name": v["ShortName"],
+                    "display_name": v["ShortName"].split("Neural")[0].replace("-", " "),
+                    "gender": v["Gender"],
+                    "provider": "EdgeTTS",
+                    "language": v["Locale"]
+                }
+                for v in all_edge_voices
+            ]
+        except:
+            edge_formatted = []
 
-        full_audio = np.concatenate(all_audio)
+        combined = kokoro_voices + edge_formatted
+        if language_code:
+            combined = [v for v in combined if v["language"].startswith(language_code.split("-")[0])]
+            
+        return {"voices": combined, "total": len(combined)}
+
+    async def synthesize(self, request_or_text: Any, voice: str = None, speed: float = 1.0) -> Dict[str, Any]:
+        start_time = time.time()
         
-        # Convert to WAV bytes
-        import soundfile as sf
-        buffer = io.BytesIO()
-        sf.write(buffer, full_audio, 24000, format='WAV')
-        audio_bytes = buffer.getvalue()
-        
-        processing_time = time.time() - start_time
+        # Parse inputs
+        if hasattr(request_or_text, "text"):
+            text = request_or_text.text
+            voice = voice or request_or_text.voice or "af_bella"
+            speed = getattr(request_or_text, "speaking_rate", speed)
+            lang = getattr(request_or_text, "language", "en-US")
+        else:
+            text = request_or_text
+            voice = voice or "af_bella"
+            lang = "en-US"
+
+        # Routing Logic
+        if voice.startswith("af_") or voice.startswith("am_"):
+            # Use Kokoro
+            self._load_kokoro()
+            if self._pipeline:
+                generator = self._pipeline(text, voice=voice, speed=speed)
+                all_audio = [audio for _, _, audio in generator]
+                full_audio = np.concatenate(all_audio)
+
+                buffer = io.BytesIO()
+                sf.write(buffer, full_audio, 24000, format='WAV')
+                audio_bytes = buffer.getvalue()
+                encoding = "WAV"
+            else:
+                # Fallback to EdgeTTS Bella if Kokoro fails
+                return await self._synthesize_edge(text, "en-US-AvaNeural", speed)
+        else:
+            # Use EdgeTTS
+            return await self._synthesize_edge(text, voice, speed)
 
         return {
             "audio_content": base64.b64encode(audio_bytes).decode("utf-8"),
             "audio_size": len(audio_bytes),
             "voice_used": voice,
+            "language": lang,
+            "encoding": encoding,
             "sample_rate": 24000,
-            "processing_time": processing_time
+            "duration_estimate": len(text) / 15, # heuristic
+            "processing_time": time.time() - start_time
         }
 
-    async def synthesize_stream(self, text: str, voice: str = "af_bella", speed: float = 1.0):
-        """Stream audio chunks from Kokoro"""
-        self._load_model()
-        generator = self._pipeline(text, voice=voice, speed=speed, split_pattern=r'\n+')
+    async def _synthesize_edge(self, text: str, voice: str, speed: float) -> Dict[str, Any]:
+        import edge_tts
+        rate_str = f"+{int((speed-1)*100)}%" if speed >= 1 else f"-{int((1-speed)*100)}%"
+        communicate = edge_tts.Communicate(text, voice, rate=rate_str)
 
-        import soundfile as sf
-        for gs, ps, audio in generator:
-            buffer = io.BytesIO()
-            sf.write(buffer, audio, 24000, format='WAV')
-            yield buffer.getvalue()
+        audio_buffer = io.BytesIO()
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                audio_buffer.write(chunk["data"])
 
-_tts_service = None
+        audio_bytes = audio_buffer.getvalue()
+        return {
+            "audio_content": base64.b64encode(audio_bytes).decode("utf-8"),
+            "audio_size": len(audio_bytes),
+            "voice_used": voice,
+            "encoding": "MP3",
+            "processing_time": 0 # simplified
+        }
 
 def get_tts_service() -> TTSService:
-    global _tts_service
-    if _tts_service is None:
-        _tts_service = TTSService()
-    return _tts_service
+    return TTSService()

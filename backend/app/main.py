@@ -7,9 +7,7 @@ import logging
 import os
 import torch.serialization
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI
 from prometheus_fastapi_instrumentator import Instrumentator
 
 # PyTorch security workaround
@@ -22,13 +20,8 @@ except:
 from app.core.config import get_settings
 from app.db.session import engine, Base
 from app.core.adaptive import get_adaptive_manager
-
-# Import all models for metadata creation
-from app.models.user import User
-from app.models.api_key import ApiKey
-from app.models.transcript import Transcript
-from app.models.voice_print import VoicePrint
-from app.models.conversation import AgentConversation
+from app.core.exceptions import global_exception_handler
+from app.core.middleware import setup_middleware
 
 # Configure logging
 logging.basicConfig(
@@ -44,24 +37,15 @@ async def lifespan(app: FastAPI):
     """Application lifespan handler"""
     logger.info(f"🚀 Starting {settings.app_name} v{settings.app_version}")
     
-    # Adaptive Hardware Detection
-    adaptive = get_adaptive_manager()
-
     # Create database tables and vector extension
-    logger.info("📦 Initializing database schema...")
     with engine.connect() as conn:
         from sqlalchemy import text
         conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
         conn.commit()
     Base.metadata.create_all(bind=engine)
     
-    # Pre-warm AI models based on hardware profile
-    logger.info("🔥 Pre-warming SOTA AI models...")
-
     # Start Autonomous Systems
     from app.core.optimizer import get_optimizer
-    from app.core.cache_manager import get_model_cache
-
     optimizer = get_optimizer()
     await optimizer.start()
 
@@ -69,6 +53,9 @@ async def lifespan(app: FastAPI):
     
     yield
     
+    # Shutdown
+    from app.core.async_optimizer import get_async_optimizer
+    await get_async_optimizer().close()
     logger.info("🛑 Shutting down...")
 
 app = FastAPI(
@@ -78,29 +65,16 @@ app = FastAPI(
     docs_url="/docs",
 )
 
-# Rate Limiting
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
-from app.core.limiter import limiter
+# Exception Handlers
+app.add_exception_handler(Exception, global_exception_handler)
 
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-app.add_middleware(SlowAPIMiddleware)
-
-# CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Middlewares
+setup_middleware(app)
 
 # Prometheus Metrics
 Instrumentator().instrument(app).expose(app)
 
-# Include Routers (will be updated as we refactor)
+# Include Routers
 from app.api.routes import (
     health_router, auth_router, stt_router, tts_router,
     transcripts_router, ws_router, translation_router,

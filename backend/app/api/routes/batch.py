@@ -89,18 +89,9 @@ async def create_batch_job(
             }
         )
         
-        # Connect to Celery worker for processing
-        from app.workers.tasks import process_audio_file
+        # Connect to Huey worker for processing
+        from app.workers.huey_tasks import process_transcription_task
         
-        # NOTE: For MVP batch service, we are currently keeping the simplified background_tasks approach
-        # because the 'process_audio_file' task defined in tasks.py is for individual files,
-        # whereas 'process_job' handles the whole batch logic (zipping etc).
-        # To fully migrate, we would need to refactor batch_service to span multiple tasks.
-        #
-        # For now, let's keep the background_task for the orchestrator, and have the orchestrator
-        # call the celery tasks for individual files? 
-        # Actually, `service.process_job` currently runs synchronously in a background thread.
-        # We will leave as is for 3.1 step 1, but we CAN use Celery for the individual transcriptions.
         
         # Start processing in background (Orchestrator runs in thread, calls expensive operations)
         background_tasks.add_task(

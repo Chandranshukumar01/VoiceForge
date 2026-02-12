@@ -5,6 +5,7 @@ Transcript Schemas
 from datetime import datetime
 from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field
+from uuid import UUID
 
 from .stt import TranscriptionSegment, TranscriptionWord
 
@@ -28,9 +29,9 @@ class TranscriptUpdate(BaseModel):
 
 class TranscriptResponse(BaseModel):
     """Schema for transcript response"""
-    id: int
-    audio_file_id: Optional[int] = None
-    user_id: Optional[int] = None
+    id: UUID
+    audio_file_id: Optional[UUID] = None
+    user_id: Optional[UUID] = None
     raw_text: Optional[str] = None
     processed_text: Optional[str] = None
     segments: Optional[List[Dict[str, Any]]] = None

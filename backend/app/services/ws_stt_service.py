@@ -121,14 +121,13 @@ async def transcribe_buffer(audio_bytes: bytes, language: str = "en") -> dict:
     """
     Transcribe a focused audio buffer using faster-whisper.
     """
-    from app.services.whisper_stt_service import get_whisper_stt_service
+    from app.services.stt_service import get_stt_service
     import tempfile
     import os
     
-    stt_service = get_whisper_stt_service()
+    stt_service = get_stt_service()
     
     # Write to temp WAV (faster-whisper reads files)
-    # TODO: Modify faster-whisper service to accept bytes directly if possible
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         with wave.open(tmp.name, 'wb') as wf:
             wf.setnchannels(1)
@@ -138,18 +137,14 @@ async def transcribe_buffer(audio_bytes: bytes, language: str = "en") -> dict:
         tmp_path = tmp.name
         
     try:
-        # Fast transcription (beam_size=1, no word timestamps for speed)
-        model = stt_service.get_optimal_model(language)
-        segments, _ = model.transcribe(
+        # Fast transcription
+        result = stt_service.transcribe(
             tmp_path,
             language=language,
-            beam_size=1, # Greedy decoding for speed
-            search_proposals_in_sgm_limit=0,
-            best_of=1,
+            quality_mode=False
         )
         
-        full_text = " ".join([s.text for s in segments]).strip()
-        return {"text": full_text}
+        return {"text": result.get("text", "")}
         
     finally:
         try:
