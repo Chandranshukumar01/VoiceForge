@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  backend:
+    image: ${IMAGE_NAME:-voiceforge-backend:latest}
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    environment:
+      - REDIS_URL=redis://valkey:6379/0
+      - DATABASE_URL=postgresql://voiceforge:${POSTGRES_PASSWORD}@db:5432/voiceforge
+      - SECRET_KEY=${SECRET_KEY}
+      - APP_ENV=production
+    depends_on:
+      - valkey
+      - db
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  valkey:
+    image: valkey/valkey:latest
+    command: valkey-server --appendonly yes
+    volumes:
+      - valkey_data:/data
+
+  db:
+    image: ankane/pgvector:latest
+    environment:
+      - POSTGRES_DB=voiceforge
+      - POSTGRES_USER=voiceforge
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  valkey_data:
+  postgres_data:

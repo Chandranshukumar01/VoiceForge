@@ -1,78 +1,62 @@
-# FastAPI Backend Dependencies
+# FastAPI Backend Dependencies - SOTA Universal Edition
 
-# Core (pinned for stability)
+# Core
 fastapi>=0.109.0,<0.110.0
 uvicorn[standard]>=0.27.0,<0.28.0
 python-multipart>=0.0.6,<0.1.0
 slowapi>=0.1.9
 
-# Google Cloud
-google-cloud-speech
-google-cloud-texttospeech
-google-cloud-language
+# Database & Vector Search
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.9
+pgvector>=0.2.4
+alembic>=1.13.0
 
-# Local AI Services
-faster-whisper
-edge-tts
+# Task Queue (Huey > Celery)
+huey>=2.5.0
+redis>=5.0.1
 
-# Database
-sqlalchemy
-# psycopg2-binary
-alembic
-
-# Validation & Configuration
-pydantic
-pydantic-settings
+# Real-Time Voice Agent & LLM
+pipecat-ai>=0.1.0
+ollama>=0.1.6
 python-dotenv
 
-# Authentication
-python-jose[cryptography]
-passlib[bcrypt]
-cryptography>=41.0.0
-
-# Async & HTTP
-httpx>=0.27.0,<0.28.0
-aiofiles>=23.2.0,<24.0.0
-
-# Audio Processing
-ffmpeg-python
-pydub
-noisereduce
-soundfile
-librosa
+# SOTA AI Models
+faster-whisper>=1.0.0
+whisper-cpp-python>=0.1.0
+kokoro>=0.1.0
 pyannote.audio==3.1.1
-imageio-ffmpeg
-# FIXED: Explicit versions to avoid 30+ min dependency resolution
-numpy==1.26.4      # Last stable 1.x, compatible with pyannote + torch
-torch==2.3.1       # Latest with numpy 1.x support
-torchaudio==2.3.1  # Match torch version
+whisperx @ git+https://github.com/m-bain/whisperX.git
+transformers>=4.42.4
+torch>=2.3.1
+torchaudio>=2.3.1
+sentence-transformers>=2.7.0
 
-# NLP & Analysis
-textblob
-sumy
-nltk
-fpdf2
+# Professional Audio Studio
+demucs>=4.0.1
+noisereduce>=3.0.0
+librosa>=0.10.1
+soundfile>=0.12.1
+pydub>=0.25.1
+ffmpeg-python>=0.2.0
 
-# Translation (MarianMT)
-transformers==4.42.4
-sentencepiece>=0.1.99
-langdetect>=1.0.9
+# Emotion & Intelligence
+textblob>=0.17.1
+sumy>=0.11.0
+fpdf2>=2.7.7
 
-# Caching & Workers
-redis==5.0.1
-celery==5.3.6
-diskcache>=5.6.3
-
-# Voice Cloning
-coqui-tts>=0.0.1
-# melotts removed - broken build on PyPI, using edge-tts instead
+# Security & Biometrics
+python-jose[cryptography]>=3.3.0
+passlib[bcrypt]>=1.7.4
+cryptography>=41.0.0
+speechbrain>=1.0.0
 
 # Utilities
-python-dateutil==2.8.2
-prometheus-fastapi-instrumentator==6.1.0
+httpx>=0.27.0
+aiofiles>=23.2.0
+prometheus-fastapi-instrumentator>=6.1.0
+psutil>=5.9.8
 
 # Testing
-pytest==7.4.4
-pytest-asyncio==0.23.3
-pytest-cov==4.1.0
-locust==2.20.0  # Load testing
+pytest>=7.4.4
+pytest-asyncio>=0.23.3
