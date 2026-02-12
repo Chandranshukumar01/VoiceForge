@@ -18,6 +18,7 @@ VoiceForge is a production-ready, hybrid AI platform that delivers state-of-the-
 - **Sub-100ms TTS Latency**: Kokoro 82M neural speech synthesis (beats commercial APIs).
 - **100% Cloud-Free Infrastructure**: Zero data exfiltration, air-gapped capable.
 - **Jarvis Mode**: Local real-time Voice AI Agent using Pipecat and Llama 3.2.
+- **Collective Intelligence**: Privacy-preserving federated learning and multi-modal word recovery.
 
 ---
 
@@ -30,6 +31,7 @@ VoiceForge is a production-ready, hybrid AI platform that delivers state-of-the-
 | **Emotion AI** | Multimodal Fusion (Audio + Video + Text) | ConvNeXt, Emotion2Vec, C2SER |
 | **Voice Cloning** | Instant & Real-time Cloning, RVC Conversion | OpenVoice v2, RVC |
 | **Intelligence** | Voice RAG, Action-Item Summarization | pgvector, Llama 3.2, Pipecat |
+| **Collective AI** | Living Transcript, Federated Learning, Lip-Sync | TenSeal, LoRA, Multi-Modal Fusion |
 | **Audio Studio** | Source Separation, Super-Res, Speech Editing | Demucs, BAE-Net, VoiceCraft |
 | **Security** | Voice Biometrics, Deepfake Detection, Watermark | ECAPA-TDNN, AASIST, AudioMarkNet |
 
@@ -95,6 +97,7 @@ VoiceForge v4.0 is now optimized for high-throughput production environments:
 - **Multi-Tier Model Caching**: Predictive L1/L2/L3 cache reducing memory access latency.
 - **Zero-Copy Loading**: Memory-mapped (mmap) GGUF loading for 50% lower RAM footprint.
 - **Self-Optimizing DAG**: Intelligent dataflow orchestration with NetworkX.
+- **Federated Collective Intelligence**: Federated learning rounds using homomorphic encryption (TenSeal).
 
 Built with ❤️ for the Open Source AI Community
 </div>

@@ -38,7 +38,7 @@ with st.expander("⚡ Hyper-Optimization Status", expanded=True):
     h4.metric("Cache Hit Rate", "92%", "Predictive L1/L2")
 
 # Feature Matrix
-col1, col2, col3 = st.columns(3)
+col1, col2, col3, col4 = st.columns(4)
 
 with col1:
     st.subheader("🎤 Speech Services")
@@ -65,6 +65,15 @@ with col3:
     - **Cloning**: RVC & OpenVoice v2
     - **Biometrics**: Voice Print Verification
     - **Avatars**: Wav2Lip Talking Avatars
+    """)
+
+with col4:
+    st.subheader("🌐 Collective Intelligence")
+    st.markdown("""
+    - **Living Transcript**: Interactive learning documents
+    - **Multi-Modal**: Lip-reading assisted recovery
+    - **Federated**: Privacy-safe global improvement
+    - **Hive Mind**: Collaborative accuracy gains
     """)
 
 # Performance Metrics
