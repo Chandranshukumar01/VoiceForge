@@ -25,6 +25,7 @@ from app.core.adaptive import get_adaptive_manager
 
 # Import all models for metadata creation
 from app.models.user import User
+from app.models.api_key import ApiKey
 from app.models.transcript import Transcript
 from app.models.voice_print import VoicePrint
 from app.models.conversation import AgentConversation
