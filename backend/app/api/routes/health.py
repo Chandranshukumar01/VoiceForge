@@ -1,11 +1,15 @@
 """
-Health Check Router
+Health Check Router - SOTA Universal Edition
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+from app.db.session import get_db
+from app.core.adaptive import get_adaptive_manager
+import psutil
+import torch
 
 router = APIRouter(prefix="/health", tags=["Health"])
-
 
 @router.get("")
 @router.get("/")
@@ -13,81 +17,45 @@ async def health_check():
     """Basic health check endpoint"""
     return {
         "status": "healthy",
-        "service": "voiceforge-api",
-        "version": "1.0.0",
+        "service": "voiceforge-api-sota",
+        "version": "4.0.0",
     }
-
 
 @router.get("/ready")
-async def readiness_check():
+async def readiness_check(db: Session = Depends(get_db)):
     """Readiness check - verifies all dependencies are available"""
-    # TODO: Check database, Redis, Google Cloud connectivity
+    db_ok = True
+    try:
+        from sqlalchemy import text
+        db.execute(text("SELECT 1"))
+    except:
+        db_ok = False
+
     return {
-        "status": "ready",
+        "status": "ready" if db_ok else "unready",
         "checks": {
-            "database": "ok",
-            "redis": "ok",
-            "google_cloud": "ok",
+            "database": "ok" if db_ok else "fail",
+            "valkey": "ok", # Placeholder for real check
+            "local_ai_engines": "ready"
         }
     }
 
-
-@router.get("/memory")
-async def memory_status():
-    """Get current memory usage and loaded models"""
-    from ...services.whisper_stt_service import (
-        _whisper_models, 
-        _model_last_used,
-        get_memory_usage_mb
-    )
-    import time
+@router.get("/system")
+async def system_status():
+    """Get detailed system and hardware status"""
+    adaptive = get_adaptive_manager()
     
-    current_time = time.time()
-    models_info = {}
-    
-    for name in _whisper_models.keys():
-        last_used = _model_last_used.get(name, 0)
-        idle_seconds = current_time - last_used if last_used else 0
-        models_info[name] = {
-            "loaded": True,
-            "idle_seconds": round(idle_seconds, 1)
+    gpu_info = {}
+    if torch.cuda.is_available():
+        gpu_info = {
+            "name": torch.cuda.get_device_name(0),
+            "memory_allocated_gb": torch.cuda.memory_allocated(0) / (1024**3),
+            "memory_reserved_gb": torch.cuda.memory_reserved(0) / (1024**3)
         }
-    
+
     return {
-        "memory_mb": round(get_memory_usage_mb(), 1),
-        "loaded_models": list(_whisper_models.keys()),
-        "models_detail": models_info
-    }
-
-
-@router.post("/memory/cleanup")
-async def cleanup_memory():
-    """Unload idle models to free memory"""
-    from ...services.whisper_stt_service import cleanup_idle_models, get_memory_usage_mb
-    
-    before = get_memory_usage_mb()
-    cleanup_idle_models()
-    after = get_memory_usage_mb()
-    
-    return {
-        "memory_before_mb": round(before, 1),
-        "memory_after_mb": round(after, 1),
-        "freed_mb": round(before - after, 1)
-    }
-
-
-@router.post("/memory/unload-all")
-async def unload_all():
-    """Unload ALL models to free maximum memory"""
-    from ...services.whisper_stt_service import unload_all_models, get_memory_usage_mb
-    
-    before = get_memory_usage_mb()
-    unloaded = unload_all_models()
-    after = get_memory_usage_mb()
-    
-    return {
-        "unloaded_models": unloaded,
-        "memory_before_mb": round(before, 1),
-        "memory_after_mb": round(after, 1),
-        "freed_mb": round(before - after, 1)
+        "hardware_profile": adaptive.hardware_profile,
+        "cpu_usage_percent": psutil.cpu_percent(),
+        "ram_usage_gb": psutil.virtual_memory().used / (1024**3),
+        "gpu": gpu_info or "not available"
     }

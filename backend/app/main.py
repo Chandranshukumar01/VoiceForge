@@ -96,7 +96,8 @@ from app.api.routes import (
     health_router, auth_router, stt_router, tts_router,
     transcripts_router, ws_router, translation_router,
     batch_router, analysis_router, audio_router,
-    cloning_router, sign_router, s2s_router
+    cloning_router, sign_router, s2s_router,
+    sign_bridge_router
 )
 
 app.include_router(health_router)
@@ -112,6 +113,7 @@ app.include_router(audio_router, prefix="/api/v1")
 app.include_router(cloning_router, prefix="/api/v1")
 app.include_router(sign_router, prefix="/api/v1")
 app.include_router(s2s_router, prefix="/api/v1")
+app.include_router(sign_bridge_router, prefix="/api/v1")
 
 @app.get("/")
 async def root():
