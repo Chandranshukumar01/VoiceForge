@@ -4,6 +4,7 @@ SOTA Audio Studio Service
 """
 
 import os
+import asyncio
 import logging
 from typing import List, Optional, Dict, Any
 from pydub import AudioSegment
@@ -36,9 +37,10 @@ class AudioService:
         audio.export(output_path, format=target_format)
         return output_path
 
-    def separate_sources(self, input_path: str, output_dir: str) -> Dict[str, str]:
+    async def separate_sources(self, input_path: str, output_dir: str) -> Dict[str, str]:
         """
         Separate audio into vocals, drums, bass, and other using SOTA Demucs.
+        Runs in thread pool to avoid blocking the event loop.
         """
         import demucs.separate
         import shlex
@@ -46,7 +48,19 @@ class AudioService:
         logger.info(f"🔥 Starting Demucs source separation for {input_path}")
 
         cmd = f"--out {output_dir} -n htdemucs_ft {shlex.quote(input_path)}"
-        demucs.separate.main(shlex.split(cmd))
+        
+        # Run blocking demucs operation in thread pool
+        try:
+            await asyncio.wait_for(
+                asyncio.to_thread(demucs.separate.main, shlex.split(cmd)),
+                timeout=300  # 5 minute timeout
+            )
+        except asyncio.TimeoutError:
+            logger.error(f"❌ Demucs source separation timed out after 5 minutes")
+            raise RuntimeError("Audio source separation timed out")
+        except Exception as e:
+            logger.error(f"❌ Demucs source separation failed: {e}")
+            raise RuntimeError(f"Audio source separation failed: {e}")
 
         filename = os.path.splitext(os.path.basename(input_path))[0]
         base_path = os.path.join(output_dir, "htdemucs_ft", filename)

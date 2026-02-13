@@ -6,9 +6,14 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.core.adaptive import get_adaptive_manager
+from app.core.config import get_settings
+from redis import Redis
+from redis.exceptions import ConnectionError as RedisConnectionError
 import psutil
 import torch
+import logging
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/health", tags=["Health"])
 
 @router.get("")
@@ -24,19 +29,36 @@ async def health_check():
 @router.get("/ready")
 async def readiness_check(db: Session = Depends(get_db)):
     """Readiness check - verifies all dependencies are available"""
-    db_ok = True
+    settings = get_settings()
+    
+    # Check database
+    db_ok = False
     try:
         from sqlalchemy import text
         db.execute(text("SELECT 1"))
-    except:
-        db_ok = False
+        db_ok = True
+    except Exception as e:
+        logger.error(f"Database health check failed: {e}")
+    
+    # Check Redis/Valkey
+    redis_ok = False
+    try:
+        redis_client = Redis.from_url(settings.redis_url, socket_connect_timeout=2)
+        redis_client.ping()
+        redis_ok = True
+    except RedisConnectionError:
+        logger.error("Redis health check failed: Connection refused")
+    except Exception as e:
+        logger.error(f"Redis health check failed: {e}")
+
+    # All checks passed?
+    all_ok = db_ok and redis_ok
 
     return {
-        "status": "ready" if db_ok else "unready",
+        "status": "ready" if all_ok else "unready",
         "checks": {
             "database": "ok" if db_ok else "fail",
-            "valkey": "ok", # Placeholder for real check
-            "local_ai_engines": "ready"
+            "valkey_redis": "ok" if redis_ok else "fail",
         }
     }
 
@@ -58,4 +80,13 @@ async def system_status():
         "cpu_usage_percent": psutil.cpu_percent(),
         "ram_usage_gb": psutil.virtual_memory().used / (1024**3),
         "gpu": gpu_info or "not available"
+    }
+
+@router.get("/live")
+async def liveness_check():
+    """Liveness check - confirms the application is running"""
+    import time
+    return {
+        "status": "alive",
+        "timestamp": time.time()
     }

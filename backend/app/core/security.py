@@ -17,8 +17,8 @@ from ..models import get_db, User, ApiKey
 
 settings = get_settings()
 
-# Password hashing (PBKDF2 is safer/easier on Windows than bcrypt sometimes)
-pwd_context = CryptContext(schemes=["pbkdf2_sha256"], deprecated="auto")
+# Password hashing using Argon2 (modern, secure, memory-hard)
+pwd_context = CryptContext(schemes=["argon2"], deprecated="auto")
 
 # JWT configuration
 SECRET_KEY = settings.secret_key

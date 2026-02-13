@@ -44,19 +44,51 @@ class STTService:
         logger.info(f"🎤 STT Service initialized ({self.device})")
 
     def _load_model(self):
-        if self._model is None:
+        """Load Whisper model with error handling and fallback strategies"""
+        if self._model is not None:
+            return
+            
+        try:
             from faster_whisper import WhisperModel
+            
+            # Try requested device first
             compute_type = "float16" if self.device == "cuda" else "int8"
-            self._model = WhisperModel(self.model_name, device=self.device, compute_type=compute_type)
-            logger.info(f"✅ Whisper {self.model_name} loaded")
+            
+            try:
+                self._model = WhisperModel(
+                    self.model_name, 
+                    device=self.device, 
+                    compute_type=compute_type,
+                    download_root=os.path.join(os.path.expanduser("~"), ".cache", "whisper")
+                )
+                logger.info(f"✅ Whisper {self.model_name} loaded on {self.device}")
+            except Exception as device_error:
+                # Fallback to CPU if CUDA fails
+                if self.device == "cuda":
+                    logger.warning(f"⚠️ Failed to load on CUDA: {device_error}. Falling back to CPU...")
+                    self.device = "cpu"
+                    compute_type = "int8"
+                    self._model = WhisperModel(
+                        self.model_name, 
+                        device="cpu", 
+                        compute_type=compute_type,
+                        download_root=os.path.join(os.path.expanduser("~"), ".cache", "whisper")
+                    )
+                    logger.info(f"✅ Whisper {self.model_name} loaded on CPU (fallback)")
+                else:
+                    raise
+                    
+        except Exception as e:
+            logger.error(f"❌ Failed to load Whisper model: {e}")
+            raise RuntimeError(f"STT model initialization failed: {e}")
 
-    def transcribe(self, audio_path: str, language: str = None, quality_mode: bool = False, isolate_vocals: bool = False) -> Dict[str, Any]:
+    async def transcribe(self, audio_path: str, language: str = None, quality_mode: bool = False, isolate_vocals: bool = False) -> Dict[str, Any]:
         start_time = time.time()
 
         if isolate_vocals:
             from app.services.audio_service import get_audio_service
             audio_service = get_audio_service()
-            stems = audio_service.separate_sources(audio_path, os.path.dirname(audio_path))
+            stems = await audio_service.separate_sources(audio_path, os.path.dirname(audio_path))
             if "vocals" in stems:
                 logger.info(f"🎤 Using isolated vocals for transcription: {stems['vocals']}")
                 audio_path = stems['vocals']

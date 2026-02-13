@@ -5,17 +5,9 @@ SOTA Universal Edition
 
 import logging
 import os
-import torch.serialization
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from prometheus_fastapi_instrumentator import Instrumentator
-
-# PyTorch security workaround
-os.environ["TORCH_FORCE_WEIGHTS_ONLY_LOAD"] = "0"
-try:
-    torch.serialization.add_safe_globals([dict])
-except:
-    pass
 
 from app.core.config import get_settings
 from app.db.session import engine, Base
@@ -37,28 +29,56 @@ async def lifespan(app: FastAPI):
     """Application lifespan handler"""
     logger.info(f"🚀 Starting {settings.app_name} v{settings.app_version}")
     
-    # Create database tables and vector extension
-    with engine.connect() as conn:
-        from sqlalchemy import text
+    # Validate secret key is set
+    if not settings.secret_key or settings.secret_key == "your-super-secret-key-change-in-production":
+        raise RuntimeError(
+            "CRITICAL: secret_key must be set via VOICEFORGE_SECRET_KEY environment variable. "
+            "Generate a secure key with: python -c 'import secrets; print(secrets.token_urlsafe(32))'"
+        )
+    
+    # Create database tables and vector extension with retry logic
+    max_retries = 3
+    vector_extension_created = False
+    
+    for attempt in range(max_retries):
         try:
-            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
-            conn.commit()
+            with engine.connect() as conn:
+                from sqlalchemy import text
+                conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+                conn.commit()
+                vector_extension_created = True
+                logger.info("✅ pgvector extension created/verified")
+                break
         except Exception as e:
-            logger.warning(f"Could not create vector extension: {e}")
+            logger.warning(f"Attempt {attempt + 1}/{max_retries}: Could not create vector extension: {e}")
+            if attempt < max_retries - 1:
+                import asyncio
+                await asyncio.sleep(1)
+    
+    if not vector_extension_created:
+        logger.error("❌ CRITICAL: Failed to create pgvector extension after all retries")
+        raise RuntimeError("Database vector extension is required for semantic search functionality")
+    
     Base.metadata.create_all(bind=engine)
+    logger.info("✅ Database tables created")
     
     # Start Autonomous Systems
-    from app.core.optimizer import get_optimizer
-    optimizer = get_optimizer()
-    await optimizer.start()
-
-    logger.info("🚀 Autonomous Optimization Engines Online")
+    try:
+        from app.core.optimizer import get_optimizer
+        optimizer = get_optimizer()
+        await optimizer.start()
+        logger.info("🚀 Autonomous Optimization Engines Online")
+    except Exception as e:
+        logger.warning(f"⚠️ Optimizer not started: {e}")
     
     yield
     
     # Shutdown
-    from app.core.async_optimizer import get_async_optimizer
-    await get_async_optimizer().close()
+    try:
+        from app.core.async_optimizer import get_async_optimizer
+        await get_async_optimizer().close()
+    except Exception as e:
+        logger.warning(f"⚠️ Error during shutdown: {e}")
     logger.info("🛑 Shutting down...")
 
 app = FastAPI(

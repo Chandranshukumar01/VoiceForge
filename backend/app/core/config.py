@@ -50,12 +50,11 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     agent_model: str = "llama3.2:3b"
     
-    # Security
+    # Security - MUST be set via environment variable
     secret_key: str = Field(
-        default="your-super-secret-key-change-in-production",
-        description="Secret key for JWT encoding"
+        description="Secret key for JWT encoding - MUST be set via VOICEFORGE_SECRET_KEY env var"
     )
-    access_token_expire_minutes: int = 60 * 24 * 7 # 7 days
+    access_token_expire_minutes: int = 60  # 1 hour - refresh tokens for longer sessions
     algorithm: str = "HS256"
     hf_token: Optional[str] = None
     
