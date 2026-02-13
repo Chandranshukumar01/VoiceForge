@@ -50,8 +50,18 @@ class STTService:
             self._model = WhisperModel(self.model_name, device=self.device, compute_type=compute_type)
             logger.info(f"✅ Whisper {self.model_name} loaded")
 
-    def transcribe(self, audio_path: str, language: str = None, quality_mode: bool = False) -> Dict[str, Any]:
+    def transcribe(self, audio_path: str, language: str = None, quality_mode: bool = False, isolate_vocals: bool = False) -> Dict[str, Any]:
         start_time = time.time()
+
+        # Optional Source Separation
+        if isolate_vocals:
+            from app.services.audio_service import get_audio_service
+            audio_service = get_audio_service()
+            stems = audio_service.separate_sources(audio_path, os.path.dirname(audio_path))
+            if "vocals" in stems:
+                logger.info(f"🎤 Using isolated vocals for transcription: {stems['vocals']}")
+                audio_path = stems["vocals"]
+
         self._load_model()
         
         segments, info = self._model.transcribe(

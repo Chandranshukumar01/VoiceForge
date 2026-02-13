@@ -31,8 +31,9 @@ VoiceForge is a production-ready, hybrid AI platform that delivers state-of-the-
 | **Emotion AI** | Multimodal Fusion (Audio + Video + Text) | ConvNeXt, Emotion2Vec, C2SER |
 | **Voice Cloning** | Instant & Real-time Cloning, RVC Conversion | OpenVoice v2, RVC |
 | **Intelligence** | Voice RAG, Action-Item Summarization | pgvector, Llama 3.2, Pipecat |
+| **Legal AI** | PII Redaction, Compliance Scanning | Legal-BERT, Spacy, Custom NLP |
 | **Collective AI** | Living Transcript, Federated Learning, Lip-Sync | TenSeal, LoRA, Multi-Modal Fusion |
-| **Audio Studio** | Source Separation, Super-Res, Speech Editing | Demucs, BAE-Net, VoiceCraft |
+| **Audio Studio** | Demucs Source Separation, Super-Res | Demucs, BAE-Net, VoiceCraft |
 | **Security** | Voice Biometrics, Deepfake Detection, Watermark | ECAPA-TDNN, AASIST, AudioMarkNet |
 
 ---

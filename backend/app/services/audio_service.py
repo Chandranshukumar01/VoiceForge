@@ -36,6 +36,32 @@ class AudioService:
         audio.export(output_path, format=target_format)
         return output_path
 
+    def separate_sources(self, input_path: str, output_dir: str) -> Dict[str, str]:
+        """
+        Separate audio into vocals, drums, bass, and other using SOTA Demucs.
+        """
+        import demucs.separate
+        import shlex
+
+        logger.info(f"🔥 Starting Demucs source separation for {input_path}")
+
+        # Demucs CLI is often easier to use than the API
+        cmd = f"--out {output_dir} -n htdemucs_ft {shlex.quote(input_path)}"
+        demucs.separate.main(shlex.split(cmd))
+
+        # Paths are typically output_dir/htdemucs_ft/filename/stem.wav
+        filename = os.path.splitext(os.path.basename(input_path))[0]
+        base_path = os.path.join(output_dir, "htdemucs_ft", filename)
+
+        stems = ["vocals", "drums", "bass", "other"]
+        result = {}
+        for stem in stems:
+            stem_path = os.path.join(base_path, f"{stem}.wav")
+            if os.path.exists(stem_path):
+                result[stem] = stem_path
+
+        return result
+
 _audio_service = None
 
 def get_audio_service() -> AudioService:

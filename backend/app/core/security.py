@@ -3,6 +3,7 @@ Security Utilities
 Handles password hashing, JWT generation, and API key verification.
 """
 
+import uuid
 from datetime import datetime, timedelta
 from typing import Optional, Union, Any
 from jose import jwt
@@ -60,7 +61,12 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: Session = De
     except Exception:
         raise credentials_exception
     
-    user = db.query(User).filter(User.id == int(user_id)).first()
+    try:
+        uuid_obj = uuid.UUID(user_id)
+    except ValueError:
+        raise credentials_exception
+
+    user = db.query(User).filter(User.id == uuid_obj).first()
     if user is None:
         raise credentials_exception
     return user

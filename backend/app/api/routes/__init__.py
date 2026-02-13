@@ -16,6 +16,7 @@ from .sign import router as sign_router
 from .auth import router as auth_router
 from .s2s import router as s2s_router
 from .sign_bridge import router as sign_bridge_router
+from .legal import router as legal_router
 
 __all__ = [
     "stt_router",
@@ -32,4 +33,5 @@ __all__ = [
     "auth_router",
     "s2s_router",
     "sign_bridge_router",
+    "legal_router",
 ]
