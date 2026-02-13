@@ -40,8 +40,11 @@ async def lifespan(app: FastAPI):
     # Create database tables and vector extension
     with engine.connect() as conn:
         from sqlalchemy import text
-        conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
-        conn.commit()
+        try:
+            conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+            conn.commit()
+        except Exception as e:
+            logger.warning(f"Could not create vector extension: {e}")
     Base.metadata.create_all(bind=engine)
     
     # Start Autonomous Systems
@@ -80,7 +83,7 @@ from app.api.routes import (
     transcripts_router, ws_router, translation_router,
     batch_router, analysis_router, audio_router,
     cloning_router, sign_router, s2s_router,
-    sign_bridge_router
+    sign_bridge_router, legal_router
 )
 
 app.include_router(health_router)
@@ -97,6 +100,7 @@ app.include_router(cloning_router, prefix="/api/v1")
 app.include_router(sign_router, prefix="/api/v1")
 app.include_router(s2s_router, prefix="/api/v1")
 app.include_router(sign_bridge_router, prefix="/api/v1")
+app.include_router(legal_router, prefix="/api/v1")
 
 @app.get("/")
 async def root():

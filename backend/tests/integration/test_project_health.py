@@ -1,7 +1,7 @@
 import pytest
 import os
 import ast
-import pkg_resources
+import importlib.metadata
 from fastapi.testclient import TestClient
 from app.main import app
 
@@ -18,12 +18,12 @@ class TestProjectHealth:
             "torch",
             "pydub",
             "streamlit",
-            "celery",
+            "huey",
             "redis",
             # "TTS", # Optional, don't fail if missing
         ]
         
-        installed = {pkg.key for pkg in pkg_resources.working_set}
+        installed = {dist.metadata['Name'].lower() for dist in importlib.metadata.distributions()}
         
         missing = []
         for dep in critical_deps:

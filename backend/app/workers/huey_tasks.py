@@ -2,6 +2,7 @@ import logging
 from huey import crontab
 from app.core.huey_config import huey
 from app.services.stt_service import get_stt_service
+from app.services.diarization_service import get_diarization_service
 from app.services.nlp_service import get_nlp_service
 from app.db.session import SessionLocal
 from app.models.transcript import Transcript
@@ -77,6 +78,35 @@ def transcribe_file_path(file_path: str, language: str = None, output_format: st
         logger.error(f"Huey Task failed: {e}")
         raise e
 
+@huey.task()
+def process_diarization_task(audio_path: str, user_id: str = None, num_speakers: int = None, language: str = None):
+    """
+    Background task for transcription + diarization
+    """
+    db = SessionLocal()
+    try:
+        logger.info(f"👥 Starting background diarization for {audio_path}")
+        diarization_service = get_diarization_service()
+        result = diarization_service.process_audio(audio_path, num_speakers=num_speakers)
+
+        transcript = Transcript(
+            user_id=user_id,
+            audio_path=audio_path,
+            text_content=" ".join([s["text"] for s in result["segments"]]),
+            speaker_segments=result["segments"],
+            meta_info={
+                "language": result.get("language"),
+                "is_diarized": True
+            }
+        )
+        db.add(transcript)
+        db.commit()
+        logger.info(f"✅ Diarization complete for {audio_path}")
+    except Exception as e:
+        logger.error(f"❌ Diarization task failed: {e}")
+        db.rollback()
+    finally:
+        db.close()
 @huey.periodic_task(crontab(minute='0', hour='*/6'))
 def cleanup_temp_files():
     """Cleanup temp files every 6 hours"""

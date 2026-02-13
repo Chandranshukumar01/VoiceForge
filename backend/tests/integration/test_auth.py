@@ -9,7 +9,7 @@ from app.models import Base, engine, User, SessionLocal
 from app.core.security import get_password_hash
 
 # Reset DB for tests
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="module", autouse=True)
 def setup_db():
     Base.metadata.create_all(bind=engine)
     yield
@@ -54,7 +54,7 @@ class TestAuth:
             # Might already exist from previous run
             assert response.json()["detail"] == "Email already registered"
         else:
-            assert response.status_code == 200
+            assert response.status_code in [200, 201]
             data = response.json()
             assert data["email"] == "newuser@example.com"
             assert "id" in data

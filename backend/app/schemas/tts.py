@@ -40,11 +40,14 @@ class SynthesisResponse(BaseModel):
 class VoiceInfo(BaseModel):
     """Information about a TTS voice"""
     name: str = Field(..., description="Voice name (e.g., en-US-Wavenet-D)")
-    language_code: str = Field(..., description="Language code")
-    language_name: str = Field(..., description="Language display name")
-    ssml_gender: str = Field(..., description="MALE, FEMALE, or NEUTRAL")
-    natural_sample_rate: int = Field(..., description="Native sample rate in Hz")
-    voice_type: str = Field(..., description="Standard, WaveNet, or Neural2")
+    language_code: Optional[str] = Field(None, description="Language code")
+    language: Optional[str] = Field(None, description="Language")
+    language_name: Optional[str] = Field(None, description="Language display name")
+    ssml_gender: Optional[str] = Field(None, description="MALE, FEMALE, or NEUTRAL")
+    gender: Optional[str] = None
+    natural_sample_rate: Optional[int] = Field(None, description="Native sample rate in Hz")
+    voice_type: Optional[str] = Field(None, description="Standard, WaveNet, or Neural2")
+    provider: Optional[str] = None
     
     # Display helpers
     display_name: Optional[str] = None
