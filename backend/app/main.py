@@ -71,6 +71,29 @@ async def lifespan(app: FastAPI):
     except Exception as e:
         logger.warning(f"⚠️ Optimizer not started: {e}")
     
+    # Initialize Phase 6 Advanced Optimization Systems
+    try:
+        from app.core.multi_tier_cache import get_cache_manager
+        from app.core.pipeline_dag import get_voiceforge_pipeline
+        from app.core.auto_optimizer import get_auto_optimizer
+        
+        # Initialize multi-tier cache
+        cache_manager = get_cache_manager()
+        logger.info("🚀 Multi-Tier Cache Manager (L1/L2/L3/L4) initialized")
+        
+        # Initialize pipeline DAG
+        pipeline = get_voiceforge_pipeline()
+        await pipeline.start()
+        logger.info("🚀 Pipeline DAG with NetworkX initialized")
+        
+        # Initialize auto-optimizer
+        auto_optimizer = get_auto_optimizer()
+        await auto_optimizer.start()
+        logger.info("🚀 Self-Optimizing System (Bayesian) initialized")
+        
+    except Exception as e:
+        logger.warning(f"⚠️ Advanced optimization systems not started: {e}")
+    
     yield
     
     # Shutdown

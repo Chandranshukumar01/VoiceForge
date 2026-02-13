@@ -60,7 +60,7 @@ class TestNLPService:
     def test_summarization_short_text(self):
         service = NLPService()
         text = "This is a short text for testing summarization logic."
-        summary = service.summarize(text)
+        summary = service.generate_summary(text)
         assert len(summary) <= len(text)
 
 # Legal Service Tests
