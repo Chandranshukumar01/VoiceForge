@@ -180,7 +180,23 @@ class FileService:
                 
                 logger.debug(f"Extracted metadata via ffprobe: {metadata}")
         except FileNotFoundError:
-            logger.debug("ffprobe not available, using basic metadata")
+            logger.debug("ffprobe not available, trying pydub fallback")
+            # Fallback to pydub for metadata extraction
+            try:
+                from pydub import AudioSegment
+                audio = AudioSegment.from_file(str(file_path))
+                
+                metadata["duration"] = len(audio) / 1000.0  # Convert ms to seconds
+                metadata["sample_rate"] = audio.frame_rate
+                metadata["channels"] = audio.channels
+                metadata["bit_rate"] = audio.frame_rate * audio.channels * audio.sample_width * 8
+                metadata["codec"] = ext  # Use extension as codec hint
+                
+                logger.debug(f"Extracted metadata via pydub: {metadata}")
+            except ImportError:
+                logger.debug("pydub not available, using basic metadata only")
+            except Exception as pydub_error:
+                logger.warning(f"pydub fallback failed: {pydub_error}")
         except Exception as e:
             logger.warning(f"Failed to extract metadata: {e}")
         

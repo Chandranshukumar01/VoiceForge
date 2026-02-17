@@ -1,4 +1,4 @@
-# VoiceForge API Guide (v4.0)
+# VoiceForge API Guide (v1.0)
 
 The VoiceForge API is a high-performance REST API built with FastAPI. It follows standard HTTP patterns and returns JSON responses.
 

@@ -116,7 +116,7 @@ replicaCount: 3
 
 image:
   repository: yourregistry/voiceforge-backend
-  tag: v4.0.0
+  tag: v1.0.0
 
 resources:
   limits:

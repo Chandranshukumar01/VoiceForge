@@ -1,110 +1,109 @@
 # VoiceForge Documentation Index
 
-## 📖 Documentation Structure
-
-All project documentation is organized in this directory. Navigate using the categories below.
+> **Consolidated Documentation | 8-Core Structure | Diátaxis Framework**
 
 ---
 
-## 🚀 Getting Started
+## 🎯 Quick Navigation
 
-| Document | Description |
-|----------|-------------|
-| [README.md](../README.md) | Project overview, quick start, features |
-| [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) | Docker, K8s, Helm, Terraform deployment |
-| [WALKTHROUGH.md](WALKTHROUGH.md) | Feature walkthrough + screenshots |
-
----
-
-## 🏗️ Architecture & Design
-
-| Document | Description |
-|----------|-------------|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | System design patterns + diagrams |
-| [ARCHITECTURE_PLAN.md](ARCHITECTURE_PLAN.md) | Original architecture planning |
-| [MOBILE_ARCHITECTURE.md](MOBILE_ARCHITECTURE.md) | Flutter app architecture |
-| [adr/](adr/) | Architecture Decision Records (15 files) |
+| 🎓 **New User?** | 👨‍💻 **Developer?** | 🔐 **Security?** |
+|------------------|-------------------|------------------|
+| Start with [README](#readme) | Check [ARCHITECTURE](#architecture) | Review [SECURITY](#security) |
+| Follow [DEPLOYMENT](#deployment) | Read [DEVELOPMENT](#development) | See [API](#api) |
+| Try the tutorial | Run [TESTS](#testing) | Check [CHANGELOG](#changelog) |
 
 ---
 
-## 📊 Performance & Optimization
+## 📚 8-Core Documentation (Diátaxis Framework)
 
-| Document | Description |
-|----------|-------------|
-| [PERFORMANCE.md](PERFORMANCE.md) | Benchmarks + optimization results |
-| [BENCHMARK_REPORT.md](BENCHMARK_REPORT.md) | Detailed performance metrics |
-| [OPTIMIZATION_CASE_STUDY.md](OPTIMIZATION_CASE_STUDY.md) | 10x speedup case study |
-| [RESEARCH.md](RESEARCH.md) | Performance research + strategies |
+### 🎓 Tutorials (Learning-Oriented)
 
----
-
-## 🧪 Testing & Quality
-
-| Document | Description |
-|----------|-------------|
-| [TESTING.md](TESTING.md) | Test strategy + coverage |
-| [DEPENDENCIES.md](DEPENDENCIES.md) | Dependency management |
+| Document | Description | Quadrant |
+|----------|-------------|----------|
+| [README.md](./README.md) | Quick start, 5-minute tutorial, feature overview | Tutorial |
 
 ---
 
-## 📋 Project Management
+### � How-To Guides (Goal-Oriented)
 
-| Document | Description |
-|----------|-------------|
-| [COMPLETE_PROJECT_SUMMARY.md](COMPLETE_PROJECT_SUMMARY.md) | **Master summary** (v4.0 complete) |
-| [PROJECT_SUMMARY.md](PROJECT_SUMMARY.md) | Legacy project summary |
-| [TASK.md](TASK.md) | Current task tracker |
-| [TASK_PHASES_13-17.md](TASK_PHASES_13-17.md) | Phases 13-17 breakdown |
-| [TASK_PHASES_10-14.md](TASK_PHASES_10-14.md) | Phases 10-14 breakdown |
-| [TASK_TRACKER.md](TASK_TRACKER.md) | Historical task tracker |
-| [audit_report.md](audit_report.md) | Final project audit (92% → 100%) |
+| Document | Description | Quadrant |
+|----------|-------------|----------|
+| [DEPLOYMENT.md](./DEPLOYMENT.md) | Deploy anywhere: Docker, cloud, Kubernetes | How-To |
+| [DEVELOPMENT.md](./DEVELOPMENT.md) | Contributing guide, setup, code standards | How-To |
+| [TESTING.md](./TESTING.md) | Run tests, write tests, coverage reports | How-To |
 
 ---
 
-## 🔧 Development
+### 📋 Reference (Information-Oriented)
 
-| Document | Description |
-|----------|-------------|
-| [API.md](API.md) | API endpoint reference |
-| [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) | Latest implementation plan |
-| [ISSUE_FIXES.md](ISSUE_FIXES.md) | Bug fixes + resolutions |
-
----
-
-## 🎓 Interview Preparation
-
-| Document | Description |
-|----------|-------------|
-| [INTERVIEW_PREP.md](INTERVIEW_PREP.md) | Technical talking points |
-| [COMPLETE_PROJECT_SUMMARY.md](COMPLETE_PROJECT_SUMMARY.md) | Executive summary |
+| Document | Description | Quadrant |
+|----------|-------------|----------|
+| [API_REFERENCE.md](./API_REFERENCE.md) | Complete API docs, endpoints, schemas | Reference |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | System design, data flows, ADRs | Explanation |
+| [SECURITY.md](./SECURITY.md) | Security hardening, compliance, best practices | Reference |
+| [CHANGELOG.md](./CHANGELOG.md) | Version history, migration guides, roadmap | Reference |
 
 ---
 
-## 🔗 Quick Links
+## � Find by Task
 
-### For New Users
-1. Start with [README](../README.md)
-2. Follow [DEPLOYMENT_GUIDE](DEPLOYMENT_GUIDE.md)
-3. Explore features in [WALKTHROUGH](WALKTHROUGH.md)
+### "I want to..."
 
-### For Developers
-1. Review [ARCHITECTURE](ARCHITECTURE.md)
-2. Check [API](API.md) reference
-3. Run tests per [TESTING](TESTING.md)
-
-### For Interviewers
-1. Read [COMPLETE_PROJECT_SUMMARY](COMPLETE_PROJECT_SUMMARY.md)
-2. Review [INTERVIEW_PREP](INTERVIEW_PREP.md)
-3. See [BENCHMARK_REPORT](BENCHMARK_REPORT.md)
+| Task | Document |
+|------|----------|
+| Get started quickly | [README.md](./README.md) |
+| Deploy to production | [DEPLOYMENT.md](./DEPLOYMENT.md) |
+| Understand the architecture | [ARCHITECTURE.md](./ARCHITECTURE.md) |
+| Integrate with the API | [API_REFERENCE.md](./API_REFERENCE.md) |
+| Contribute code | [DEVELOPMENT.md](./DEVELOPMENT.md) |
+| Run tests | [TESTING.md](./TESTING.md) |
+| Secure my deployment | [SECURITY.md](./SECURITY.md) |
+| See what's new | [CHANGELOG.md](./CHANGELOG.md) |
 
 ---
 
-## 📁 File Count
+## �️ Legacy Documentation (Archived)
 
-- **Total Documentation Files**: 22 markdown files
-- **Architecture Decisions**: 15 ADR files
-- **Total Pages**: ~150+ pages of documentation
+Outdated files moved to `docs/ARCHIVE/`:
+- All `TASK*.md` files (consolidated into project tracking)
+- All `IMPLEMENTATION_PLAN*.md` files (merged into CHANGELOG)
+- All `WALKTHROUGH*.md` files (merged into README)
+- All `ISSUE_*.md` files (merged into CHANGELOG)
+- `PROJECT_SUMMARY.md` (v2.0 - replaced by README)
+- `AUDIT_REPORT_HANDOVER.md` (duplicate)
+- `ARCHITECTURE_PLAN.md` (merged into ARCHITECTURE)
+- `API.md` + `API_GUIDE.md` (merged into API_REFERENCE)
 
 ---
 
-**Last Updated**: January 31, 2026
+## 🎨 Documentation Principles
+
+This documentation follows the **[Diátaxis Framework](https://diataxis.fr/)**:
+
+```
+┌─────────────────────────────────┐
+│     Diátaxis Documentation         │
+├─────────────────────────────────┤
+│  Tutorials    │  How-To Guides   │
+│  (Learning)    │  (Tasks)         │
+├───────────────┼──────────────────┤
+│  Reference    │  Explanation     │
+│  (Info)       │  (Understanding) │
+└─────────────────────────────────┘
+```
+
+---
+
+## 📊 Documentation Stats
+
+| Metric | Value |
+|--------|-------|
+| **Core Documents** | 8 files |
+| **Total Pages** | ~100+ pages |
+| **Lines of Documentation** | ~5,000+ lines |
+| **Code Examples** | 200+ examples |
+| **Last Updated** | February 2026 |
+
+---
+
+*Last Updated: February 13, 2026 | Documentation v1.0*

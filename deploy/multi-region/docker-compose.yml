@@ -1,0 +1,299 @@
+version: '3.8'
+
+# Multi-Region VoiceForge Deployment
+# Primary region: us-east-1
+# Secondary region: us-west-2 (standby)
+
+services:
+  # Load Balancer with Geo-Routing
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - voiceforge-primary
+      - voiceforge-secondary
+    networks:
+      - voiceforge-net
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+      placement:
+        constraints:
+          - node.role == manager
+
+  # Primary VoiceForge API
+  voiceforge-primary:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    environment:
+      - REGION=us-east-1
+      - ROLE=primary
+      - DATABASE_URL=postgresql://voiceforge:${DB_PASSWORD}@postgres-primary:5432/voiceforge
+      - REDIS_URL=redis://redis-primary:6379
+      - VALKEY_URL=redis://valkey-primary:6379
+      - SECRET_KEY=${SECRET_KEY}
+      - VOICEFORGE_SECRET_KEY=${VOICEFORGE_SECRET_KEY}
+      - REPLICATION_MODE=master
+      - REPLICA_URL=postgresql://voiceforge:${DB_PASSWORD}@postgres-secondary:5432/voiceforge
+    volumes:
+      - voiceforge-data:/app/data
+      - model-cache:/app/models
+    networks:
+      - voiceforge-net
+    deploy:
+      replicas: 3
+      resources:
+        limits:
+          cpus: '4.0'
+          memory: 8G
+        reservations:
+          cpus: '2.0'
+          memory: 4G
+      update_config:
+        parallelism: 1
+        delay: 10s
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+        max_attempts: 3
+
+  # Secondary VoiceForge API (Standby)
+  voiceforge-secondary:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    environment:
+      - REGION=us-west-2
+      - ROLE=secondary
+      - DATABASE_URL=postgresql://voiceforge:${DB_PASSWORD}@postgres-secondary:5432/voiceforge
+      - REDIS_URL=redis://redis-secondary:6379
+      - VALKEY_URL=redis://valkey-secondary:6379
+      - SECRET_KEY=${SECRET_KEY}
+      - VOICEFORGE_SECRET_KEY=${VOICEFORGE_SECRET_KEY}
+      - REPLICATION_MODE=replica
+      - PRIMARY_URL=http://voiceforge-primary:8000
+    volumes:
+      - voiceforge-data-secondary:/app/data
+      - model-cache-secondary:/app/models
+    networks:
+      - voiceforge-net
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+      update_config:
+        parallelism: 1
+        delay: 10s
+
+  # Primary PostgreSQL with Streaming Replication
+  postgres-primary:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=voiceforge
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=voiceforge
+      - PGDATA=/var/lib/postgresql/data/pgdata
+      - POSTGRES_INITDB_ARGS="--auth-host=scram-sha-256"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-primary.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - voiceforge-net
+    deploy:
+      placement:
+        constraints:
+          - node.labels.region == primary
+    command: |
+      postgres
+      -c wal_level=replica
+      -c max_wal_senders=10
+      -c max_replication_slots=10
+      -c hot_standby=on
+
+  # Secondary PostgreSQL (Hot Standby)
+  postgres-secondary:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_USER=voiceforge
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=voiceforge
+      - PGDATA=/var/lib/postgresql/data/pgdata
+      - REPLICATE_FROM=postgres-primary
+    volumes:
+      - postgres-data-secondary:/var/lib/postgresql/data
+    networks:
+      - voiceforge-net
+    deploy:
+      placement:
+        constraints:
+          - node.labels.region == secondary
+    command: |
+      postgres
+      -c hot_standby=on
+      -c primary_conninfo='host=postgres-primary port=5432 user=replicator password=${REPLICATOR_PASSWORD}'
+
+  # Redis Cluster - Primary
+  redis-primary:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory 2gb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-data:/data
+    networks:
+      - voiceforge-net
+    deploy:
+      placement:
+        constraints:
+          - node.labels.region == primary
+
+  # Redis Cluster - Secondary
+  redis-secondary:
+    image: redis:7-alpine
+    command: redis-server --slaveof redis-primary 6379 --appendonly yes
+    volumes:
+      - redis-data-secondary:/data
+    networks:
+      - voiceforge-net
+    deploy:
+      placement:
+        constraints:
+          - node.labels.region == secondary
+
+  # Valkey (Redis Alternative) - Primary
+  valkey-primary:
+    image: valkey/valkey:latest
+    command: valkey-server --appendonly yes --maxmemory 2gb
+    volumes:
+      - valkey-data:/data
+    networks:
+      - voiceforge-net
+    deploy:
+      placement:
+        constraints:
+          - node.labels.region == primary
+
+  # Valkey - Secondary
+  valkey-secondary:
+    image: valkey/valkey:latest
+    command: valkey-server --replicaof valkey-primary 6379 --appendonly yes
+    volumes:
+      - valkey-data-secondary:/data
+    networks:
+      - voiceforge-net
+    deploy:
+      placement:
+        constraints:
+          - node.labels.region == secondary
+
+  # Huey Task Queue Workers - Primary Region
+  huey-workers-primary:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile.worker
+    environment:
+      - REGION=us-east-1
+      - REDIS_URL=redis://redis-primary:6379
+      - VALKEY_URL=redis://valkey-primary:6379
+      - DATABASE_URL=postgresql://voiceforge:${DB_PASSWORD}@postgres-primary:5432/voiceforge
+      - VOICEFORGE_SECRET_KEY=${VOICEFORGE_SECRET_KEY}
+    volumes:
+      - model-cache:/app/models
+    networks:
+      - voiceforge-net
+    deploy:
+      replicas: 4
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4G
+    command: huey_consumer.py app.workers.huey_tasks.huey -w 4 -k greenlet
+
+  # Huey Task Queue Workers - Secondary Region
+  huey-workers-secondary:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile.worker
+    environment:
+      - REGION=us-west-2
+      - REDIS_URL=redis://redis-secondary:6379
+      - VALKEY_URL=redis://valkey-secondary:6379
+      - DATABASE_URL=postgresql://voiceforge:${DB_PASSWORD}@postgres-secondary:5432/voiceforge
+      - VOICEFORGE_SECRET_KEY=${VOICEFORGE_SECRET_KEY}
+    volumes:
+      - model-cache-secondary:/app/models
+    networks:
+      - voiceforge-net
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 2G
+    command: huey_consumer.py app.workers.huey_tasks.huey -w 2 -k greenlet
+
+  # Prometheus Monitoring
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ../../deploy/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - voiceforge-net
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+
+  # Grafana Dashboard
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../../deploy/monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    ports:
+      - "3000:3000"
+    networks:
+      - voiceforge-net
+
+  # Jaeger Tracing
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+    networks:
+      - voiceforge-net
+
+volumes:
+  voiceforge-data:
+  voiceforge-data-secondary:
+  model-cache:
+  model-cache-secondary:
+  postgres-data:
+  postgres-data-secondary:
+  redis-data:
+  redis-data-secondary:
+  valkey-data:
+  valkey-data-secondary:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  voiceforge-net:
+    driver: overlay
+    attachable: true
+    ipam:
+      config:
+        - subnet: 10.0.0.0/16

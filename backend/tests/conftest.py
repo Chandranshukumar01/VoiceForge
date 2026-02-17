@@ -15,6 +15,31 @@ from sqlalchemy.pool import StaticPool
 
 import sys
 print(f"DEBUG: sys.path: {sys.path}")
+
+# Mock problematic imports to avoid dependency issues
+import unittest.mock as mock
+sys.modules['pydub'] = mock.MagicMock()
+sys.modules['pydub.AudioSegment'] = mock.MagicMock()
+sys.modules['pydub.utils'] = mock.MagicMock()
+sys.modules['pyaudioop'] = mock.MagicMock()
+sys.modules['cv2'] = mock.MagicMock()
+sys.modules['mediapipe'] = mock.MagicMock()
+sys.modules['torch'] = mock.MagicMock()
+sys.modules['torchvision'] = mock.MagicMock()
+sys.modules['transformers'] = mock.MagicMock()
+sys.modules['whisper'] = mock.MagicMock()
+sys.modules['faster_whisper'] = mock.MagicMock()
+sys.modules['edge_tts'] = mock.MagicMock()
+sys.modules['sentence_transformers'] = mock.MagicMock()
+sys.modules['ollama'] = mock.MagicMock()
+sys.modules['coqui_tts'] = mock.MagicMock()
+sys.modules['kokoro'] = mock.MagicMock()
+sys.modules['pyannote_audio'] = mock.MagicMock()
+sys.modules['demucs'] = mock.MagicMock()
+sys.modules['noisereduce'] = mock.MagicMock()
+sys.modules['speechbrain'] = mock.MagicMock()
+sys.modules['presidio_analyzer'] = mock.MagicMock()
+sys.modules['presidio_anonymizer'] = mock.MagicMock()
 from app.main import app
 from app.db.session import Base, get_db
 from app.core.config import get_settings

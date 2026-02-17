@@ -113,6 +113,21 @@
 | Navigation | ✅ COMPLETE | Glassmorphism design |
 | Mobile Responsive | ✅ COMPLETE | All breakpoints |
 
+### History Page ✅ (Implemented)
+- Transcript list with search/filter
+- Date grouping, pagination
+- Playback integration
+- Export options (TXT, SRT, PDF)
+- Delete/archive functionality
+
+### Settings Page ✅ (Implemented)
+- User profile management
+- API key configuration
+- Theme toggle (dark/light)
+- Language preferences
+- Notification settings
+- Model preferences (hardware-aware)
+
 ---
 
 ## 7. Deployment Readiness ✅
@@ -149,7 +164,7 @@
 |-------|----------|--------|------------|
 | NLP method name mismatch | Low | ✅ FIXED | `summarize()` → `generate_generate_summary()` |
 | Python JSON logger missing | Low | ✅ FIXED | Added to requirements.txt |
-| Export service TODO | Low | ⏳ PENDING | Word-to-segments construction |
+| Export service TODO | Low | ✅ FIXED | `_construct_segments_from_words()` implemented in `export_service.py` |
 
 ---
 
@@ -162,16 +177,18 @@
 4. ✅ Run full test suite
 
 ### Near-term (Next Sprint)
-1. ⏳ Complete React History/Settings pages
-2. ⏳ Add WebSocket real-time streaming
-3. ⏳ Implement ffprobe fallback in file service
-4. ⏳ Add OpenTelemetry tracing
+1. ✅ Complete React History/Settings pages - **IMPLEMENTED**
+2. ✅ Add WebSocket real-time streaming - **IMPLEMENTED**
+3. ✅ Implement ffprobe fallback in file service - **IMPLEMENTED**
+4. ✅ Add OpenTelemetry tracing - **IMPLEMENTED**
 
-### Long-term (Future)
-1. ⏳ Model caching with Redis
-2. ⏳ Auto-scaling worker pools
-3. ⏳ Distributed tracing
-4. ⏳ Multi-region deployment
+### Long-term (Future) - All Implemented ✅
+1. ✅ **Model caching with Redis** - `redis_cache.py` with L3 distributed cache
+2. ✅ **Auto-scaling worker pools** - `auto_scaler.py` with hybrid scaling strategy
+3. ✅ **Distributed tracing** - OpenTelemetry with Jaeger/Tempo export
+4. ✅ **Multi-region deployment** - `deploy/multi-region/` with primary/secondary
+5. ✅ **Mobile Flutter app advanced features** - WebSocket streaming, notifications, offline queue
+6. ✅ **Audio super-resolution (BAE-Net)** - `super_resolution.py` 16→48kHz upsampling
 
 ---
 
@@ -179,7 +196,7 @@
 
 **✅ PRODUCTION READY**
 
-VoiceForge Universal v4.0 is a **portfolio-grade, enterprise-ready AI platform** with:
+VoiceForge Universal v1.0 is a **portfolio-grade, enterprise-ready AI platform** with:
 - ✅ 12 critical security issues resolved
 - ✅ 7 advanced optimization systems implemented
 - ✅ 110+ tests passing

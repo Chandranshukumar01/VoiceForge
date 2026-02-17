@@ -2,7 +2,7 @@ import pytest
 import uuid
 from unittest.mock import MagicMock, patch
 from app.services.rag_service import VoiceRAGService
-from app.services.batch_service import BatchService
+from app.services.batch_service import BatchProcessingService
 from app.services.translation_service import TranslationService
 from app.services.nlp_service import NLPService
 from app.services.legal_service import LegalService
@@ -32,11 +32,12 @@ class TestRAGService:
 # Batch Service Tests
 class TestBatchService:
     def test_job_creation(self):
-        service = BatchService()
-        job_id = service.create_job("test_user", ["file1.wav", "file2.wav"])
-        assert job_id is not None
-        assert isinstance(job_id, str)
-        assert service.get_job_status(job_id)["status"] == "pending"
+        from app.services.batch_service import get_batch_service
+        service = get_batch_service()
+        job = service.create_job(["file1.wav", "file2.wav"])
+        assert job.job_id is not None
+        assert isinstance(job.job_id, str)
+        assert job.status.value == "pending"
 
 # Translation Service Tests
 class TestTranslationService:

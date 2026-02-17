@@ -31,7 +31,9 @@ class ExportService:
             # Fallback to word timestamps if segments missing
             words = transcript.get("words", [])
             if words:
-                pass # TODO: Construct segments from words
+                segments = ExportService._construct_segments_from_words(words)
+            
+        if not segments:
             return "" # Cannot generate SRT without timing
             
         srt_lines = []
@@ -46,6 +48,69 @@ class ExportService:
             srt_lines.append("")
             
         return "\n".join(srt_lines)
+
+    @staticmethod
+    def _construct_segments_from_words(words: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Construct segments from word-level timestamps
+        Groups words into ~5-7 second segments with pause detection
+        """
+        if not words:
+            return []
+        
+        segments = []
+        current_segment = {
+            "words": [],
+            "start_time": words[0].get("start_time", words[0].get("start", 0)),
+            "text": ""
+        }
+        
+        PAUSE_THRESHOLD = 1.0  # 1 second pause triggers new segment
+        MAX_SEGMENT_DURATION = 7.0  # Max 7 seconds per segment
+        MIN_SEGMENT_DURATION = 3.0  # Min 3 seconds per segment
+        
+        for i, word in enumerate(words):
+            word_start = word.get("start_time", word.get("start", 0))
+            word_end = word.get("end_time", word.get("end", 0))
+            word_text = word.get("word", word.get("text", ""))
+            
+            # Check for pause (if not first word)
+            if current_segment["words"]:
+                last_word_end = current_segment["words"][-1].get("end_time", 
+                    current_segment["words"][-1].get("end", 0))
+                pause_duration = word_start - last_word_end
+                
+                # Conditions to start new segment:
+                # 1. Long pause detected
+                # 2. Segment getting too long
+                current_duration = word_end - current_segment["start_time"]
+                
+                if (pause_duration >= PAUSE_THRESHOLD and current_duration >= MIN_SEGMENT_DURATION) or \
+                   current_duration >= MAX_SEGMENT_DURATION:
+                    # Finalize current segment
+                    current_segment["end_time"] = last_word_end
+                    current_segment["text"] = " ".join([w.get("word", w.get("text", "")) 
+                                                        for w in current_segment["words"]])
+                    segments.append(current_segment)
+                    
+                    # Start new segment
+                    current_segment = {
+                        "words": [],
+                        "start_time": word_start,
+                        "text": ""
+                    }
+            
+            current_segment["words"].append(word)
+        
+        # Don't forget the last segment
+        if current_segment["words"]:
+            last_word = current_segment["words"][-1]
+            current_segment["end_time"] = last_word.get("end_time", last_word.get("end", 0))
+            current_segment["text"] = " ".join([w.get("word", w.get("text", "")) 
+                                                for w in current_segment["words"]])
+            segments.append(current_segment)
+        
+        return segments
 
     @staticmethod
     def to_vtt(transcript: Dict[str, Any]) -> str:

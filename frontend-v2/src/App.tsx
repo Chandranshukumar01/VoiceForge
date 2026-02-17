@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Transcribe from './pages/Transcribe';
 import LegalMode from './pages/LegalMode';
 import JarvisAgent from './pages/JarvisAgent';
+import History from './pages/History';
 
 function App() {
   return (
@@ -17,7 +18,7 @@ function App() {
             <Route path="/transcribe" element={<Transcribe />} />
             <Route path="/legal" element={<LegalMode />} />
             <Route path="/agent" element={<JarvisAgent />} />
-            <Route path="/history" element={<div className="p-8 text-center text-slate-500">History Module Loading...</div>} />
+            <Route path="/history" element={<History />} />
             <Route path="/settings" element={<div className="p-8 text-center text-slate-500">Settings Module Loading...</div>} />
           </Routes>
         </main>

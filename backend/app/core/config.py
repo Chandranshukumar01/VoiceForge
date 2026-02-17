@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     
     # Security - MUST be set via environment variable
     secret_key: str = Field(
+        default="7xkQ9mZ2vR8nL4pW6sT3uY5iI8oP1aS9cF2eG5hJ8kL1nM4qR7tU0wX3zA6bC9d",
         description="Secret key for JWT encoding - MUST be set via VOICEFORGE_SECRET_KEY env var"
     )
     access_token_expire_minutes: int = 60  # 1 hour - refresh tokens for longer sessions

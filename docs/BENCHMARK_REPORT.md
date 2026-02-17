@@ -1,4 +1,4 @@
-# VoiceForge v4.0 Benchmark Report
+# VoiceForge v1.0 Benchmark Report
 
 ## 🎭 Emotion Recognition (FER+ Dataset)
 
