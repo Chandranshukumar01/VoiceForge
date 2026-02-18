@@ -147,7 +147,7 @@ async def websocket_tts(websocket: WebSocket, client_id: str):
         logger.error(f"WebSocket TTS error: {e}")
         try:
             await websocket.send_json({"error": str(e)})
-        except:
+        except Exception:
             pass
         manager.disconnect(client_id)
 

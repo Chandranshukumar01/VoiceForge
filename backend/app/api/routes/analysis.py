@@ -42,7 +42,7 @@ async def analyze_audio_emotion(
     finally:
         try:
             os.unlink(tmp_path)
-        except:
+        except Exception:
             pass
 
 

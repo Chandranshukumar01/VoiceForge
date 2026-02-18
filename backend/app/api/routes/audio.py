@@ -70,7 +70,7 @@ async def merge_audio(
         for p in temp_files:
             try:
                 os.unlink(p)
-            except:
+            except Exception:
                 pass
 
 @router.post("/convert")
@@ -96,5 +96,5 @@ async def convert_audio(
     finally:
         try:
             os.unlink(tmp_path)
-        except:
+        except Exception:
             pass

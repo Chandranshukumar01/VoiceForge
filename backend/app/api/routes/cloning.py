@@ -72,7 +72,7 @@ async def clone_synthesize(
         for p in temp_files:
             try:
                 os.unlink(p)
-            except:
+            except Exception:
                 pass
         # Note: Output file cleanup needs management in prod (background task or stream)
 

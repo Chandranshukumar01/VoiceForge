@@ -114,7 +114,7 @@ class AdvancedI18nManager:
         try:
             locale = Locale.parse(self.current_locale.replace('-', '_'))
             return locale.date_formats['medium'].pattern
-        except:
+        except Exception:
             return "MMM d, y"
 
     def t(self, key: str, **kwargs) -> str:
@@ -138,7 +138,7 @@ class AdvancedI18nManager:
         if translation and '{' in translation and formatted_kwargs:
             try:
                 return translation.format(**formatted_kwargs)
-            except:
+            except Exception:
                 return translation
         return translation
 
@@ -147,7 +147,7 @@ class AdvancedI18nManager:
         try:
             locale = Locale.parse(self.current_locale.replace('-', '_'))
             return dates.format_datetime(dt, format=format, locale=locale)
-        except:
+        except Exception:
             return dt.strftime("%Y-%m-%d %H:%M:%S")
 
     def format_number(self, num: float) -> str:
@@ -155,7 +155,7 @@ class AdvancedI18nManager:
         try:
             locale = Locale.parse(self.current_locale.replace('-', '_'))
             return numbers.format_decimal(num, locale=locale)
-        except:
+        except Exception:
             return str(num)
 
     def format_currency(self, amount: float, currency: str = 'USD') -> str:
@@ -163,7 +163,7 @@ class AdvancedI18nManager:
         try:
             locale = Locale.parse(self.current_locale.replace('-', '_'))
             return numbers.format_currency(amount, currency, locale=locale)
-        except:
+        except Exception:
             return f"{currency} {amount}"
 
 # Singleton instance

@@ -128,6 +128,6 @@ class TierOperations:
         for handle in self._l2_handles.values():
             try:
                 handle.close()
-            except:
+            except Exception:
                 pass
         self._l2_handles.clear()

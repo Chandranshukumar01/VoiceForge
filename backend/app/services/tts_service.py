@@ -80,7 +80,7 @@ class TTSService:
                 }
                 for v in all_edge_voices
             ]
-        except:
+        except Exception:
             edge_formatted = []
 
         combined = kokoro_voices + edge_formatted

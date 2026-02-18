@@ -176,8 +176,8 @@ class TierDetector:
         if gpu_available:
             try:
                 gpu_memory_gb = torch.cuda.get_device_properties(0).total_memory / (1024**3)
-            except:
-                pass
+            except Exception as e:
+                print(f"Error getting GPU memory: {e}")
         
         # Environment detection
         env = {
