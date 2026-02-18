@@ -15,8 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-          lfs: true
+          fetch-depth: 1
 
       - name: Check file sizes
         uses: ActionsDesk/lfs-warning@v3.2
@@ -35,14 +34,17 @@ jobs:
           # Add HF Space as remote
           git remote add space https://lordofgaming:$HF_TOKEN@huggingface.co/spaces/lordofgaming/voiceforge-demo
           
-          # Create a temporary branch with only hf_space content
-          git checkout -b hf-deploy
+          # Create orphan branch (no history from main)
+          git checkout --orphan hf-deploy
           
-          # Move hf_space content to root
-          mv hf_space/* .
-          mv hf_space/.* . 2>/dev/null || true
+          # Clear git index completely
+          git rm -rf --cached . 2>/dev/null || true
           
-          # Remove any binary/media files FIRST (before git operations)
+          # Copy only hf_space content
+          cp -r hf_space/* . 2>/dev/null || true
+          cp -r hf_space/.* . 2>/dev/null || true
+          
+          # Remove any binary/media files
           find . -name "*.png" -type f -delete 2>/dev/null || true
           find . -name "*.jpg" -type f -delete 2>/dev/null || true
           find . -name "*.jpeg" -type f -delete 2>/dev/null || true
@@ -52,13 +54,9 @@ jobs:
           find . -name "*.wav" -type f -delete 2>/dev/null || true
           find . -name "*.webm" -type f -delete 2>/dev/null || true
           
-          # Remove everything except what we need
-          git rm -rf --ignore-unmatch backend/ docs/ frontend/ tests/ scripts/
-          rm -rf backend/ docs/ frontend/ tests/ scripts/
-          
-          # Add all files
+          # Add all clean files
           git add -A
           git commit -m "Deploy VoiceForge demo" || true
           
-          # Push to Hugging Face Space
+          # Force push to HF Space
           git push -f space hf-deploy:main
