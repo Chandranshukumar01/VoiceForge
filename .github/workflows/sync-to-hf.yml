@@ -43,8 +43,8 @@ jobs:
           mv hf_space/.* . 2>/dev/null || true
           
           # Remove everything except what we need
-          git rm -rf backend/ docs/ frontend/ .github/ .windsurf/ tests/ scripts/
-          rm -rf backend/ docs/ frontend/ .github/ .windsurf/ tests/ scripts/
+          git rm -rf --ignore-unmatch backend/ docs/ frontend/ tests/ scripts/
+          rm -rf backend/ docs/ frontend/ tests/ scripts/
           
           # Add all files
           git add -A
