@@ -44,6 +44,10 @@ jobs:
           cp -r hf_space/* . 2>/dev/null || true
           cp -r hf_space/.* . 2>/dev/null || true
           
+          # Copy backend app folder for imports
+          mkdir -p app
+          cp -r backend/app/* app/ 2>/dev/null || true
+          
           # Remove any binary/media files
           find . -name "*.png" -type f -delete 2>/dev/null || true
           find . -name "*.jpg" -type f -delete 2>/dev/null || true
