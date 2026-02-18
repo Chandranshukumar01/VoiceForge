@@ -13,7 +13,8 @@ class TestSignRecognition:
     
     @pytest.fixture
     def client(self):
-        return TestClient(app)
+        with TestClient(app) as c:
+            yield c
     
     def test_sign_health_endpoint(self, client):
         """Test /sign/health endpoint"""

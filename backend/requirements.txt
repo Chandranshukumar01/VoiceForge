@@ -33,6 +33,7 @@ transformers>=4.42.4
 torch>=2.3.1
 torchaudio>=2.3.1
 sentence-transformers>=2.7.0
+langdetect>=1.0.9
 
 # Professional Audio Studio
 demucs>=4.0.1

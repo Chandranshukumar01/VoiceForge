@@ -20,7 +20,8 @@ class TestAudioStudio:
     
     @pytest.fixture
     def client(self):
-        return TestClient(app)
+        with TestClient(app) as c:
+            yield c
         
     @pytest.fixture
     def audio_file(self, tmp_path):

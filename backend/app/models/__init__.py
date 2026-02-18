@@ -1,5 +1,7 @@
-from .transcript import Transcript
+"""Models package."""
+from app.db.session import Base, engine, SessionLocal
 from .user import User, ApiKey
-from app.db.session import get_db
+from .transcript import Transcript
+from .emotion_convnext import EmotionConvNeXt
 
-__all__ = ["Transcript", "User", "ApiKey", "get_db"]
+__all__ = ["Base", "engine", "SessionLocal", "User", "ApiKey", "Transcript", "EmotionConvNeXt"]
