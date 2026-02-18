@@ -27,8 +27,8 @@ services = {}
 
 if config.tts_enabled:
     try:
-        from app.services.tts_service import KokoroTTSService
-        services['tts'] = KokoroTTSService()
+        from app.services.tts_service import TTSService
+        services['tts'] = TTSService()
         print("✅ TTS loaded")
     except Exception as e:
         print(f"⚠️ TTS failed to load: {e}")
@@ -37,7 +37,7 @@ if config.tts_enabled:
 if config.stt_enabled:
     try:
         from app.services.stt_service import STTService
-        services['stt'] = STTService(model_size=config.stt_model.size)
+        services['stt'] = STTService()
         print(f"✅ STT loaded ({config.stt_model.name})")
     except Exception as e:
         print(f"⚠️ STT failed to load: {e}")
