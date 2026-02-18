@@ -1,0 +1,212 @@
+"""
+Hugging Face Spaces Demo App for VoiceForge
+Lightweight demo showing TTS and basic STT on CPU tier
+"""
+
+import gradio as gr
+import os
+import sys
+from pathlib import Path
+
+# Add backend to path
+sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
+
+from app.core.tier_config import get_current_config, get_tier_info
+
+# Detect tier on startup
+config = get_current_config()
+tier_info = get_tier_info()
+
+print(f"🎯 VoiceForge Demo - Tier: {config.name}")
+print(f"📊 Resources: {tier_info['resources']}")
+print(f"✅ Features enabled: {[k for k,v in tier_info['features'].items() if v]}")
+
+
+# Import services based on tier
+services = {}
+
+if config.tts_enabled:
+    try:
+        from app.services.tts_service import KokoroTTSService
+        services['tts'] = KokoroTTSService()
+        print("✅ TTS loaded")
+    except Exception as e:
+        print(f"⚠️ TTS failed to load: {e}")
+        services['tts'] = None
+
+if config.stt_enabled:
+    try:
+        from app.services.stt_service import STTService
+        services['stt'] = STTService(model_size=config.stt_model.size)
+        print(f"✅ STT loaded ({config.stt_model.name})")
+    except Exception as e:
+        print(f"⚠️ STT failed to load: {e}")
+        services['stt'] = None
+
+
+# Demo functions
+def text_to_speech(text, voice="af_bella"):
+    """Convert text to speech"""
+    if not services.get('tts'):
+        return None, "TTS not available in this tier"
+    
+    try:
+        audio = services['tts'].generate(text, voice=voice)
+        return audio, "✅ Generated successfully"
+    except Exception as e:
+        return None, f"❌ Error: {str(e)}"
+
+
+def speech_to_text(audio_file):
+    """Convert speech to text"""
+    if not services.get('stt'):
+        return "STT not available in this tier", ""
+    
+    try:
+        result = services['stt'].transcribe(audio_file)
+        text = result.get('text', '')
+        lang = result.get('language', 'unknown')
+        return text, f"Detected language: {lang}"
+    except Exception as e:
+        return f"❌ Error: {str(e)}", ""
+
+
+def get_status():
+    """Get current tier and resource information"""
+    info = get_tier_info()
+    
+    status_text = f"""
+🎯 **Deployment Tier: {info['name']}**
+
+📊 **Resources Detected:**
+• RAM: {info['resources']['ram_gb']} GB
+• CPU: {info['resources']['cpu_count']} cores
+• GPU: {'✅ Yes' if info['resources']['gpu_available'] else '❌ No'}
+{('• GPU Memory: ' + str(info['resources']['gpu_memory_gb']) + ' GB') if info['resources']['gpu_available'] else ''}
+
+✅ **Available Features:**
+{chr(10).join(['• ' + k.replace('_', ' ').title() for k,v in info['features'].items() if v]) or 'None enabled'}
+
+❌ **Disabled Features:**
+{chr(10).join(['• ' + k.replace('_', ' ').title() for k,v in info['features'].items() if not v]) or 'All features enabled'}
+
+💡 **For full functionality with all features:**
+👉 Install locally with GPU: See [Local Installation Guide](https://github.com/Chandranshukumar01/VoiceForge#local-installation)
+"""
+    return status_text
+
+
+# Build Gradio interface
+def create_demo():
+    with gr.Blocks(title="VoiceForge Demo", theme=gr.themes.Soft()) as demo:
+        gr.Markdown("""
+# 🎭 VoiceForge Demo
+### AI-Powered Speech & Voice Platform
+
+⚠️ **Running on Hugging Face Spaces (Free CPU Tier)**
+This is a limited demo. Performance is slower than local GPU installation.
+        """)
+        
+        # Status Section
+        with gr.Row():
+            with gr.Column():
+                status_btn = gr.Button("📊 Check System Status", variant="secondary")
+                status_output = gr.Markdown()
+                status_btn.click(get_status, outputs=status_output)
+        
+        # Main features
+        with gr.Tabs():
+            # TTS Tab
+            with gr.Tab("🗣️ Text to Speech"):
+                if config.tts_enabled:
+                    gr.Markdown(f"✅ **Enabled** - Model: {config.tts_model}")
+                    
+                    with gr.Row():
+                        with gr.Column():
+                            text_input = gr.Textbox(
+                                label="Enter text to speak",
+                                placeholder="Hello, this is VoiceForge speaking...",
+                                lines=3
+                            )
+                            voice_select = gr.Dropdown(
+                                choices=["af_bella", "af_sarah", "am_adam", "am_michael"],
+                                value="af_bella",
+                                label="Voice"
+                            )
+                            tts_btn = gr.Button("🔊 Generate Speech", variant="primary")
+                        
+                        with gr.Column():
+                            audio_output = gr.Audio(label="Generated Speech")
+                            tts_status = gr.Textbox(label="Status", interactive=False)
+                    
+                    tts_btn.click(
+                        text_to_speech,
+                        inputs=[text_input, voice_select],
+                        outputs=[audio_output, tts_status]
+                    )
+                else:
+                    gr.Markdown("❌ **Text-to-Speech disabled** in current tier")
+            
+            # STT Tab
+            with gr.Tab("🎙️ Speech to Text"):
+                if config.stt_enabled:
+                    gr.Markdown(f"✅ **Enabled** - Model: {config.stt_model.name} ({config.stt_model.description})")
+                    
+                    with gr.Row():
+                        with gr.Column():
+                            audio_input = gr.Audio(
+                                label="Upload or Record Audio",
+                                source="upload",
+                                type="filepath"
+                            )
+                            stt_btn = gr.Button("📝 Transcribe", variant="primary")
+                        
+                        with gr.Column():
+                            text_output = gr.Textbox(
+                                label="Transcription",
+                                lines=5
+                            )
+                            lang_output = gr.Textbox(label="Language Detection", interactive=False)
+                    
+                    stt_btn.click(
+                        speech_to_text,
+                        inputs=audio_input,
+                        outputs=[text_output, lang_output]
+                    )
+                    
+                    if not config.real_time_stt:
+                        gr.Markdown("⚠️ **Note:** Real-time transcription disabled. Upload complete files only.")
+                else:
+                    gr.Markdown("❌ **Speech-to-Text disabled** in current tier")
+            
+            # Disabled features info
+            disabled_features = [k for k,v in tier_info['features'].items() if not v]
+            if disabled_features:
+                with gr.Tab("❌ Disabled Features"):
+                    gr.Markdown(f"""
+The following features are **not available** in this demo due to resource constraints:
+
+{chr(10).join(['• **' + f.replace("_", " ").title() + '**' for f in disabled_features])}
+
+**Why?** These features require:
+• More RAM (16GB+)
+• GPU acceleration
+• Higher compute resources
+
+💡 **Want these features?**
+👉 [Install VoiceForge locally](https://github.com/Chandranshukumar01/VoiceForge#local-installation)
+                    """)
+        
+        # Footer
+        gr.Markdown("""
+---
+🔗 **GitHub**: [Chandranshukumar01/VoiceForge](https://github.com/Chandranshukumar01/VoiceForge)  
+⭐ Star us if you find this useful!
+        """)
+    
+    return demo
+
+
+if __name__ == "__main__":
+    demo = create_demo()
+    demo.launch()

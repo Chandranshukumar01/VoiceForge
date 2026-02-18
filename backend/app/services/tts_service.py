@@ -16,6 +16,8 @@ from typing import Optional, List, Dict, Any
 from app.core.config import get_settings
 from app.core.adaptive import get_adaptive_manager
 
+from app.core.tier_config import get_current_config
+
 logger = logging.getLogger(__name__)
 
 class TTSService:
@@ -33,9 +35,16 @@ class TTSService:
             return
         self.settings = get_settings()
         self.adaptive = get_adaptive_manager()
+        
+        # Check tier configuration
+        self.tier_config = get_current_config()
         self._pipeline = None
         self._initialized = True
-        logger.info("🔊 TTS Service initialized")
+        
+        if self.tier_config.tts_enabled:
+            logger.info(f"🔊 TTS Service initialized - Model: {self.tier_config.tts_model}")
+        else:
+            logger.warning("🔊 TTS Service disabled in current tier")
 
     def _load_kokoro(self):
         if self._pipeline is None:

@@ -15,6 +15,8 @@ import numpy as np
 from app.core.config import get_settings
 from app.core.adaptive import get_adaptive_manager
 
+from app.core.tier_config import get_current_config, is_feature_enabled
+
 logger = logging.getLogger(__name__)
 
 class STTService:
@@ -28,20 +30,31 @@ class STTService:
                 cls._instance._initialized = False
             return cls._instance
 
-    def __init__(self):
+    def __init__(self, model_size: Optional[str] = None):
         if self._initialized:
             return
 
         self.settings = get_settings()
         self.adaptive = get_adaptive_manager()
+        
+        # Check tier configuration
+        self.tier_config = get_current_config()
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.model_name = self.adaptive.get_stt_model_name()
-
+        
+        # Use tier-specified model or override
+        if model_size:
+            self.model_name = f"whisper-{model_size}"
+        else:
+            self.model_name = self.tier_config.stt_model.name if self.tier_config.stt_enabled else None
+        
         self._model = None
         self._vad_model = None
         self._initialized = True
-
-        logger.info(f"🎤 STT Service initialized ({self.device})")
+        
+        if self.tier_config.stt_enabled:
+            logger.info(f"🎤 STT Service initialized ({self.device}) - Model: {self.model_name}")
+        else:
+            logger.warning("🎤 STT Service disabled in current tier")
 
     def _load_model(self):
         """Load Whisper model with error handling and fallback strategies"""
