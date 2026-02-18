@@ -46,9 +46,16 @@ jobs:
           git rm -rf --ignore-unmatch backend/ docs/ frontend/ tests/ scripts/
           rm -rf backend/ docs/ frontend/ tests/ scripts/
           
-          # Add all files
-          git add -A
-          git commit -m "Deploy to Hugging Face Spaces from hf_space/" || echo "No changes"
+          # Remove any binary/media files that HF Spaces rejects (before git add)
+          find . -name "*.png" -type f -delete 2>/dev/null || true
+          find . -name "*.jpg" -type f -delete 2>/dev/null || true
+          find . -name "*.jpeg" -type f -delete 2>/dev/null || true
+          find . -name "*.gif" -type f -delete 2>/dev/null || true
+          find . -name "*.mp3" -type f -delete 2>/dev/null || true
+          find . -name "*.mp4" -type f -delete 2>/dev/null || true
+          find . -name "*.wav" -type f -delete 2>/dev/null || true
+          find . -name "*.webm" -type f -delete 2>/dev/null || true
           
-          # Force push to HF Space
-          git push -f space hf-deploy:main
+          # Clean git index of deleted files
+          git add -A
+          git commit -m "Remove binary files" || true
