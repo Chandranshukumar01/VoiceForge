@@ -45,6 +45,9 @@ jobs:
           cp -r hf_space/.* . 2>/dev/null || true
           
           # Copy backend app folder for imports
+          cp -r backend/app app 2>/dev/null || true
+          
+          # Copy backend app folder for imports
           mkdir -p app
           cp -r backend/app/* app/ 2>/dev/null || true
           
