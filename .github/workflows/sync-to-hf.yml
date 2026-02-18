@@ -1,0 +1,54 @@
+name: Sync to Hugging Face Spaces
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hf_space/**'
+      - '.github/workflows/sync-to-hf.yml'
+  workflow_dispatch:
+
+jobs:
+  sync-to-hub:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Check file sizes
+        uses: ActionsDesk/lfs-warning@v3.2
+        with:
+          filesizelimit: 10485760  # 10MB limit for HF Spaces
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push hf_space to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          # Configure git
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "github-actions[bot]"
+          
+          # Add HF Space as remote
+          git remote add space https://lordofgaming:$HF_TOKEN@huggingface.co/spaces/lordofgaming/voiceforge-demo
+          
+          # Create a temporary branch with only hf_space content
+          git checkout -b hf-deploy
+          
+          # Move hf_space content to root
+          mv hf_space/* .
+          mv hf_space/.* . 2>/dev/null || true
+          
+          # Remove everything except what we need
+          git rm -rf backend/ docs/ frontend/ .github/ .windsurf/ tests/ scripts/
+          rm -rf backend/ docs/ frontend/ .github/ .windsurf/ tests/ scripts/
+          
+          # Add all files
+          git add -A
+          git commit -m "Deploy to Hugging Face Spaces from hf_space/" || echo "No changes"
+          
+          # Force push to HF Space
+          git push -f space hf-deploy:main
