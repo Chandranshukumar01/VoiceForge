@@ -400,4 +400,4 @@ kubectl exec -n voiceforge voiceforge-backend-xyz -- sqlite3 /app/voiceforge.db 
 
 ---
 
-**Last Updated**: January 31, 2026
+**Last Updated**: February 18, 2026

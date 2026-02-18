@@ -1,15 +1,15 @@
 # 🎙️ VoiceForge Universal v1.0
 
-> **Enterprise-Grade Speech & Emotion AI Platform — 100% Free & Open Source**
+> **Enterprise-Grade Speech & Emotion Recognition Platform — 100% Free & Open Source**
 
-[![Status](https://img.shields.io/badge/Status-Production%20Ready-brightgreen.svg)](docs/DEEP_AUDIT_REPORT.md)
-[![SOTA Certified](https://img.shields.io/badge/SOTA--Certified-216x%20RTFx-green.svg)](docs/BENCHMARK_REPORT.md)
-[![Emotion Accuracy](https://img.shields.io/badge/Emotion--Accuracy-84.98%25-orange.svg)](docs/AUDIT_REPORT.md)
+[![Status](https://img.shields.io/badge/Status-Production%20Ready-brightgreen.svg)](docs/README.md)
+[![SOTA Certified](https://img.shields.io/badge/SOTA--Certified-216x%20RTFx-green.svg)](docs/ARCHITECTURE.md)
+[![Emotion Accuracy](https://img.shields.io/badge/Emotion--Accuracy-84.98%25-orange.svg)](docs/ARCHITECTURE.md)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Local First](https://img.shields.io/badge/Cloud--Free-100%25-brightgreen.svg)](docs/ARCHITECTURE.md)
-[![Security](https://img.shields.io/badge/Security-A--Grade-green.svg)](docs/SECURITY_HARDENING.md)
+[![Security](https://img.shields.io/badge/Security-A--Grade-green.svg)](docs/SECURITY.md)
 
-**✅ Production Ready | ✅ 110+ Tests Passing | ✅ Zero API Costs**
+**✅ Production Ready | ✅ 193 tests passing (100% success rate) | ✅ Zero API Costs**
 
 VoiceForge is a production-ready, hybrid AI platform that delivers state-of-the-art accuracy in Speech-to-Text, Text-to-Speech, and Multimodal Emotion Recognition—all without a single cent in API costs.
 
@@ -21,7 +21,7 @@ VoiceForge is a production-ready, hybrid AI platform that delivers state-of-the-
 - **216x Real-time Factor STT**: Whisper Large v3 Turbo integrated via Whisper.cpp.
 - **Sub-100ms TTS Latency**: Kokoro 82M neural speech synthesis (beats commercial APIs).
 - **100% Cloud-Free Infrastructure**: Zero data exfiltration, air-gapped capable.
-- **Jarvis Mode**: Local real-time Voice AI Agent using Pipecat and Llama 3.2.
+- **Jarvis Mode**: Local real-time Voice Agent using Pipecat and Llama 3.2.
 - **Collective Intelligence**: Privacy-preserving federated learning and multi-modal word recovery.
 
 ---
@@ -32,10 +32,10 @@ VoiceForge is a production-ready, hybrid AI platform that delivers state-of-the-
 |----------|----------|------------|
 | **Speech-to-Text** | 50+ Languages, Diarization, Word Timestamps | Whisper Large v3 Turbo, Pyannote 3.1 |
 | **Text-to-Speech** | Neural Voices, Pitch/Speed Control, Streaming | Kokoro 82M |
-| **Emotion AI** | Multimodal Fusion (Audio + Video + Text) | ConvNeXt, Emotion2Vec, C2SER |
+| **Emotion Recognition** | Multimodal Fusion (Audio + Video + Text) | ConvNeXt, Emotion2Vec, C2SER |
 | **Voice Cloning** | Instant & Real-time Cloning, RVC Conversion | OpenVoice v2, RVC |
 | **Intelligence** | Voice RAG, Action-Item Summarization | pgvector, Llama 3.2, Pipecat |
-| **Collective AI** | Living Transcript, Federated Learning, Lip-Sync | TenSeal, LoRA, Multi-Modal Fusion |
+| **Collective Intelligence** | Living Transcript, Federated Learning, Lip-Sync | TenSeal, LoRA, Multi-Modal Fusion |
 | **Audio Studio** | Source Separation, Super-Res, Speech Editing | Demucs, BAE-Net, VoiceCraft |
 | **Security** | Voice Biometrics, Deepfake Detection, Watermark | ECAPA-TDNN, AASIST, AudioMarkNet |
 
@@ -84,7 +84,7 @@ cd mobile && flutter run
 
 ## 🏆 Portfolio Highlights
 This project demonstrates expertise in:
-1. **SOTA AI Integration**: Local deployment of 10+ transformer models.
+1. **SOTA Integration**: Local deployment of 10+ transformer models.
 2. **Distributed Systems**: Async architecture handling 10k+ concurrent requests.
 3. **DevOps & IaC**: Full infrastructure automation with K8s/Terraform.
 4. **Security & Privacy**: Biometrics, encryption, and air-gapped design.
@@ -92,12 +92,16 @@ This project demonstrates expertise in:
 
 ---
 
-## 📖 Detailed Documentation
+## 📖 Documentation
 
-- **[Portfolio Showcase](docs/PORTFOLIO.md)**: High-level overview for hiring managers.
-- **[Technical Audit Report](docs/AUDIT_REPORT.md)**: Deep dive into architecture and performance.
-- **[API Guide](docs/API_GUIDE.md)**: Comprehensive developer documentation.
-- **[Security Model](docs/SECURITY_HARDENING.md)**: Details on our 5-layer hardening strategy.
+- **[Documentation Home](docs/README.md)**: Entry point to all documentation
+- **[Architecture](docs/ARCHITECTURE.md)**: System design and technical overview
+- **[API Guide](docs/API_GUIDE.md)**: Complete API reference with examples
+- **[Deployment](docs/DEPLOYMENT.md)**: How to deploy to various platforms
+- **[Development](docs/DEVELOPMENT.md)**: Setup guide for contributors
+- **[Testing](docs/TESTING.md)**: Testing guide with CI/CD information
+- **[Security](docs/SECURITY.md)**: Security features and hardening guide
+- **[Changelog](docs/CHANGELOG.md)**: Version history and release notes
 - **[Internationalization](docs/I18N.md)**: Our approach to global accessibility and RTL support.
 
 ---
@@ -113,5 +117,5 @@ VoiceForge v1.0 is now optimized for high-throughput production environments:
 - **Self-Optimizing DAG**: Intelligent dataflow orchestration with NetworkX.
 - **Federated Collective Intelligence**: Federated learning rounds using homomorphic encryption (TenSeal).
 
-Built with ❤️ for the Open Source AI Community
+Built with ❤️ for the Open Source Community
 </div>

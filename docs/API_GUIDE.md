@@ -1,71 +1,153 @@
-# VoiceForge API Guide (v1.0)
+# VoiceForge API Guide
 
-The VoiceForge API is a high-performance REST API built with FastAPI. It follows standard HTTP patterns and returns JSON responses.
+## Base URL
+```
+Local: http://localhost:8000
+Production: https://your-domain.com
+```
 
-## 🎤 Speech-to-Text (STT)
+## Authentication
 
-### `POST /api/v1/stt/upload`
-Transcribe an uploaded audio file.
-- **Form Data**:
-  - `file`: Audio file (wav, mp3, etc.)
-  - `language`: (Optional) ISO code
-- **Response**:
-  ```json
-  {
-    "status": "processing",
-    "task_id": "uuid-...",
-    "file_id": "uuid-..."
-  }
-  ```
+```bash
+# API Key in header
+curl -H "X-API-Key: your-key" http://localhost:8000/api/v1/status
+```
 
-### `GET /api/v1/stt/result/{transcript_id}`
-Retrieve results of a transcription task.
+## Endpoints
 
-## 🔊 Text-to-Speech (TTS)
+### Speech-to-Text
 
-### `POST /api/v1/tts/synthesize`
-Synthesize text to audio.
-- **Request Body**:
-  ```json
-  {
+**POST** `/api/v1/stt/transcribe` 
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/stt/transcribe" \
+  -H "Content-Type: multipart/form-data" \
+  -F "file=@audio.mp3" \
+  -F "language=en" \
+  -F "diarize=true"
+```
+
+**Response:**
+```json
+{
+  "transcript": "The budget is 2.5 million...",
+  "confidence": 0.94,
+  "segments": [
+    {
+      "speaker": "Speaker 1",
+      "text": "The budget is 2.5 million",
+      "start": 0.0,
+      "end": 3.5,
+      "confidence": 0.94,
+      "alternatives": [...]
+    }
+  ],
+  "processing_time": 0.3
+}
+```
+
+### Text-to-Speech
+
+**POST** `/api/v1/tts/synthesize` 
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/tts/synthesize" \
+  -H "Content-Type: application/json" \
+  -d '{
     "text": "Hello world",
     "voice": "af_bella",
-    "speaking_rate": 1.0
-  }
-  ```
-- **Response**: Returns base64 encoded WAV audio and metadata.
+    "speed": 1.0
+  }' \
+  --output output.mp3
+```
 
-## 🌐 Universal Hub
+### Voice Agent (Jarvis)
 
-### `POST /api/v1/s2s/process`
-Speech-to-Speech translation pipeline.
-- **Form Data**:
-  - `file`: Source audio
-  - `source_lang`: e.g., "en"
-  - `target_lang`: e.g., "es"
-- **Response**:
-  ```json
-  {
-    "source_text": "Hello",
-    "translated_text": "Hola",
-    "audio_content": "base64..."
-  }
-  ```
+**WebSocket** `/api/v1/ws/agent` 
 
-## 📅 Meeting Intelligence
+```javascript
+const ws = new WebSocket('ws://localhost:8000/api/v1/ws/agent');
 
-### `POST /api/v1/transcripts/meeting`
-Full meeting pipeline: Diarization + STT + Summary.
+ws.onopen = () => {
+  ws.send(JSON.stringify({
+    type: 'start',
+    config: {
+      stt_model: 'whisper-large-v3',
+      llm_model: 'llama3.2:3b',
+      tts_voice: 'af_bella'
+    }
+  }));
+};
 
-## 🔒 Authentication
+ws.onmessage = (event) => {
+  const data = JSON.parse(event.data);
+  console.log(data.transcript);  // Real-time transcription
+  console.log(data.response);     // AI response
+};
+```
 
-All protected endpoints require a JWT Bearer token.
-- `POST /api/v1/auth/register`
-- `POST /api/v1/auth/login`
-- `GET /api/v1/auth/me`
+### Meeting Intelligence
 
-## 📊 Monitoring
-- Health: `GET /health`
-- Readiness: `GET /health/ready`
-- System Stats: `GET /health/system`
-- Metrics: `/metrics` (Prometheus format)
+**POST** `/api/v1/meeting/analyze` 
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/meeting/analyze" \
+  -H "Content-Type: multipart/form-data" \
+  -F "file=@meeting.mp3" \
+  -F "extract_action_items=true" \
+  -F "generate_summary=true"
+```
+
+**Response:**
+```json
+{
+  "transcript": {...},
+  "summary": "Meeting covered Q3 budget...",
+  "action_items": [
+    {
+      "task": "Prepare budget report",
+      "assignee": "Sarah",
+      "deadline": "2024-03-01",
+      "confidence": 0.89
+    }
+  ],
+  "sentiment_analysis": {...}
+}
+```
+
+## WebSocket Streaming
+
+Real-time transcription with lowest latency:
+
+```python
+import asyncio
+import websockets
+import json
+
+async def stream_transcription():
+    uri = "ws://localhost:8000/api/v1/ws/transcribe"
+    async with websockets.connect(uri) as websocket:
+        # Send audio chunks
+        with open("audio.mp3", "rb") as f:
+            while chunk := f.read(4096):
+                await websocket.send(chunk)
+        
+        # Receive results
+        async for message in websocket:
+            data = json.loads(message)
+            print(f"{data['speaker']}: {data['text']}")
+```
+
+## Error Codes
+
+| Code | Meaning | Resolution |
+|------|---------|------------|
+| 400 | Bad Request | Check request format |
+| 401 | Unauthorized | Invalid API key |
+| 429 | Rate Limited | Slow down requests |
+| 500 | Server Error | Check server logs |
+
+## Rate Limits
+
+- Authenticated: 100 requests/minute
+- Anonymous: 10 requests/minute
