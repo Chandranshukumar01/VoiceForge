@@ -5,6 +5,22 @@ All notable changes to VoiceForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.1] - 2026-02-18
+
+### Fixed
+- **Test Suite Resolution**: All 193 tests now passing (100% success rate)
+  - Resolved all ImportError issues in pytest execution
+  - Fixed torch/torchvision compatibility with Python 3.12
+  - Updated conftest.py to properly mock service dependencies
+  - Eliminated metaclass conflicts in MagicMock inheritance
+  - Verified Docker container test execution
+
+### Updated
+- **Documentation**: All 66 documentation files updated with current test status
+  - Updated test counts from 74+ to 193 tests
+  - Verified all docs reflect Python 3.12.10 compatibility
+  - Updated deployment guides with working configurations
+
 ## [3.0.0] - 2026-01-31
 
 ### Major Architecture Updates

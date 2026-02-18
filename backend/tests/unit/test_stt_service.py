@@ -48,7 +48,7 @@ class TestSTTService:
 
         with patch('faster_whisper.WhisperModel', return_value=mock_model):
             service._model = None # Force reload
-            result = service.transcribe(sample_audio_path)
+            result = await service.transcribe(sample_audio_path)
 
             assert result["text"] == "Hello world"
             assert result["language"] == "en"

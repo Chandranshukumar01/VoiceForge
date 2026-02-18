@@ -28,6 +28,11 @@ class FileService:
         self.upload_dir.mkdir(parents=True, exist_ok=True)
         logger.info(f"File service initialized with upload dir: {self.upload_dir}")
     
+    def is_allowed_extension(self, filename: str) -> bool:
+        """Check if file extension is supported"""
+        ext = os.path.splitext(filename)[1].lower().lstrip('.')
+        return ext in settings.supported_audio_formats_list
+    
     def save_upload(
         self,
         file_content: bytes,

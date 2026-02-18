@@ -1,0 +1,397 @@
+﻿============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0 -- C:\Users\Extra\AppData\Local\Programs\Python\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: E:\MMm\VoiceForge-recent\backend
+configfile: pytest.ini
+plugins: anyio-4.12.1, asyncio-1.3.0, cov-7.0.0, mock-3.15.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 193 items
+
+backend\tests\unit\test_audio.py::TestAudioStudio::test_trim_audio_endpoint PASSED [  0%]
+backend\tests\unit\test_audio.py::TestAudioStudio::test_convert_audio_endpoint PASSED [  1%]
+backend\tests\unit\test_audio.py::TestAudioStudio::test_merge_audio_endpoint PASSED [  1%]
+backend\tests\unit\test_basic_functionality.py::test_uuid_generation PASSED [  2%]
+backend\tests\unit\test_basic_functionality.py::test_basic_math PASSED   [  2%]
+backend\tests\unit\test_basic_functionality.py::test_string_operations PASSED [  3%]
+backend\tests\unit\test_basic_functionality.py::test_list_operations PASSED [  3%]
+backend\tests\unit\test_basic_functionality.py::test_dict_operations PASSED [  4%]
+backend\tests\unit\test_basic_functionality.py::TestMockServices::test_batch_service_mock PASSED [  4%]
+backend\tests\unit\test_basic_functionality.py::TestMockServices::test_rag_service_mock PASSED [  5%]
+backend\tests\unit\test_basic_functionality.py::test_config_loading_mock PASSED [  5%]
+backend\tests\unit\test_cloning.py::TestVoiceCloning::test_synthesize_endpoint PASSED [  6%]
+backend\tests\unit\test_cloning.py::TestVoiceCloning::test_synthesize_no_files PASSED [  6%]
+backend\tests\unit\test_cloning.py::TestVoiceCloning::test_languages_endpoint PASSED [  7%]
+backend\tests\unit\test_core_cache.py::TestCacheTier::test_tier_values PASSED [  7%]
+backend\tests\unit\test_core_cache.py::TestCacheEntry::test_create_entry PASSED [  8%]
+backend\tests\unit\test_core_cache.py::TestCacheEntry::test_touch_entry PASSED [  8%]
+backend\tests\unit\test_core_cache.py::TestTierOperations::test_initialization PASSED [  9%]
+backend\tests\unit\test_core_cache.py::TestTierOperations::test_get_model_size PASSED [  9%]
+backend\tests\unit\test_core_cache.py::TestMultiTierCacheManager::test_initialization PASSED [ 10%]
+backend\tests\unit\test_core_cache.py::TestMultiTierCacheManager::test_put_and_get_l1 PASSED [ 10%]
+backend\tests\unit\test_core_cache.py::TestMultiTierCacheManager::test_l1_cache_miss PASSED [ 11%]
+backend\tests\unit\test_core_cache.py::TestMultiTierCacheManager::test_get_stats PASSED [ 11%]
+backend\tests\unit\test_core_cache.py::TestMultiTierCacheManager::test_relationships PASSED [ 12%]
+backend\tests\unit\test_core_cache.py::TestCacheManagerFactory::test_get_cache_manager_singleton PASSED [ 12%]
+backend\tests\unit\test_core_cache.py::TestCacheManagerFactory::test_get_model_cache_alias PASSED [ 13%]
+backend\tests\unit\test_core_model_cascade.py::TestModelTier::test_tier_values PASSED [ 13%]
+backend\tests\unit\test_core_model_cascade.py::TestModelStrategy::test_strategy_creation PASSED [ 14%]
+backend\tests\unit\test_core_model_cascade.py::TestModelStrategy::test_try_predict_success PASSED [ 15%]
+backend\tests\unit\test_core_model_cascade.py::TestModelStrategy::test_try_predict_failure PASSED [ 15%]
+backend\tests\unit\test_core_model_cascade.py::TestModelSelector::test_select_and_predict_first_success PASSED [ 16%]
+backend\tests\unit\test_core_model_cascade.py::TestModelSelector::test_select_and_predict_fallback PASSED [ 16%]
+backend\tests\unit\test_core_model_cascade.py::TestModelSelector::test_select_and_predict_all_fail PASSED [ 17%]
+backend\tests\unit\test_core_model_cascade.py::TestModelSelector::test_get_best_strategy PASSED [ 17%]
+backend\tests\unit\test_core_model_cascade.py::TestModelCascadeManager::test_initialization PASSED [ 18%]
+backend\tests\unit\test_core_model_cascade.py::TestModelCascadeManager::test_add_model PASSED [ 18%]
+backend\tests\unit\test_core_model_cascade.py::TestModelCascadeManager::test_predict PASSED [ 19%]
+backend\tests\unit\test_core_model_cascade.py::TestModelCascadeManager::test_get_stats PASSED [ 19%]
+backend\tests\unit\test_core_model_cascade.py::TestModelCascadeFactory::test_get_model_cascade_singleton PASSED [ 20%]
+backend\tests\unit\test_core_optimizer.py::TestPerformanceMetric::test_create_performance_metric PASSED [ 20%]
+backend\tests\unit\test_core_optimizer.py::TestOptimizationDecision::test_to_dict PASSED [ 21%]
+backend\tests\unit\test_core_optimizer.py::TestMetricsCollector::test_record_metric PASSED [ 21%]
+backend\tests\unit\test_core_optimizer.py::TestMetricsCollector::test_get_averages PASSED [ 22%]
+backend\tests\unit\test_core_optimizer.py::TestMetricsCollector::test_detect_trend PASSED [ 22%]
+backend\tests\unit\test_core_optimizer.py::TestBayesianOptimizer::test_suggest_parameter_exploration PASSED [ 23%]
+backend\tests\unit\test_core_optimizer.py::TestBayesianOptimizer::test_suggest_parameter_exploitation PASSED [ 23%]
+backend\tests\unit\test_core_optimizer.py::TestBayesianOptimizer::test_parameter_history_tracking PASSED [ 24%]
+backend\tests\unit\test_core_optimizer.py::TestBottleneckDetector::test_detect_high_latency PASSED [ 24%]
+backend\tests\unit\test_core_optimizer.py::TestBottleneckDetector::test_detect_cpu_saturation PASSED [ 25%]
+backend\tests\unit\test_core_optimizer.py::TestBottleneckDetector::test_detect_memory_pressure PASSED [ 25%]
+backend\tests\unit\test_core_optimizer.py::TestBottleneckDetector::test_no_bottlenecks PASSED [ 26%]
+backend\tests\unit\test_core_optimizer.py::TestAutoOptimizer::test_initialization PASSED [ 26%]
+backend\tests\unit\test_core_optimizer.py::TestAutoOptimizer::test_calculate_performance_score PASSED [ 27%]
+backend\tests\unit\test_core_optimizer.py::TestAutoOptimizer::test_optimize_latency PASSED [ 27%]
+backend\tests\unit\test_core_optimizer.py::TestAutoOptimizer::test_optimize_memory PASSED [ 28%]
+backend\tests\unit\test_core_optimizer.py::TestAutoOptimizer::test_optimize_cpu PASSED [ 29%]
+backend\tests\unit\test_core_optimizer.py::TestAutoOptimizer::test_get_current_params PASSED [ 29%]
+backend\tests\unit\test_core_optimizer.py::TestAutoOptimizer::test_get_stats PASSED [ 30%]
+backend\tests\unit\test_core_optimizer.py::TestOptimizerFactory::test_create_auto_optimizer PASSED [ 30%]
+backend\tests\unit\test_core_optimizer.py::TestOptimizerFactory::test_get_auto_optimizer_singleton PASSED [ 31%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineData::test_create_pipeline_data PASSED [ 31%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineData::test_record_stage PASSED [ 32%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineStage::test_stage_creation PASSED [ 32%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineStage::test_stage_hash PASSED [ 33%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineBuilder::test_add_stage PASSED [ 33%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineBuilder::test_add_stage_with_inputs PASSED [ 34%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineBuilder::test_add_conditional_edge PASSED [ 34%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineBuilder::test_validate_pipeline PASSED [ 35%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineBuilder::test_validate_detects_cycle PASSED [ 35%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineExecutor::test_executor_initialization PASSED [ 36%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineExecutor::test_add_stage_through_executor PASSED [ 36%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineExecutor::test_get_entry_stage PASSED [ 37%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineExecutor::test_get_stats PASSED [ 37%]
+backend\tests\unit\test_core_pipeline.py::TestPipelineExecutorFactory::test_get_pipeline_executor_singleton PASSED [ 38%]
+backend\tests\unit\test_core_pipeline.py::TestStageType::test_stage_type_values PASSED [ 38%]
+backend\tests\unit\test_core_speculative.py::TestSpeculativeTokenGenerator::test_initialization PASSED [ 39%]
+backend\tests\unit\test_core_speculative.py::TestSpeculativeTokenGenerator::test_generate_speculative_tokens_shape PASSED [ 39%]
+backend\tests\unit\test_core_speculative.py::TestSpeculativeTokenGenerator::test_verify_tokens_returns_tuple PASSED [ 40%]
+backend\tests\unit\test_core_speculative.py::TestDraftModelWrapper::test_initialization PASSED [ 40%]
+backend\tests\unit\test_core_speculative.py::TestDraftModelWrapper::test_generate_single PASSED [ 41%]
+backend\tests\unit\test_core_speculative.py::TestTargetModelWrapper::test_initialization PASSED [ 41%]
+backend\tests\unit\test_core_speculative.py::TestTargetModelWrapper::test_get_logits PASSED [ 42%]
+backend\tests\unit\test_core_speculative.py::TestSpeculativeDecoder::test_initialization PASSED [ 43%]
+backend\tests\unit\test_core_speculative.py::TestSpeculativeDecoder::test_generate_tokens PASSED [ 43%]
+backend\tests\unit\test_core_speculative.py::TestSpeculativeDecoder::test_get_stats PASSED [ 44%]
+backend\tests\unit\test_core_speculative.py::TestSpeculativeDecoderFactory::test_get_speculative_decoder_creates_new PASSED [ 44%]
+backend\tests\unit\test_core_speculative.py::TestSpeculativeDecoderFactory::test_get_speculative_decoder_returns_none_without_models PASSED [ 45%]
+backend\tests\unit\test_core_tracing.py::TestTracingManager::test_initialization PASSED [ 45%]
+backend\tests\unit\test_core_tracing.py::TestTracingManager::test_initialize_without_jaeger PASSED [ 46%]
+backend\tests\unit\test_core_tracing.py::TestTracingManager::test_initialize_with_jaeger PASSED [ 46%]
+backend\tests\unit\test_core_tracing.py::TestTracingManager::test_initialize_idempotent PASSED [ 47%]
+backend\tests\unit\test_core_tracing.py::TestTracingManager::test_span_context_manager PASSED [ 47%]
+backend\tests\unit\test_core_tracing.py::TestTracedService::test_initialization PASSED [ 48%]
+backend\tests\unit\test_core_tracing.py::TestTracedService::test_set_tracer PASSED [ 48%]
+backend\tests\unit\test_core_tracing.py::TestTracedService::test_trace_span_without_tracer PASSED [ 49%]
+backend\tests\unit\test_core_tracing.py::TestCorrelationId::test_set_correlation_id PASSED [ 49%]
+backend\tests\unit\test_core_tracing.py::TestCorrelationId::test_get_correlation_id_default PASSED [ 50%]
+backend\tests\unit\test_core_tracing.py::TestCorrelationId::test_correlation_id_persistence PASSED [ 50%]
+backend\tests\unit\test_core_tracing.py::TestTracingManagerFactory::test_get_tracing_manager_singleton PASSED [ 51%]
+backend\tests\unit\test_core_tracing.py::TestTracingManagerFactory::test_initialize_tracing PASSED [ 51%]
+backend\tests\unit\test_core_tracing.py::TestTracingIntegration::test_traced_service_with_tracer PASSED [ 52%]
+backend\tests\unit\test_core_websocket.py::TestConnectionManager::test_connect PASSED [ 52%]
+backend\tests\unit\test_core_websocket.py::TestConnectionManager::test_disconnect PASSED [ 53%]
+backend\tests\unit\test_core_websocket.py::TestConnectionManager::test_send_message PASSED [ 53%]
+backend\tests\unit\test_core_websocket.py::TestConnectionManager::test_broadcast PASSED [ 54%]
+backend\tests\unit\test_core_websocket.py::TestTranscriptionStreamer::test_initialization PASSED [ 54%]
+backend\tests\unit\test_core_websocket.py::TestTranscriptionStreamer::test_start_stream PASSED [ 55%]
+backend\tests\unit\test_core_websocket.py::TestTranscriptionStreamer::test_process_audio_chunk PASSED [ 55%]
+backend\tests\unit\test_core_websocket.py::TestTranscriptionStreamer::test_finalize_stream PASSED [ 56%]
+backend\tests\unit\test_core_websocket.py::TestWebSocketManager::test_initialization PASSED [ 56%]
+backend\tests\unit\test_core_websocket.py::TestWebSocketManager::test_handle_websocket_lifecycle PASSED [ 57%]
+backend\tests\unit\test_core_websocket.py::TestWebSocketManager::test_handle_ping PASSED [ 58%]
+backend\tests\unit\test_core_websocket.py::TestWebSocketManager::test_handle_start PASSED [ 58%]
+backend\tests\unit\test_core_websocket.py::TestWebSocketManagerFactory::test_get_websocket_manager_creates_new PASSED [ 59%]
+backend\tests\unit\test_core_websocket.py::TestWebSocketManagerFactory::test_get_websocket_manager_returns_existing PASSED [ 59%]
+backend\tests\unit\test_emotion_meeting_service.py::TestEmotionModel::test_predict_emotion_from_audio PASSED [ 60%]
+backend\tests\unit\test_emotion_meeting_service.py::TestMeetingIntelligence::test_summary_generation PASSED [ 60%]
+backend\tests\unit\test_emotion_meeting_service.py::TestMeetingIntelligence::test_action_item_extraction PASSED [ 61%]
+backend\tests\unit\test_export.py::test_export_txt PASSED                [ 61%]
+backend\tests\unit\test_export.py::test_export_srt PASSED                [ 62%]
+backend\tests\unit\test_export.py::test_export_vtt PASSED                [ 62%]
+backend\tests\unit\test_export.py::test_export_pdf PASSED                [ 63%]
+backend\tests\unit\test_extensive_services.py::TestRAGService::test_singleton PASSED [ 63%]
+backend\tests\unit\test_extensive_services.py::TestRAGService::test_query_vector_db_mocked PASSED [ 64%]
+backend\tests\unit\test_extensive_services.py::TestBatchService::test_job_creation PASSED [ 64%]
+backend\tests\unit\test_extensive_services.py::TestTranslationService::test_supported_languages PASSED [ 65%]
+backend\tests\unit\test_extensive_services.py::TestTranslationService::test_detect_language_mocked PASSED [ 65%]
+backend\tests\unit\test_extensive_services.py::TestNLPService::test_summarization_short_text PASSED [ 66%]
+backend\tests\unit\test_extensive_services.py::TestLegalServiceAdvanced::test_citation_extraction PASSED [ 66%]
+backend\tests\unit\test_extensive_services.py::TestSecurityServiceAdvanced::test_ssn_detection PASSED [ 67%]
+backend\tests\unit\test_extensive_services.py::test_uuid_generation PASSED [ 67%]
+backend\tests\unit\test_extensive_services.py::test_config_loading PASSED [ 68%]
+backend\tests\unit\test_extensive_services.py::test_language_metadata_integrity[en] PASSED [ 68%]
+backend\tests\unit\test_extensive_services.py::test_language_metadata_integrity[es] PASSED [ 69%]
+backend\tests\unit\test_extensive_services.py::test_language_metadata_integrity[fr] PASSED [ 69%]
+backend\tests\unit\test_extensive_services.py::test_language_metadata_integrity[de] PASSED [ 70%]
+backend\tests\unit\test_extensive_services.py::test_language_metadata_integrity[hi] PASSED [ 70%]
+backend\tests\unit\test_extensive_services.py::test_language_metadata_integrity[zh] PASSED [ 71%]
+backend\tests\unit\test_extensive_services.py::test_language_metadata_integrity[ja] PASSED [ 72%]
+backend\tests\unit\test_extensive_services.py::test_language_metadata_integrity[ko] PASSED [ 72%]
+backend\tests\unit\test_extensive_services.py::test_supported_pairs_registry[en-es] PASSED [ 73%]
+backend\tests\unit\test_extensive_services.py::test_supported_pairs_registry[es-en] PASSED [ 73%]
+backend\tests\unit\test_extensive_services.py::test_supported_pairs_registry[en-fr] PASSED [ 74%]
+backend\tests\unit\test_extensive_services.py::test_supported_pairs_registry[fr-en] PASSED [ 74%]
+backend\tests\unit\test_extensive_services.py::test_file_service_extension_validation PASSED [ 75%]
+backend\tests\unit\test_extensive_services.py::test_adaptive_manager_thresholds PASSED [ 75%]
+backend\tests\unit\test_legal_service.py::test_legal_pii_redaction PASSED [ 76%]
+backend\tests\unit\test_legal_service.py::test_legal_entity_extraction PASSED [ 76%]
+backend\tests\unit\test_legal_service.py::test_legal_compliance_check PASSED [ 77%]
+backend\tests\unit\test_nlp.py::test_sentiment_analysis PASSED           [ 77%]
+backend\tests\unit\test_nlp.py::test_keywords_extraction PASSED          [ 78%]
+backend\tests\unit\test_nlp.py::test_summarization PASSED                [ 78%]
+backend\tests\unit\test_security_service.py::TestSecurityService::test_prompt_injection_detection PASSED [ 79%]
+backend\tests\unit\test_security_service.py::TestSecurityService::test_pii_leak_detection PASSED [ 79%]
+backend\tests\unit\test_security_service.py::TestSecurityService::test_safe_text_passes PASSED [ 80%]
+backend\tests\unit\test_services_batching.py::TestBatchQueue::test_put_item PASSED [ 80%]
+backend\tests\unit\test_services_batching.py::TestBatchQueue::test_put_when_full PASSED [ 81%]
+backend\tests\unit\test_services_batching.py::TestBatchQueue::test_get_batch PASSED [ 81%]
+backend\tests\unit\test_services_batching.py::TestBatchQueue::test_get_batch_timeout PASSED [ 82%]
+backend\tests\unit\test_services_batching.py::TestBatchProcessor::test_process_batch PASSED [ 82%]
+backend\tests\unit\test_services_batching.py::TestBatchProcessor::test_process_empty_batch PASSED [ 83%]
+backend\tests\unit\test_services_batching.py::TestBatchProcessor::test_stats_initialization PASSED [ 83%]
+backend\tests\unit\test_services_batching.py::TestBatchingEngine::test_initialization PASSED [ 84%]
+backend\tests\unit\test_services_batching.py::TestBatchingEngine::test_start_stop PASSED [ 84%]
+backend\tests\unit\test_services_batching.py::TestBatchingEngine::test_submit_and_get_result PASSED [ 85%]
+backend\tests\unit\test_services_batching.py::TestBatchingEngine::test_get_stats PASSED [ 86%]
+backend\tests\unit\test_services_batching.py::TestBatchingEngineFactory::test_get_batching_engine_creates_new PASSED [ 86%]
+backend\tests\unit\test_services_batching.py::TestBatchingEngineFactory::test_get_batching_engine_returns_existing PASSED [ 87%]
+backend\tests\unit\test_sign.py::TestSignRecognition::test_sign_health_endpoint PASSED [ 87%]
+backend\tests\unit\test_sign.py::TestSignRecognition::test_alphabet_endpoint PASSED [ 88%]
+backend\tests\unit\test_sign.py::TestSignRecognition::test_recognize_no_file PASSED [ 88%]
+backend\tests\unit\test_sign.py::TestSignRecognition::test_animate_endpoint PASSED [ 89%]
+backend\tests\unit\test_sign.py::TestSignRecognition::test_recognize_with_dummy_image PASSED [ 89%]
+backend\tests\unit\test_sign.py::TestSignRecognitionService::test_service_initialization PASSED [ 90%]
+backend\tests\unit\test_sign.py::TestSignRecognitionService::test_singleton_pattern PASSED [ 90%]
+backend\tests\unit\test_stt_service.py::TestSTTService::test_singleton PASSED [ 91%]
+backend\tests\unit\test_stt_service.py::TestSTTService::test_transcribe_mocked PASSED [ 91%]
+backend\tests\unit\test_stt_service.py::test_audio_preprocessing_normalization PASSED [ 92%]
+backend\tests\unit\test_translation_service.py::TestLanguageDetection::test_detect_english PASSED [ 92%]
+backend\tests\unit\test_translation_service.py::TestLanguageDetection::test_detect_spanish PASSED [ 93%]
+backend\tests\unit\test_translation_service.py::TestLanguageDetection::test_detect_mixed_language PASSED [ 93%]
+backend\tests\unit\test_translation_service.py::TestMarianMTTranslation::test_translate_en_to_es PASSED [ 94%]
+backend\tests\unit\test_translation_service.py::TestMarianMTTranslation::test_translate_preserves_formatting PASSED [ 94%]
+backend\tests\unit\test_translation_service.py::TestMarianMTTranslation::test_batch_translation PASSED [ 95%]
+backend\tests\unit\test_translation_service.py::TestUnsupportedLanguages::test_unsupported_target_language PASSED [ 95%]
+backend\tests\unit\test_translation_service.py::TestUnsupportedLanguages::test_supported_language_pairs PASSED [ 96%]
+backend\tests\unit\test_translation_service.py::TestTranslationQuality::test_empty_input_handling PASSED [ 96%]
+backend\tests\unit\test_translation_service.py::TestTranslationQuality::test_very_long_text_chunking PASSED [ 97%]
+backend\tests\unit\test_tts_service.py::TestTTSService::test_list_voices_returns_list PASSED [ 97%]
+backend\tests\unit\test_tts_service.py::TestTTSService::test_synthesize_kokoro PASSED [ 98%]
+backend\tests\unit\test_tts_service.py::TestTTSService::test_synthesize_edge PASSED [ 98%]
+backend\tests\unit\test_tts_service.py::TestVoiceParameters::test_valid_speed_range PASSED [ 99%]
+backend\tests\unit\test_tts_service.py::TestVoiceParameters::test_invalid_speed_rejected PASSED [100%]
+
+============================== warnings summary ===============================
+backend\app\db\session.py:21
+  E:\MMm\VoiceForge-recent\backend\app\db\session.py:21: MovedIn20Warning: The ``declarative_base()`` function is now available as sqlalchemy.orm.declarative_base(). (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    Base = declarative_base()
+
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\site-packages\pythonjsonlogger\jsonlogger.py:11
+  C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\site-packages\pythonjsonlogger\jsonlogger.py:11: DeprecationWarning: pythonjsonlogger.jsonlogger has been moved to pythonjsonlogger.json
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                                                  Stmts   Miss  Cover   Missing
+-----------------------------------------------------------------------------------
+backend\app\__init__.py                                   2      0   100%
+backend\app\api\__init__.py                               0      0   100%
+backend\app\api\routes\__init__.py                       16      0   100%
+backend\app\api\routes\analysis.py                       34     20    41%   28-46, 56-60
+backend\app\api\routes\audio.py                          58     10    83%   39-40, 67-68, 73-74, 94-95, 99-100
+backend\app\api\routes\auth.py                           40     20    50%   24-36, 42-53, 62-72, 77
+backend\app\api\routes\batch.py                          79     47    41%   59-113, 127-129, 143-149, 163-169, 184-195
+backend\app\api\routes\cloning.py                        38      7    82%   33, 65-68, 75-76
+backend\app\api\routes\health.py                         48     27    44%   23, 32-57, 68-78, 88-89
+backend\app\api\routes\legal.py                          17      6    65%   26-30, 41
+backend\app\api\routes\s2s.py                            19      9    53%   27-45
+backend\app\api\routes\sign.py                           77     36    53%   32-33, 50, 63-76, 90-136, 162-164
+backend\app\api\routes\sign_bridge.py                    35     19    46%   29-39, 50-63
+backend\app\api\routes\stt.py                            26      6    77%   29, 37, 42-44, 60
+backend\app\api\routes\transcripts.py                    54     33    39%   22, 27-31, 51-66, 75-99, 113-136
+backend\app\api\routes\translation.py                    49     27    45%   27, 31-37, 47-82
+backend\app\api\routes\tts.py                            82     54    34%   39, 50-59, 76-99, 113-120, 134-146, 159-184, 198-223
+backend\app\api\routes\ws.py                             87     70    20%   21-23, 26-28, 31-32, 43-83, 97-152
+backend\app\controllers\__init__.py                       0      0   100%
+backend\app\controllers\stt_controller.py                38     23    39%   16-30, 38-41, 44-58
+backend\app\core\__init__.py                              8      0   100%
+backend\app\core\adaptive.py                             39      8    79%   21, 27, 29, 31, 46-52, 55-61
+backend\app\core\adaptive_quantization.py               170    170     0%   6-417
+backend\app\core\async_optimizer.py                      49     46     6%   4-99
+backend\app\core\auth.py                                 64     40    38%   34, 37, 40-47, 51-72, 75-77, 87-98, 105-110
+backend\app\core\auto_scaler.py                         199    199     0%   6-371
+backend\app\core\batching_engine.py                     191    191     0%   6-365
+backend\app\core\cache\__init__.py                        5      0   100%
+backend\app\core\cache\manager.py                        85     34    60%   63-65, 71-78, 85-87, 96-101, 105-112, 116-121, 146, 164
+backend\app\core\cache\models.py                         25      0   100%
+backend\app\core\cache\tier_ops.py                       83     42    49%   32, 48-58, 62-65, 69-73, 77-79, 87-94, 100, 105, 111-120, 128-133
+backend\app\core\cache_manager.py                        43     43     0%   6-71
+backend\app\core\cascade.py                              26     26     0%   6-48
+backend\app\core\config.py                               38      1    97%   76
+backend\app\core\exceptions.py                           11      5    55%   9-22
+backend\app\core\huey_config.py                           6      0   100%
+backend\app\core\i18n_manager.py                         80     60    25%   64-67, 71-77, 84-97, 101-104, 114-118, 125-143, 147-151, 155-159, 163-167, 174-176
+backend\app\core\inference_engine.py                     47     47     0%   6-67
+backend\app\core\limiter.py                              15      7    53%   12-19
+backend\app\core\middleware.py                            2      2     0%   8-15
+backend\app\core\middleware\__init__.py                   4      0   100%
+backend\app\core\middleware\i18n.py                      12      7    42%   16-28
+backend\app\core\middleware\observability.py              9      4    56%   15-24
+backend\app\core\middleware\security.py                  44     17    61%   30-62
+backend\app\core\model_cascade.py                         2      2     0%   8-16
+backend\app\core\model_cascade\__init__.py                4      0   100%
+backend\app\core\model_cascade\manager.py                48      3    94%   46, 57, 66
+backend\app\core\model_cascade\selector.py               28      1    96%   49
+backend\app\core\model_cascade\strategies.py             22      2    91%   28, 33
+backend\app\core\multi_tier_cache.py                      2      0   100%
+backend\app\core\observability.py                        61     38    38%   19-42, 47-50, 56, 60-74, 78-94, 104, 120-121, 135-137
+backend\app\core\optimizer.py                            33     33     0%   6-52
+backend\app\core\optimizer\__init__.py                    5      0   100%
+backend\app\core\optimizer\core.py                      122     56    54%   60-62, 66-73, 77-83, 87-109, 141-161, 220-232, 237-249
+backend\app\core\optimizer\metrics.py                    34      5    85%   28, 31, 65, 69, 74
+backend\app\core\optimizer\models.py                     28      0   100%
+backend\app\core\optimizer\strategies.py                 44      3    93%   69, 112, 119
+backend\app\core\pipeline.py                             45     45     0%   6-79
+backend\app\core\pipeline\__init__.py                     4      0   100%
+backend\app\core\pipeline\builder.py                     48      7    85%   78, 82, 95-96, 99-101
+backend\app\core\pipeline\executor.py                   116     79    32%   37, 41-55, 59-70, 76-86, 91-125, 129-150, 155-164, 171, 175-190
+backend\app\core\pipeline\models.py                      39      1    97%   57
+backend\app\core\pipeline_dag.py                          2      0   100%
+backend\app\core\prompt_guard.py                         30     30     0%   1-87
+backend\app\core\quantization.py                         28     28     0%   6-42
+backend\app\core\redis_cache.py                         201    201     0%   6-337
+backend\app\core\security\__init__.py                     4      0   100%
+backend\app\core\security\encryption.py                  31     17    45%   18-19, 23-24, 28-31, 35-36, 40-41, 45-51
+backend\app\core\security\input_sanitizer.py             58     39    33%   30, 40-51, 56-62, 67-77, 82-92, 98-108
+backend\app\core\security\manager.py                     68     48    29%   23-32, 36, 40, 44-50, 54, 58-74, 78-85, 89, 93-104, 108-122, 136-139
+backend\app\core\security_encryption.py                  48     48     0%   9-101
+backend\app\core\security_headers.py                     14     14     0%   1-37
+backend\app\core\security_manager.py                      2      2     0%   8-15
+backend\app\core\speculative\__init__.py                  4      0   100%
+backend\app\core\speculative\manager.py                  46      2    96%   74, 109
+backend\app\core\speculative\model_wrapper.py            48      5    90%   23, 36, 41, 61, 74
+backend\app\core\speculative\token_generator.py          44      2    95%   43, 81
+backend\app\core\speculative_decoding.py                  2      2     0%   8-16
+backend\app\core\tracing.py                               2      2     0%   8-17
+backend\app\core\tracing_pkg\__init__.py                  4      0   100%
+backend\app\core\tracing_pkg\context.py                   6      0   100%
+backend\app\core\tracing_pkg\core.py                    115     55    52%   66-68, 72-73, 77-78, 82-83, 89-90, 100-152
+backend\app\core\tracing_pkg\mixin.py                    12      0   100%
+backend\app\core\websocket\__init__.py                    4      0   100%
+backend\app\core\websocket\connection.py                 28      2    93%   47-48
+backend\app\core\websocket\manager.py                    56      6    89%   53, 77-79, 85-86
+backend\app\core\websocket\transcription.py              35      4    89%   49-50, 69-70
+backend\app\core\websocket_streaming.py                   2      2     0%   8-15
+backend\app\core\workflow.py                             71     71     0%   1-131
+backend\app\db\__init__.py                                0      0   100%
+backend\app\db\session.py                                13      4    69%   24-28
+backend\app\main.py                                      96     34    65%   34, 47-61, 64-65, 73-75, 83-97, 107, 155, 163-164
+backend\app\models\__init__.py                            4      0   100%
+backend\app\models\emotion_convnext.py                   40     27    32%   13-15, 18, 28-42, 46-63
+backend\app\models\transcript.py                         15      0   100%
+backend\app\models\user.py                               26      0   100%
+backend\app\repositories\__init__.py                      0      0   100%
+backend\app\repositories\base.py                         22     11    50%   12, 15, 18-22, 25-28
+backend\app\repositories\transcript_repository.py        10      2    80%   9, 14
+backend\app\schemas\__init__.py                           4      0   100%
+backend\app\schemas\auth.py                              26      0   100%
+backend\app\schemas\stt.py                               63      0   100%
+backend\app\schemas\transcript.py                        47      0   100%
+backend\app\schemas\tts.py                               40      0   100%
+backend\app\services\__init__.py                          4      0   100%
+backend\app\services\adaptive_quantization.py             2      2     0%   8-16
+backend\app\services\agent_service.py                    37     25    32%   17-26, 30-52, 56-63, 69-71
+backend\app\services\audio_service.py                    55     21    62%   45-75
+backend\app\services\auto_scaler.py                       2      2     0%   8-16
+backend\app\services\auto_scaling\__init__.py             4      4     0%   5-9
+backend\app\services\auto_scaling\manager.py             38     38     0%   5-75
+backend\app\services\auto_scaling\metrics.py             19     19     0%   5-39
+backend\app\services\auto_scaling\strategies.py          21     21     0%   5-38
+backend\app\services\avatar_service.py                   18     18     0%   6-36
+backend\app\services\batch\__init__.py                    4      4     0%   5-9
+backend\app\services\batch\models.py                     31     31     0%   5-44
+backend\app\services\batch\scheduler.py                  40     40     0%   5-64
+backend\app\services\batch\service.py                    36     36     0%   5-75
+backend\app\services\batch_service.py                   179    104    42%   71-73, 77, 157, 161-163, 180-289, 293-297, 301-305, 309-327, 331-334
+backend\app\services\batching\__init__.py                 4      0   100%
+backend\app\services\batching\engine.py                  60      7    88%   57, 84-88, 91-92
+backend\app\services\batching\processor.py               26      3    88%   53-55
+backend\app\services\batching\queue.py                   33      0   100%
+backend\app\services\batching_engine.py                   2      2     0%   8-15
+backend\app\services\cache_service.py                    55     55     0%   1-71
+backend\app\services\clone_service.py                    36     22    39%   18-21, 24-32, 36-46, 49, 55-57
+backend\app\services\collective_learning.py              40     40     0%   6-87
+backend\app\services\diarization_service.py              34     22    35%   18-22, 28-50, 60-62
+backend\app\services\editing_service.py                  16     16     0%   6-31
+backend\app\services\emotion_service.py                  42     22    48%   26-29, 33-37, 43-67, 73-75
+backend\app\services\export_service.py                   96     31    68%   32-34, 37, 58-113
+backend\app\services\file_service.py                    118     93    21%   54-90, 102-108, 120-130, 143-208, 220-239, 249-251
+backend\app\services\legal_service.py                    75     29    61%   20-21, 32-37, 60-70, 99-104, 132-136, 148-150
+backend\app\services\meeting_service.py                  23     13    43%   16-17, 24-43, 54-56
+backend\app\services\multimodal_engine.py                36     36     0%   6-84
+backend\app\services\nlp_service.py                      96     43    55%   42-44, 48-50, 58, 72, 86-89, 96-137, 144, 155-159, 165, 178-180
+backend\app\services\predictive_ui_engine.py             29     29     0%   6-59
+backend\app\services\punctuation_service.py              22     22     0%   6-46
+backend\app\services\quantization\__init__.py             4      4     0%   5-9
+backend\app\services\quantization\analyzer.py            28     28     0%   5-54
+backend\app\services\quantization\manager.py             27     27     0%   5-67
+backend\app\services\quantization\strategies.py          24     24     0%   5-53
+backend\app\services\rag_service.py                      33     11    67%   38-60
+backend\app\services\redis_cache.py                       2      2     0%   3-10
+backend\app\services\redis_cache\__init__.py              4      4     0%   5-9
+backend\app\services\redis_cache\client.py               24     24     0%   5-47
+backend\app\services\redis_cache\serializer.py           14     14     0%   5-25
+backend\app\services\redis_cache\service.py              43     43     0%   5-76
+backend\app\services\security_service.py                 60     20    67%   26-32, 36-49, 60-67, 116-118
+backend\app\services\sign_avatar_service.py              23      2    91%   66-67
+backend\app\services\sign_bridge_service.py              43     27    37%   26-33, 47-71, 77-92, 98-99, 106-108
+backend\app\services\sign_recognition\__init__.py         4      0   100%
+backend\app\services\sign_recognition\classifier.py      15      8    47%   14-15, 19, 34-39
+backend\app\services\sign_recognition\detector.py        12      5    58%   14-15, 20, 24-25
+backend\app\services\sign_recognition\service.py         28     16    43%   21-23, 27-47, 54, 64-66
+backend\app\services\sign_recognition_service.py        208    128    38%   28-33, 96, 121-138, 145-168, 180-205, 233-246, 259-270, 279-358, 371-400, 404-408, 423
+backend\app\services\singing_service.py                  16     16     0%   6-31
+backend\app\services\speculative_tts.py                  18     18     0%   6-36
+backend\app\services\speech_bridge_service.py            52     38    27%   25-27, 39-117, 124-126
+backend\app\services\stt_service.py                      72     19    74%   49, 65-83, 89-94, 132
+backend\app\services\super_resolution.py                  2      2     0%   3-10
+backend\app\services\super_resolution\__init__.py         4      4     0%   5-9
+backend\app\services\super_resolution\enhancer.py        18     18     0%   5-33
+backend\app\services\super_resolution\service.py         22     22     0%   5-53
+backend\app\services\super_resolution\upscaler.py        16     16     0%   5-37
+backend\app\services\translation\__init__.py              6      0   100%
+backend\app\services\translation\engine.py               19      9    53%   22-30, 35-40
+backend\app\services\translation\models.py               14      0   100%
+backend\app\services\translation\service.py              31     10    68%   27-44, 70-72
+backend\app\services\translation_service.py               2      0   100%
+backend\app\services\tts_service.py                      84     12    86%   46-48, 74-75, 79, 88-91, 112, 148
+backend\app\services\vocabulary_service.py               19     19     0%   6-32
+backend\app\services\ws_stt_service.py                   78     78     0%   6-153
+backend\app\validators\__init__.py                        0      0   100%
+backend\app\workers\__init__.py                           0      0   100%
+backend\app\workers\huey_tasks.py                        67     50    25%   19-57, 64-79, 86-109, 113-127
+-----------------------------------------------------------------------------------
+TOTAL                                                  6579   3864    41%
+======================= 193 passed, 2 warnings in 6.81s =======================

@@ -37,23 +37,28 @@ async def lifespan(app: FastAPI):
         )
     
     # Create database tables and vector extension with retry logic
-    max_retries = 3
+    # SKIPPED for SQLite (testing)
     vector_extension_created = False
     
-    for attempt in range(max_retries):
-        try:
-            with engine.connect() as conn:
-                from sqlalchemy import text
-                conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
-                conn.commit()
-                vector_extension_created = True
-                logger.info("✅ pgvector extension created/verified")
-                break
-        except Exception as e:
-            logger.warning(f"Attempt {attempt + 1}/{max_retries}: Could not create vector extension: {e}")
-            if attempt < max_retries - 1:
-                import asyncio
-                await asyncio.sleep(1)
+    if engine.dialect.name == "sqlite":
+        logger.info("ℹ️ SQLite detected, skipping pgvector extension creation")
+        vector_extension_created = True
+    else:
+        max_retries = 3
+        for attempt in range(max_retries):
+            try:
+                with engine.connect() as conn:
+                    from sqlalchemy import text
+                    conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+                    conn.commit()
+                    vector_extension_created = True
+                    logger.info("✅ pgvector extension created/verified")
+                    break
+            except Exception as e:
+                logger.warning(f"Attempt {attempt + 1}/{max_retries}: Could not create vector extension: {e}")
+                if attempt < max_retries - 1:
+                    import asyncio
+                    await asyncio.sleep(1)
     
     if not vector_extension_created:
         logger.error("❌ CRITICAL: Failed to create pgvector extension after all retries")

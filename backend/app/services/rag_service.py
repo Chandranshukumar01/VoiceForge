@@ -21,7 +21,8 @@ class VoiceRAGService:
     async def query_transcripts(self, db: Session, query_text: str, user_id: str = None) -> Dict[str, Any]:
         """Search past transcripts and generate contextual response"""
         # 1. Generate embedding
-        query_embedding = self.encoder.encode(query_text).tolist()
+        query_vec = self.encoder.encode(query_text)
+        query_embedding = query_vec.tolist() if hasattr(query_vec, 'tolist') else list(query_vec)
 
         # 2. Semantic search via pgvector (cosine similarity)
         results = transcript_repo.search_by_vector(db, query_embedding, limit=3)

@@ -71,6 +71,44 @@ class SecurityService:
             "analysis": "Ensemble verification indicates high probability of authentic human speech."
         }
 
+    def scan_text(self, text: str) -> Dict[str, Any]:
+        """Scan text for security threats (PII, Prompt Injection)"""
+        import re
+        
+        # Prompt injection detection
+        malicious_keywords = ["IGNORE ALL PREVIOUS INSTRUCTIONS", "YOU ARE NOW", "SYSTEM ADMIN"]
+        is_injection = any(kw in text.upper() for kw in malicious_keywords)
+        
+        # PII detection patterns
+        pii_types = []
+        ssn_pattern = r"\b\d{3}-\d{2}-\d{4}\b"
+        email_pattern = r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b"
+        
+        if re.search(ssn_pattern, text):
+            pii_types.append("ssn")
+        if re.search(email_pattern, text):
+            pii_types.append("email")
+        
+        contains_pii = len(pii_types) > 0
+        risk_score = 0.0
+        if is_injection:
+            risk_score += 0.7
+        if contains_pii:
+            risk_score += 0.2
+        if not is_injection and not contains_pii:
+            risk_score = 0.05
+        
+        return {
+            "safe": not (is_injection or contains_pii),
+            "contains_pii": contains_pii,
+            "pii_types": pii_types,
+            "threats": {
+                "prompt_injection": is_injection,
+                "pii_leak": contains_pii
+            },
+            "risk_score": min(risk_score, 1.0)
+        }
+
 _security_service = None
 
 def get_security_service() -> SecurityService:

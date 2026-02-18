@@ -5,7 +5,7 @@ Legal & Compliance API Router
 import logging
 from fastapi import APIRouter, Depends, HTTPException, Body
 from app.services.legal_service import get_legal_service, LegalService
-from app.core.security import get_current_active_user
+from app.core.auth import get_current_active_user
 from app.models.user import User
 
 logger = logging.getLogger(__name__)

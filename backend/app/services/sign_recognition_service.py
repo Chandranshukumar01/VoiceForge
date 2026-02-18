@@ -6,10 +6,31 @@ Uses MediaPipe Holistic for hand/pose tracking and a simple classifier for ASL a
 import os
 import logging
 import numpy as np
-from typing import List, Dict, Optional, Tuple
 from dataclasses import dataclass
+from typing import List, Tuple, Optional, Dict
 
 logger = logging.getLogger(__name__)
+
+"""
+Sign Recognition Service - Compatibility Shim
+This module has been refactored into the sign_recognition package.
+Import from sign_recognition package for new code.
+"""
+
+# Backward compatibility - re-export from new package
+try:
+    from .sign_recognition import (
+        SignDetector as NewSignDetector,
+        SignClassifier as NewSignClassifier,
+        SignRecognitionService as NewSignRecognitionService,
+        get_sign_recognition_service as get_new_sign_service,
+    )
+except ImportError:
+    # Fallback if package is not found
+    NewSignDetector = None
+    NewSignClassifier = None
+    NewSignRecognitionService = None
+    get_new_sign_service = None
 
 # Lazy imports for heavy dependencies
 _mediapipe = None
@@ -396,3 +417,7 @@ def get_sign_service() -> SignRecognitionService:
     if _sign_service is None:
         _sign_service = SignRecognitionService()
     return _sign_service
+
+def get_sign_recognition_service() -> SignRecognitionService:
+    """Compatibility factory function"""
+    return get_sign_service()

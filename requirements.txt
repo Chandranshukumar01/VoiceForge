@@ -1,4 +1,5 @@
 # VoiceForge SOTA Universal Requirements
+# Python Version: 3.12 or 3.13 (3.14 NOT supported - unstable/beta)
 
 # Frontend
 streamlit>=1.31.0

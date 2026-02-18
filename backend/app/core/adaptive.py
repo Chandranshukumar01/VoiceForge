@@ -9,6 +9,9 @@ class AdaptiveModelManager:
     def __init__(self):
         self.settings = get_settings()
         self.hardware_profile = self._detect_hardware()
+        self.cpu_threshold = 80.0
+        self.memory_threshold = 85.0
+        self.mem_threshold = self.memory_threshold  # alias
         logger.info(f"🚀 Hardware Profile Detected: {self.hardware_profile}")
 
     def _detect_hardware(self):

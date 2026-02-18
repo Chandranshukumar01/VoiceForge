@@ -27,7 +27,7 @@ class TestRAGService:
 
             results = await service.query_transcripts(mock_db, "query")
             assert "answer" in results
-            assert " I couldn't find any relevant information" in results["answer"]
+            assert "I couldn't find any relevant information" in results["answer"]
 
 # Batch Service Tests
 class TestBatchService:
