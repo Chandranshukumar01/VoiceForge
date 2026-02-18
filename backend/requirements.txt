@@ -25,7 +25,6 @@ python-dotenv
 
 # SOTA AI Models
 faster-whisper>=1.2.1
-whisper-cpp-python>=0.2.0
 kokoro>=0.9.4
 pyannote.audio>=3.3.2
 whisperx @ git+https://github.com/m-bain/whisperX.git
