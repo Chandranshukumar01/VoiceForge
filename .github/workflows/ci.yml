@@ -17,7 +17,7 @@ jobs:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: voiceforge_test
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U postgres"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -53,7 +53,7 @@ jobs:
           # Skip whisper-cpp-python in CI (CMake compatibility issue)
           grep -v "whisper-cpp-python" requirements.txt > requirements-ci.txt
           pip install -r requirements-ci.txt
-          pip install pytest pytest-cov pytest-asyncio
+          pip install pytest pytest-cov pytest-asyncio pydantic-settings
 
       - name: Run tests
         working-directory: ./backend
