@@ -269,7 +269,7 @@ class BatchProcessingService:
                 try:
                     if os.path.exists(file_path):
                         os.unlink(file_path)
-                except:
+                except Exception:
                     pass
         
         # Create ZIP of all outputs

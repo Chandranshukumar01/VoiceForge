@@ -107,7 +107,7 @@ async def create_batch_job(
         for path in file_paths.values():
             try:
                 os.unlink(path)
-            except Exception:
+            except OSError:
                 pass
         logger.error(f"Batch job creation failed: {e}")
         raise HTTPException(status_code=500, detail=str(e))

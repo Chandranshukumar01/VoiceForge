@@ -49,7 +49,7 @@ async def get_voices_by_language(
     """
     if language not in settings.supported_languages_list:
         # Try partial match (e.g., "en" matches "en-US", "en-GB")
-        partial_matches = [l for l in settings.supported_languages_list if l.startswith(language)]
+        partial_matches = [lang for lang in settings.supported_languages_list if lang.startswith(language)]
         if not partial_matches:
             raise HTTPException(
                 status_code=400,
@@ -81,7 +81,7 @@ async def synthesize_speech(
     
     # Validate language
     lang_base = request_body.language.split("-")[0] if "-" in request_body.language else request_body.language
-    supported_bases = [l.split("-")[0] for l in settings.supported_languages_list]
+    supported_bases = [lang.split("-")[0] for lang in settings.supported_languages_list]
     if lang_base not in supported_bases:
         raise HTTPException(
             status_code=400,

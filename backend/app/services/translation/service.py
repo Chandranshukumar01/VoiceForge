@@ -56,7 +56,7 @@ class TranslationService:
         return {
             "detected_language": detected,
             "confidence": langs[0].prob if langs else 0.0,
-            "all_detected": [{"lang": l.lang, "prob": l.prob} for l in langs],
+            "all_detected": [{"lang": lang_obj.lang, "prob": lang_obj.prob} for lang_obj in langs],
         }
 
 
