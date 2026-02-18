@@ -312,7 +312,7 @@ class BatchProcessingService:
             if job.output_zip_path and os.path.exists(job.output_zip_path):
                 try:
                     os.unlink(job.output_zip_path)
-                except:
+                except Exception:
                     pass
             
             job_dir = os.path.join(self.output_dir, job_id)
@@ -320,7 +320,7 @@ class BatchProcessingService:
                 try:
                     import shutil
                     shutil.rmtree(job_dir)
-                except:
+                except Exception:
                     pass
             
             return True

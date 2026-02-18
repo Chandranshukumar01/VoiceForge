@@ -13,7 +13,8 @@ from fastapi import Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from ..core.config import get_settings
-from ..models import get_db, User, ApiKey
+from ..db.session import get_db
+from ..models import User, ApiKey
 
 settings = get_settings()
 

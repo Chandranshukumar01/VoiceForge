@@ -149,5 +149,5 @@ async def transcribe_buffer(audio_bytes: bytes, language: str = "en") -> dict:
     finally:
         try:
             os.unlink(tmp_path)
-        except:
+        except Exception:
             pass

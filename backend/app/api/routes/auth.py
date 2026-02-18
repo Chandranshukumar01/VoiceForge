@@ -11,7 +11,8 @@ from ...core.auth import (
     get_current_active_user,
     ACCESS_TOKEN_EXPIRE_MINUTES
 )
-from ...models import get_db, User, ApiKey
+from ...db.session import get_db
+from ...models import User, ApiKey
 from ...core.limiter import limiter
 from ...schemas.auth import Token, UserCreate, UserOut, ApiKeyCreate, ApiKeyOut
 
