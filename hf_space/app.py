@@ -156,7 +156,7 @@ This is a limited demo. Performance is slower than local GPU installation.
                         with gr.Column():
                             audio_input = gr.Audio(
                                 label="Upload or Record Audio",
-                                source="upload",
+                                sources=["upload"],
                                 type="filepath"
                             )
                             stt_btn = gr.Button("📝 Transcribe", variant="primary")

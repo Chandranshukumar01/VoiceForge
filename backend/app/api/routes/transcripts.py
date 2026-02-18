@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 from uuid import UUID
 
-from ...models import get_db, Transcript
+from ...db.session import get_db
+from ...models import Transcript
 from ...schemas.transcript import TranscriptResponse, TranscriptUpdate
 from ...services.nlp_service import get_nlp_service, NLPService
 from ...services.export_service import ExportService
