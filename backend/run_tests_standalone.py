@@ -3,48 +3,59 @@ Standalone test runner to bypass conftest.py issues.
 """
 import sys
 import unittest.mock as mock
+import importlib.machinery
 
-# Mock ALL problematic modules BEFORE any imports
-sys.modules['pydub'] = mock.MagicMock()
-sys.modules['pydub.AudioSegment'] = mock.MagicMock()
-sys.modules['pydub.utils'] = mock.MagicMock()
-sys.modules['pyaudioop'] = mock.MagicMock()
-sys.modules['cv2'] = mock.MagicMock()
-sys.modules['mediapipe'] = mock.MagicMock()
+def create_module(name):
+    """Create a mock module with proper ModuleSpec for torch._dynamo compatibility"""
+    mod = mock.MagicMock()
+    mod.__name__ = name
+    mod.__path__ = []
+    mod.__spec__ = importlib.machinery.ModuleSpec(name, None, origin=None)
+    mod.__loader__ = None
+    mod.__file__ = f"<mocked_{name}>"
+    return mod
+
+# Mock ALL problematic modules BEFORE any imports with proper ModuleSpec
+sys.modules['pydub'] = create_module('pydub')
+sys.modules['pydub.AudioSegment'] = create_module('pydub.AudioSegment')
+sys.modules['pydub.utils'] = create_module('pydub.utils')
+sys.modules['pyaudioop'] = create_module('pyaudioop')
+sys.modules['cv2'] = create_module('cv2')
+sys.modules['mediapipe'] = create_module('mediapipe')
 
 # Properly mock torch with ALL submodules
-torch_mock = mock.MagicMock()
+torch_mock = create_module('torch')
 sys.modules['torch'] = torch_mock
-sys.modules['torch.nn'] = mock.MagicMock()
-sys.modules['torch.nn.functional'] = mock.MagicMock()
-sys.modules['torch.optim'] = mock.MagicMock()
-sys.modules['torch.utils'] = mock.MagicMock()
-sys.modules['torchvision'] = mock.MagicMock()
-sys.modules['transformers'] = mock.MagicMock()
-sys.modules['whisper'] = mock.MagicMock()
-sys.modules['faster_whisper'] = mock.MagicMock()
-sys.modules['edge_tts'] = mock.MagicMock()
-sys.modules['sentence_transformers'] = mock.MagicMock()
-sys.modules['ollama'] = mock.MagicMock()
-sys.modules['coqui_tts'] = mock.MagicMock()
-sys.modules['kokoro'] = mock.MagicMock()
-sys.modules['pyannote_audio'] = mock.MagicMock()
-sys.modules['demucs'] = mock.MagicMock()
-sys.modules['noisereduce'] = mock.MagicMock()
-sys.modules['speechbrain'] = mock.MagicMock()
-sys.modules['presidio_analyzer'] = mock.MagicMock()
-sys.modules['presidio_anonymizer'] = mock.MagicMock()
-sys.modules['opentelemetry'] = mock.MagicMock()
-sys.modules['opentelemetry.trace'] = mock.MagicMock()
-sys.modules['opentelemetry.sdk'] = mock.MagicMock()
-sys.modules['opentelemetry.sdk.trace'] = mock.MagicMock()
-sys.modules['opentelemetry.sdk.trace.export'] = mock.MagicMock()
-sys.modules['opentelemetry.exporter'] = mock.MagicMock()
-sys.modules['opentelemetry.exporter.otlp'] = mock.MagicMock()
-sys.modules['nltk'] = mock.MagicMock()
-sys.modules['scipy'] = mock.MagicMock()
-sys.modules['scipy.stats'] = mock.MagicMock()
-sys.modules['sklearn'] = mock.MagicMock()
+sys.modules['torch.nn'] = create_module('torch.nn')
+sys.modules['torch.nn.functional'] = create_module('torch.nn.functional')
+sys.modules['torch.optim'] = create_module('torch.optim')
+sys.modules['torch.utils'] = create_module('torch.utils')
+sys.modules['torchvision'] = create_module('torchvision')
+sys.modules['transformers'] = create_module('transformers')
+sys.modules['whisper'] = create_module('whisper')
+sys.modules['faster_whisper'] = create_module('faster_whisper')
+sys.modules['edge_tts'] = create_module('edge_tts')
+sys.modules['sentence_transformers'] = create_module('sentence_transformers')
+sys.modules['ollama'] = create_module('ollama')
+sys.modules['coqui_tts'] = create_module('coqui_tts')
+sys.modules['kokoro'] = create_module('kokoro')
+sys.modules['pyannote_audio'] = create_module('pyannote_audio')
+sys.modules['demucs'] = create_module('demucs')
+sys.modules['noisereduce'] = create_module('noisereduce')
+sys.modules['speechbrain'] = create_module('speechbrain')
+sys.modules['presidio_analyzer'] = create_module('presidio_analyzer')
+sys.modules['presidio_anonymizer'] = create_module('presidio_anonymizer')
+sys.modules['opentelemetry'] = create_module('opentelemetry')
+sys.modules['opentelemetry.trace'] = create_module('opentelemetry.trace')
+sys.modules['opentelemetry.sdk'] = create_module('opentelemetry.sdk')
+sys.modules['opentelemetry.sdk.trace'] = create_module('opentelemetry.sdk.trace')
+sys.modules['opentelemetry.sdk.trace.export'] = create_module('opentelemetry.sdk.trace.export')
+sys.modules['opentelemetry.exporter'] = create_module('opentelemetry.exporter')
+sys.modules['opentelemetry.exporter.otlp'] = create_module('opentelemetry.exporter.otlp')
+sys.modules['nltk'] = create_module('nltk')
+sys.modules['scipy'] = create_module('scipy')
+sys.modules['scipy.stats'] = create_module('scipy.stats')
+sys.modules['sklearn'] = create_module('sklearn')
 
 sys.path.insert(0, '.')
 sys.path.insert(0, './tests')

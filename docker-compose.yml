@@ -60,16 +60,18 @@ services:
 
   frontend:
     build:
-      context: ./frontend-v2
+      context: ./web
       dockerfile: Dockerfile
     ports:
       - "3000:3000"
     environment:
-      - REACT_APP_API_URL=http://localhost:8000
-      - REACT_APP_WS_URL=ws://localhost:8000
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+      - NEXT_PUBLIC_WS_URL=ws://localhost:8000
     volumes:
-      - ./frontend-v2/src:/app/src:ro
-      - ./frontend-v2/public:/app/public:ro
+      - ./web/app:/app/app:ro
+      - ./web/components:/app/components:ro
+      - ./web/hooks:/app/hooks:ro
+      - ./web/lib:/app/lib:ro
     depends_on:
       - backend
     restart: unless-stopped
