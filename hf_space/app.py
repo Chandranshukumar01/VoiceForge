@@ -98,7 +98,7 @@ def get_status():
 
 # Build Gradio interface
 def create_demo():
-    with gr.Blocks(title="VoiceForge Demo", theme=gr.themes.Soft()) as demo:
+    with gr.Blocks(title="VoiceForge Demo") as demo:
         gr.Markdown("""
 # 🎭 VoiceForge Demo
 ### AI-Powered Speech & Voice Platform
@@ -209,4 +209,4 @@ The following features are **not available** in this demo due to resource constr
 
 if __name__ == "__main__":
     demo = create_demo()
-    demo.launch()
+    demo.launch(server_name="0.0.0.0", server_port=7860, theme=gr.themes.Soft())
