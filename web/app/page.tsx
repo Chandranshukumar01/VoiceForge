@@ -103,7 +103,7 @@ export default function VoiceForgePro() {
   
   // WebSocket connection
   const { status, latency, sendMessage } = useWebSocket({
-    url: "ws://localhost:8000/ws/stream",
+    url: "ws://localhost:8000/ws/transcription/client-001",
     onMessage: (msg) => {
       if (msg.type === "transcription") {
         setActiveStep("llm");
