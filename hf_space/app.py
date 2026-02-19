@@ -45,13 +45,13 @@ if config.stt_enabled:
 
 
 # Demo functions
-def text_to_speech(text, voice="af_bella"):
+async def text_to_speech(text, voice="af_bella"):
     """Convert text to speech"""
     if not services.get('tts'):
         return None, "TTS not available in this tier"
     
     try:
-        audio = services['tts'].synthesize(text, voice=voice)
+        audio = await services['tts'].synthesize(text, voice=voice)
         return audio, "✅ Generated successfully"
     except Exception as e:
         return None, f"❌ Error: {str(e)}"
