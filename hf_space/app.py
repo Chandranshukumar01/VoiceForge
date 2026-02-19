@@ -51,8 +51,15 @@ async def text_to_speech(text, voice="af_bella"):
         return None, "TTS not available in this tier"
     
     try:
-        audio = await services['tts'].synthesize(text, voice=voice)
-        return audio, "✅ Generated successfully"
+        result = await services['tts'].synthesize(text, voice=voice)
+        # Save base64 audio content to temporary file
+        import base64
+        import tempfile
+        audio_content = base64.b64decode(result['audio_content'])
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
+            f.write(audio_content)
+            temp_path = f.name
+        return temp_path, "✅ Generated successfully"
     except Exception as e:
         return None, f"❌ Error: {str(e)}"
 
