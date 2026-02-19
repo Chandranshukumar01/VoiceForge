@@ -3,8 +3,7 @@ Analysis API Routes
 Endpoints for Emotion and Sentiment Analysis
 """
 
-from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
-from typing import Dict, Any
+from fastapi import APIRouter, HTTPException, UploadFile, File, Form
 import logging
 import os
 import shutil
@@ -26,13 +25,13 @@ async def analyze_audio_emotion(
     Returns dominant emotion and probability distribution.
     """
     service = get_emotion_service()
-    
+
     # Save to temp file
     suffix = os.path.splitext(file.filename)[1] or ".wav"
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         shutil.copyfileobj(file.file, tmp)
         tmp_path = tmp.name
-        
+
     try:
         result = service.analyze_audio(tmp_path)
         return result

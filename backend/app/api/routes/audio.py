@@ -4,7 +4,7 @@ Audio Editing API Routes
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Form, Depends
 from fastapi.responses import FileResponse
-from typing import List, Optional
+from typing import List
 import os
 import shutil
 import tempfile
@@ -13,6 +13,7 @@ import uuid
 from app.services.audio_service import get_audio_service, AudioService
 
 router = APIRouter(prefix="/audio", tags=["Audio Studio"])
+
 
 @router.post("/trim")
 async def trim_audio(
@@ -26,19 +27,20 @@ async def trim_audio(
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         shutil.copyfileobj(file.file, tmp)
         tmp_path = tmp.name
-        
+
     try:
         output_path = tmp_path.replace(suffix, f"_trimmed{suffix}")
         service.trim_audio(tmp_path, int(start_sec * 1000), int(end_sec * 1000), output_path)
-        
+
         return FileResponse(
-            output_path, 
+            output_path,
             filename=f"trimmed_{file.filename}",
-            background=None # Let FastAPI handle cleanup? No, we need custom cleanup or use background task
+            background=None  # Let FastAPI handle cleanup
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     # Note: Temp files might persist. In prod, use a cleanup task.
+
 
 @router.post("/merge")
 async def merge_audio(
@@ -56,14 +58,14 @@ async def merge_audio(
             tmp.write(content)
             tmp.close()
             temp_files.append(tmp.name)
-            
+
         output_filename = f"merged_{uuid.uuid4()}.{format}"
         output_path = os.path.join(tempfile.gettempdir(), output_filename)
-        
+
         service.merge_audio(temp_files, output_path)
-        
+
         return FileResponse(output_path, filename=output_filename)
-        
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
@@ -72,6 +74,7 @@ async def merge_audio(
                 os.unlink(p)
             except Exception:
                 pass
+
 
 @router.post("/convert")
 async def convert_audio(
@@ -84,11 +87,11 @@ async def convert_audio(
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         shutil.copyfileobj(file.file, tmp)
         tmp_path = tmp.name
-        
+
     try:
         output_path = service.convert_format(tmp_path, target_format)
         return FileResponse(
-            output_path, 
+            output_path,
             filename=f"{os.path.splitext(file.filename)[0]}.{target_format}"
         )
     except Exception as e:

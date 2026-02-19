@@ -17,7 +17,7 @@ class TestProjectHealth:
             "sqlalchemy",
             "torch",
             "pydub",
-            "streamlit",
+            # "streamlit",  # Frontend dependency, not required in backend CI
             "huey",
             "redis",
             # "TTS", # Optional, don't fail if missing
