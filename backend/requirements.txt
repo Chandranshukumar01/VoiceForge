@@ -51,7 +51,7 @@ timm>=0.9.16
 
 # Security & Biometrics
 python-jose[cryptography]>=3.3.0
-passlib[bcrypt]>=1.7.4
+passlib[bcrypt,argon2]>=1.7.4
 cryptography>=41.0.0
 speechbrain>=1.0.0
 bleach>=6.1.0

@@ -25,6 +25,7 @@ RUN pip install --no-cache-dir \
     psutil \
     python-json-logger \
     cryptography \
+    argon2-cffi \
     safetensors \
     bleach \
     babel \
