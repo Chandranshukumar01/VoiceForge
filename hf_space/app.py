@@ -51,7 +51,7 @@ def text_to_speech(text, voice="af_bella"):
         return None, "TTS not available in this tier"
     
     try:
-        audio = services['tts'].generate(text, voice=voice)
+        audio = services['tts'].synthesize(text, voice=voice)
         return audio, "✅ Generated successfully"
     except Exception as e:
         return None, f"❌ Error: {str(e)}"
