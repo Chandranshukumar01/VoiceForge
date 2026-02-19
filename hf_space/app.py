@@ -105,13 +105,62 @@ def get_status():
 
 # Build Gradio interface
 def create_demo():
-    with gr.Blocks(title="VoiceForge Demo") as demo:
+    # Dark theme matching VoiceForge Pro
+    theme = gr.themes.Soft(
+        primary_hue="cyan",
+        secondary_hue="blue",
+        neutral_hue="slate",
+    ).set(
+        body_background_fill="*neutral_950",
+        body_background_fill_dark="*neutral_950",
+        background_fill_primary="*neutral_900",
+        background_fill_primary_dark="*neutral_900",
+        background_fill_secondary="*neutral_800",
+        background_fill_secondary_dark="*neutral_800",
+        button_primary_background_fill="*primary_600",
+        button_primary_background_fill_dark="*primary_600",
+        button_primary_text_color="white",
+        button_secondary_background_fill="*neutral_700",
+        button_secondary_background_fill_dark="*neutral_700",
+        border_color_accent="*primary_500",
+        border_color_accent_dark="*primary_500",
+        text_color="*neutral_100",
+        text_color_dark="*neutral_100",
+        block_title_text_color="*neutral_100",
+        block_title_text_color_dark="*neutral_100",
+    )
+    
+    with gr.Blocks(title="VoiceForge Demo", theme=theme, css="""
+        .gradio-container {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+        }
+        .tabitem {
+            background: rgba(30, 41, 59, 0.8) !important;
+            border: 1px solid rgba(0, 240, 255, 0.2) !important;
+            border-radius: 12px !important;
+        }
+        button.primary {
+            background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%) !important;
+            border: none !important;
+            box-shadow: 0 4px 15px rgba(8, 145, 178, 0.3) !important;
+        }
+        button.primary:hover {
+            box-shadow: 0 6px 20px rgba(8, 145, 178, 0.5) !important;
+            transform: translateY(-1px);
+        }
+    """) as demo:
         gr.Markdown("""
+<div align="center">
+
 # 🎭 VoiceForge Demo
 ### AI-Powered Speech & Voice Platform
 
-⚠️ **Running on Hugging Face Spaces (Free CPU Tier)**
-This is a limited demo. Performance is slower than local GPU installation.
+<div style="background: rgba(0,240,255,0.1); border: 1px solid rgba(0,240,255,0.3); border-radius: 12px; padding: 16px; margin: 16px 0;">
+⚠️ <strong>Running on Hugging Face Spaces (Free CPU Tier)</strong><br>
+This is a limited demo. For full performance, install locally with GPU.
+</div>
+
+</div>
         """)
         
         # Status Section
