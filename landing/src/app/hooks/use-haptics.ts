@@ -37,7 +37,7 @@ export function useHaptics() {
     try {
       navigator.vibrate(pattern);
     } catch (e) {
-      console.warn('Haptic feedback failed:', e);
+      // Haptic feedback not available - silently fail in production
     }
   }, [isSupported]);
   

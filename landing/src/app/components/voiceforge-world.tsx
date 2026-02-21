@@ -262,104 +262,97 @@ function NeuralNode({ position, color, delay }: any) {
   );
 }
 
-// Camera follow rig
-function CameraRig({ vehiclePosition }: any) {
+// Camera controller with smooth animations
+function CameraController({ targetPosition, isAnimating }: { targetPosition: number[]; isAnimating: boolean }) {
   const { camera } = useThree();
-  
-  useFrame(() => {
-    const targetX = vehiclePosition[0];
-    const targetZ = vehiclePosition[2] + 12;
-    const targetY = 8;
+  const startPosition = useRef<THREE.Vector3 | null>(null);
+  const startTime = useRef<number>(0);
+  const duration = 1500; // ms
+
+  useFrame((state) => {
+    if (!isAnimating || !startPosition.current) return;
+
+    const elapsed = state.clock.elapsedTime * 1000 - startTime.current;
+    const progress = Math.min(elapsed / duration, 1);
     
-    camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetX, 0.05);
-    camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, 0.05);
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetY, 0.05);
+    // Easing function (easeOutCubic)
+    const ease = 1 - Math.pow(1 - progress, 3);
     
-    camera.lookAt(vehiclePosition[0], 0, vehiclePosition[2]);
+    camera.position.x = THREE.MathUtils.lerp(startPosition.current.x, targetPosition[0], ease);
+    camera.position.y = THREE.MathUtils.lerp(startPosition.current.y, targetPosition[1] + 8, ease);
+    camera.position.z = THREE.MathUtils.lerp(startPosition.current.z, targetPosition[2] + 12, ease);
+    
+    camera.lookAt(targetPosition[0], 0, targetPosition[2]);
+    
+    if (progress >= 1) {
+      startPosition.current = null;
+    }
   });
-  
+
+  useEffect(() => {
+    if (isAnimating) {
+      startPosition.current = camera.position.clone();
+      startTime.current = performance.now();
+    }
+  }, [isAnimating, targetPosition, camera]);
+
   return null;
 }
 
 // Main World Component
 export function VoiceForgeWorld() {
   const [currentTier, setCurrentTier] = useState<string | null>(null);
-  const [vehiclePos, setVehiclePos] = useState([0, 1, 8]);
-  const [audioLevel, setAudioLevel] = useState(0);
+  const [cameraTarget, setCameraTarget] = useState<number[] | null>(null);
+  const [isTeleporting, setIsTeleporting] = useState(false);
+  const [showZoneModal, setShowZoneModal] = useState(false);
+  const [hfStatus, setHfStatus] = useState({ online: true, latency: 45 });
   
-  // Audio input simulation
+  const zones: Record<string, { position: number[]; title: string; color: string }> = {
+    LARGE: { position: [-8, 0, -5], title: 'Tier 1: GPU Powerhouse', color: '#10b981' },
+    SMALL: { position: [0, 0, -10], title: 'Tier 2: HF Space Demo', color: '#f59e0b' },
+    LITE: { position: [8, 0, -5], title: 'Tier 3: Mobile Edge', color: '#8b5cf6' },
+  };
+
+  // Check HF Space status
   useEffect(() => {
-    const interval = setInterval(() => {
-      setAudioLevel(Math.random() * 0.3 + (currentTier ? 0.4 : 0));
-    }, 100);
-    return () => clearInterval(interval);
-  }, [currentTier]);
-  
-  // Keyboard controls with smooth physics
-  useEffect(() => {
-    const keys: Record<string, boolean> = {};
-    let animationId: number;
-    
-    const handleKeyDown = (e: KeyboardEvent) => {
-      keys[e.key] = true;
-    };
-    
-    const handleKeyUp = (e: KeyboardEvent) => {
-      keys[e.key] = false;
-    };
-    
-    const updatePhysics = () => {
-      setVehiclePos(prev => {
-        const [x, y, z] = prev;
-        let newX = x, newZ = z;
-        const speed = 0.15;
-        
-        if (keys['ArrowUp'] || keys['w'] || keys['W']) newZ -= speed;
-        if (keys['ArrowDown'] || keys['s'] || keys['S']) newZ += speed;
-        if (keys['ArrowLeft'] || keys['a'] || keys['A']) newX -= speed;
-        if (keys['ArrowRight'] || keys['d'] || keys['D']) newX += speed;
-        
-        // Boundaries
-        newX = Math.max(-15, Math.min(15, newX));
-        newZ = Math.max(-20, Math.min(20, newZ));
-        
-        return [newX, y, newZ];
-      });
-      
-      animationId = requestAnimationFrame(updatePhysics);
-    };
-    
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
-    updatePhysics();
-    
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
-      cancelAnimationFrame(animationId);
-    };
-  }, []);
-  
-  // Check proximity to zones
-  useEffect(() => {
-    const zones: Record<string, number[]> = {
-      LARGE: [-8, 0, -5],
-      SMALL: [0, 0, -10],
-      LITE: [8, 0, -5],
-    };
-    
-    for (const [tier, pos] of Object.entries(zones)) {
-      const dist = Math.sqrt(
-        Math.pow(vehiclePos[0] - pos[0], 2) + 
-        Math.pow(vehiclePos[2] - pos[2], 2)
-      );
-      if (dist < 4) {
-        setCurrentTier(tier);
-        return;
+    const checkStatus = async () => {
+      try {
+        const start = performance.now();
+        const response = await fetch('https://lordofgaming-voiceforge-demo.hf.space/health', { 
+          method: 'HEAD',
+          mode: 'no-cors'
+        });
+        const latency = Math.round(performance.now() - start);
+        setHfStatus({ online: true, latency });
+      } catch {
+        setHfStatus({ online: false, latency: 0 });
       }
-    }
+    };
+    checkStatus();
+    const interval = setInterval(checkStatus, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleZoneClick = (tier: string) => {
+    const zone = zones[tier];
+    if (!zone) return;
+    
+    setCurrentTier(tier);
+    setCameraTarget(zone.position);
+    setIsTeleporting(true);
+    setShowZoneModal(true);
+    
+    // Reset teleporting flag after animation
+    setTimeout(() => setIsTeleporting(false), 1500);
+  };
+
+  const resetView = () => {
+    setCameraTarget([0, 0, 0]);
+    setIsTeleporting(true);
+    setShowZoneModal(false);
     setCurrentTier(null);
-  }, [vehiclePos]);
+    setTimeout(() => setIsTeleporting(false), 1500);
+  };
 
   return (
     <div className="h-screen w-full bg-slate-950 relative overflow-hidden">
@@ -376,34 +369,27 @@ export function VoiceForgeWorld() {
         {/* Starfield */}
         <Stars radius={100} depth={50} count={5000} factor={4} saturation={0} fade speed={1} />
         
-        {/* Vehicle */}
-        <VoiceForgeVehicle 
-          position={vehiclePos} 
-          onZoneEnter={setCurrentTier}
-          audioLevel={audioLevel}
-        />
-        
-        {/* Tier Zones */}
+        {/* Tier Zones - Click to teleport */}
         <TierZone 
           position={[-8, 0, -5]} 
           tier="LARGE" 
           title="TIER 1"
           isActive={currentTier === 'LARGE'}
-          onEnter={setCurrentTier}
+          onEnter={() => handleZoneClick('LARGE')}
         />
         <TierZone 
           position={[0, 0, -10]} 
           tier="SMALL" 
           title="TIER 2"
           isActive={currentTier === 'SMALL'}
-          onEnter={setCurrentTier}
+          onEnter={() => handleZoneClick('SMALL')}
         />
         <TierZone 
           position={[8, 0, -5]} 
           tier="LITE" 
           title="TIER 3"
           isActive={currentTier === 'LITE'}
-          onEnter={setCurrentTier}
+          onEnter={() => handleZoneClick('LITE')}
         />
         
         {/* Ground grid with glow */}
@@ -430,8 +416,11 @@ export function VoiceForgeWorld() {
           far={50} 
         />
         
-        {/* Camera follow */}
-        <CameraRig vehiclePosition={vehiclePos} />
+        {/* Camera controller */}
+        <CameraController 
+          targetPosition={cameraTarget || [0, 0, 0]} 
+          isAnimating={isTeleporting} 
+        />
       </Canvas>
       
       {/* HUD Overlay */}
@@ -443,58 +432,136 @@ export function VoiceForgeWorld() {
               VoiceForge <span className="text-blue-500">3D</span>
             </h1>
             <p className="text-slate-400 text-sm mt-1">
-              WASD / Arrows to drive • Hover zones to explore
+              Click zones to teleport • Explore 3 deployment tiers
             </p>
           </div>
           
           <div className="bg-slate-900/80 backdrop-blur border border-slate-700 rounded-lg p-4">
             <div className="flex items-center gap-2 mb-2">
-              <div className={`w-2 h-2 rounded-full ${currentTier ? 'bg-green-500 animate-pulse' : 'bg-slate-500'}`} />
+              <div className={`w-2 h-2 rounded-full ${hfStatus.online ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`} />
               <span className="text-sm text-slate-300">
-                {currentTier ? 'Zone Detected' : 'Exploring...'}
+                {hfStatus.online ? `HF Space: ${hfStatus.latency}ms` : 'HF Space: Offline'}
               </span>
             </div>
             <div className="text-xs text-slate-500">
-              Pos: [{vehiclePos[0].toFixed(1)}, {vehiclePos[2].toFixed(1)}]
+              Click any zone to explore
             </div>
           </div>
         </div>
         
-        {/* Current tier info */}
-        {currentTier && (
+        {/* Zone Modal */}
+        {showZoneModal && currentTier && (
           <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="absolute bottom-24 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur-xl border border-slate-700 rounded-2xl p-6 max-w-md text-center"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="absolute inset-0 flex items-center justify-center pointer-events-auto bg-black/50 backdrop-blur-sm"
+            onClick={(e) => e.target === e.currentTarget && resetView()}
           >
-            <h2 className="text-2xl font-bold text-white mb-2">
-              {currentTier === 'LARGE' && '🚀 Tier 1: GPU Powerhouse'}
-              {currentTier === 'SMALL' && '☁️ Tier 2: Cloud Demo'}
-              {currentTier === 'LITE' && '📱 Tier 3: Mobile Edge'}
-            </h2>
-            <p className="text-slate-300 text-sm">
-              {currentTier === 'LARGE' && 'Whisper Large v3 • Ollama Agent • 0.73s inference'}
-              {currentTier === 'SMALL' && 'Distil-Whisper CPU • HF Spaces • Instant try'}
-              {currentTier === 'LITE' && 'Whisper Tiny • Flutter • Offline capable'}
-            </p>
-            <button className="mt-4 px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors pointer-events-auto">
-              {currentTier === 'LARGE' ? 'View Local Setup' : 
-               currentTier === 'SMALL' ? 'Try Live Demo' : 
-               'Download Mobile App'}
-            </button>
+            <div className="bg-slate-900 border border-slate-700 rounded-2xl p-8 max-w-lg w-full mx-4 shadow-2xl">
+              <div className="flex items-center gap-3 mb-4">
+                <div 
+                  className="w-12 h-12 rounded-xl flex items-center justify-center text-2xl"
+                  style={{ backgroundColor: zones[currentTier].color + '20' }}
+                >
+                  {currentTier === 'LARGE' && '🚀'}
+                  {currentTier === 'SMALL' && '☁️'}
+                  {currentTier === 'LITE' && '📱'}
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-white">{zones[currentTier].title}</h2>
+                  <p className="text-slate-400 text-sm">
+                    {currentTier === 'LARGE' && 'Local GPU Deployment'}
+                    {currentTier === 'SMALL' && 'Hugging Face Space Cloud'}
+                    {currentTier === 'LITE' && 'Mobile Flutter App'}
+                  </p>
+                </div>
+              </div>
+              
+              <div className="space-y-3 mb-6">
+                {currentTier === 'LARGE' && (
+                  <>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> Whisper Large v3 model
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> Ollama Voice Agent (Llama 3.2)
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> 0.73s inference latency
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> 209 tests passing
+                    </div>
+                  </>
+                )}
+                {currentTier === 'SMALL' && (
+                  <>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> Live HF Space deployment
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> Try voice demo instantly
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> Real-time transcription + emotion
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> {hfStatus.online ? `${hfStatus.latency}ms latency` : 'Checking status...'}
+                    </div>
+                  </>
+                )}
+                {currentTier === 'LITE' && (
+                  <>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> Flutter cross-platform app
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> Whisper Tiny optimized
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> Offline capable
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-300">
+                      <span className="text-green-400">✓</span> &lt; 50MB APK size
+                    </div>
+                  </>
+                )}
+              </div>
+              
+              <div className="flex gap-3">
+                {currentTier === 'SMALL' && hfStatus.online && (
+                  <button 
+                    className="flex-1 px-6 py-3 bg-orange-500 hover:bg-orange-400 text-white rounded-lg font-medium transition-colors"
+                    onClick={() => window.dispatchEvent(new CustomEvent('openVoiceDemo'))}
+                  >
+                    Try Live Voice Demo
+                  </button>
+                )}
+                <button 
+                  className="px-6 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-lg font-medium transition-colors"
+                  onClick={resetView}
+                >
+                  Back to Overview
+                </button>
+              </div>
+            </div>
           </motion.div>
         )}
         
-        {/* Controls hint */}
-        <div className="absolute bottom-6 right-6 text-slate-500 text-xs">
-          <div className="flex gap-2 items-center">
-            <span className="px-2 py-1 bg-slate-800 rounded border border-slate-700">W</span>
-            <span className="px-2 py-1 bg-slate-800 rounded border border-slate-700">A</span>
-            <span className="px-2 py-1 bg-slate-800 rounded border border-slate-700">S</span>
-            <span className="px-2 py-1 bg-slate-800 rounded border border-slate-700">D</span>
-            <span className="ml-2">to navigate</span>
+        {/* Zone labels */}
+        {!showZoneModal && (
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-8">
+            {Object.entries(zones).map(([key, zone]) => (
+              <button
+                key={key}
+                onClick={() => handleZoneClick(key)}
+                className="pointer-events-auto px-4 py-2 bg-slate-900/80 backdrop-blur border border-slate-700 rounded-lg text-sm text-slate-300 hover:text-white hover:border-slate-500 transition-all"
+              >
+                <span style={{ color: zone.color }}>●</span> {zone.title.split(':')[0]}
+              </button>
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

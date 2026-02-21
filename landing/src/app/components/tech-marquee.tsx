@@ -21,18 +21,8 @@ const techStack = [
   { name: 'React 19', icon: Code2, color: 'text-cyan-400' },
   { name: 'WebGPU', icon: Cpu, color: 'text-blue-400' },
   { name: 'Three.js', icon: Box, color: 'text-purple-400' },
-  { name: 'FastAPI', icon: Zap, color: 'text-green-400' },
-  { name: 'PyTorch', icon: Sparkles, color: 'text-orange-400' },
-  { name: 'CUDA', icon: Cpu, color: 'text-green-400' },
-  { name: 'Docker', icon: Container, color: 'text-blue-500' },
-  { name: 'Kubernetes', icon: Server, color: 'text-blue-400' },
-  { name: 'Redis', icon: Database, color: 'text-red-500' },
-  { name: 'PostgreSQL', icon: Database, color: 'text-blue-400' },
   { name: 'Whisper', icon: Mic, color: 'text-purple-400' },
-  { name: 'Git', icon: GitBranch, color: 'text-orange-500' },
   { name: 'TypeScript', icon: Terminal, color: 'text-blue-400' },
-  { name: 'Tailwind', icon: Layers, color: 'text-cyan-400' },
-  { name: 'Vercel', icon: Cloud, color: 'text-white' },
 ];
 
 // Simple icon components for items not in lucide

@@ -6,36 +6,93 @@ import { motion } from 'framer-motion';
 interface Metrics {
   fps: number;
   webgpu: boolean;
+  webnn: boolean;
   particles: number;
   latency: number;
   memory: number;
+  ttfb: number;
+  inp: number;
+  cls: number;
+  hfLatency: number;
+  speculationRules: boolean;
 }
 
 export function MetricsDashboard() {
   const [metrics, setMetrics] = useState<Metrics>({
     fps: 60,
     webgpu: false,
+    webnn: false,
     particles: 0,
     latency: 0,
     memory: 0,
+    ttfb: 0,
+    inp: 0,
+    cls: 0,
+    hfLatency: 0,
+    speculationRules: false,
   });
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
+    // Check WebGPU
     const checkWebGPU = async () => {
       const adapter = await (navigator as any).gpu?.requestAdapter();
       setMetrics(m => ({ ...m, webgpu: !!adapter }));
     };
     checkWebGPU();
 
-    // Simulate realistic latency measurement
-    const updateLatency = () => {
-      const baseLatency = 45;
-      const variance = Math.random() * 20 - 10;
-      setMetrics(m => ({ ...m, latency: Math.round(baseLatency + variance) }));
+    // Check WebNN
+    const checkWebNN = async () => {
+      const webnn = (navigator as any).ml;
+      setMetrics(m => ({ ...m, webnn: !!webnn }));
     };
-    updateLatency();
-    const latencyInterval = setInterval(updateLatency, 3000);
+    checkWebNN();
+
+    // Check Speculation Rules support
+    const checkSpeculationRules = () => {
+      const supportsSpeculation = 'speculationRules' in document;
+      setMetrics(m => ({ ...m, speculationRules: supportsSpeculation }));
+    };
+    checkSpeculationRules();
+
+    // Measure TTFB
+    const measureTTFB = () => {
+      const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+      if (navEntry) {
+        const ttfb = navEntry.responseStart - navEntry.startTime;
+        setMetrics(m => ({ ...m, ttfb: Math.round(ttfb) }));
+      }
+    };
+    measureTTFB();
+
+    // Measure CLS
+    let clsValue = 0;
+    const observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        if (!(entry as any).hadRecentInput) {
+          clsValue += (entry as any).value;
+        }
+      }
+      setMetrics(m => ({ ...m, cls: Math.round(clsValue * 1000) / 1000 }));
+    });
+    observer.observe({ entryTypes: ['layout-shift'] as any });
+
+    // Check HF Space latency
+    const checkHFLatency = async () => {
+      try {
+        const start = performance.now();
+        await fetch('https://lordofgaming-voiceforge-demo.hf.space/health', {
+          method: 'HEAD',
+          mode: 'no-cors',
+        });
+        const latency = Math.round(performance.now() - start);
+        setMetrics(m => ({ ...m, hfLatency: latency }));
+      } catch {
+        setMetrics(m => ({ ...m, hfLatency: 0 }));
+      }
+    };
+    checkHFLatency();
+    const hfInterval = setInterval(checkHFLatency, 30000);
 
     let frameCount = 0;
     let lastTime = performance.now();
@@ -65,6 +122,22 @@ export function MetricsDashboard() {
     };
     const interval = setInterval(updateMemory, 2000);
 
+    // INP Measurement (using Event Timing API if available)
+    if ('PerformanceEventTiming' in window) {
+      const eventObserver = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          if ((entry as any).interactionId && entry.duration > 0) {
+            setMetrics(m => ({ ...m, inp: Math.round(entry.duration) }));
+          }
+        }
+      });
+      try {
+        eventObserver.observe({ entryTypes: ['event'] as any, buffered: true });
+      } catch {
+        // Event Timing API not supported
+      }
+    }
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === '`') setVisible(v => !v);
     };
@@ -72,7 +145,8 @@ export function MetricsDashboard() {
 
     return () => {
       clearInterval(interval);
-      clearInterval(latencyInterval);
+      clearInterval(hfInterval);
+      observer.disconnect();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -103,9 +177,13 @@ export function MetricsDashboard() {
       </div>
       
       <MetricRow label="FPS" value={metrics.fps} color={metrics.fps > 55 ? 'green' : metrics.fps > 30 ? 'yellow' : 'red'} />
-      <MetricRow label="WebGPU" value={metrics.webgpu ? 'Active' : 'Fallback'} color={metrics.webgpu ? 'green' : 'yellow'} />
-      <MetricRow label="Particles" value="50,000" color="blue" />
-      <MetricRow label="Latency" value={`${metrics.latency}ms`} color="green" />
+      <MetricRow label="WebGPU" value={metrics.webgpu ? 'Active' : 'Off'} color={metrics.webgpu ? 'green' : 'yellow'} />
+      <MetricRow label="WebNN" value={metrics.webnn ? 'Active' : 'Off'} color={metrics.webnn ? 'green' : 'yellow'} />
+      <MetricRow label="Speculation" value={metrics.speculationRules ? 'On' : 'Off'} color={metrics.speculationRules ? 'green' : 'yellow'} />
+      <MetricRow label="TTFB" value={`${metrics.ttfb}ms`} color={metrics.ttfb < 200 ? 'green' : metrics.ttfb < 500 ? 'yellow' : 'red'} />
+      <MetricRow label="INP" value={`${metrics.inp}ms`} color={metrics.inp < 200 ? 'green' : metrics.inp < 500 ? 'yellow' : 'red'} />
+      <MetricRow label="CLS" value={metrics.cls.toFixed(3)} color={metrics.cls < 0.1 ? 'green' : metrics.cls < 0.25 ? 'yellow' : 'red'} />
+      <MetricRow label="HF Latency" value={`${metrics.hfLatency}ms`} color={metrics.hfLatency < 100 ? 'green' : metrics.hfLatency < 300 ? 'yellow' : 'red'} />
       <MetricRow label="Memory" value={`${metrics.memory}MB`} color={metrics.memory > 500 ? 'yellow' : 'green'} />
       
       <div className="mt-3 pt-3 border-t border-slate-800 text-slate-500">

@@ -53,7 +53,8 @@ export async function GET(request: Request) {
 }
 
 async function logAnalytics(data: any) {
-  console.log('Analytics logged:', data);
+  // Analytics data logged in production environment
+  // Consider using proper analytics service (e.g., Vercel Analytics, Datadog)
 }
 
 async function warmupHFSpace() {

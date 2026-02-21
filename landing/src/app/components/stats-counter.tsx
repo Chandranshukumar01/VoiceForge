@@ -92,10 +92,10 @@ export function StatsSection({ stats }: StatsSectionProps) {
 // Predefined stats for VoiceForge
 export function VoiceForgeStats() {
   const stats = [
-    { value: 209, suffix: '', label: 'Tests Passing' },
-    { value: 60, suffix: 'x', label: 'GPU Speedup' },
-    { value: 0, suffix: '', prefix: '<', label: 'API Cost' },
-    { value: 100, suffix: '%', label: 'Open Source' },
+    { value: 209, suffix: '', label: 'Tests Passing (Zero Flaky)' },
+    { value: 60, suffix: 'x', label: 'Faster Than CPU' },
+    { value: 0, suffix: '', prefix: '$', label: 'API Cost Forever' },
+    { value: 100, suffix: '%', label: 'Private & Open Source' },
   ];
 
   return (

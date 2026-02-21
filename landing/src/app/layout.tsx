@@ -9,6 +9,7 @@ import { InteractiveCursor } from "./components/interactive-cursor";
 import { ConfettiContainer } from "./components/confetti-celebration";
 import { ScrollProgress } from "./components/scroll-progress";
 import { DarkModeToggle } from "./components/dark-mode-toggle";
+import { WebNNAccelerator } from "./components/webnn-accelerator";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -17,9 +18,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "VoiceForge | Universal AI Communication Platform (WebLLM + WebGPU 2026)",
-  description: "Enterprise-grade Speech-to-Text, Text-to-Speech, and Multimodal Emotion Recognition with in-browser LLM via WebLLM. 209 tests passing. 60x GPU acceleration. 100% open source.",
-  keywords: ["AI voice", "speech-to-text", "text-to-speech", "WebLLM", "WebGPU", "Llama 3.2", "emotion recognition", "open source", "fastapi", "nextjs", "pytorch", "whisper", "ollama", "View Transitions"],
+  title: "VoiceForge | Universal AI Communication Platform (WebGPU + Voice AI 2026)",
+  description: "Enterprise-grade Speech-to-Text, Text-to-Speech, and Multimodal Emotion Recognition with Hugging Face Space deployment. 209 tests passing. 60x GPU acceleration. 100% open source.",
+  keywords: ["AI voice", "speech-to-text", "text-to-speech", "WebGPU", "Hugging Face", "emotion recognition", "open source", "fastapi", "nextjs", "pytorch", "whisper", "View Transitions"],
   authors: [{ name: "VoiceForge Team", url: "https://github.com/Chandranshukumar01" }],
   creator: "VoiceForge",
   publisher: "VoiceForge",
@@ -42,13 +43,13 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: "https://voiceforge.vercel.app",
     siteName: "VoiceForge",
-    title: "VoiceForge - Universal Communication Platform with WebLLM",
-    description: "3-tier AI platform with in-browser LLM: STT, TTS, Emotion AI, Voice Agent, Sign Language. 209 tests passing. 60x GPU acceleration.",
+    title: "VoiceForge - Universal Communication Platform",
+    description: "3-tier AI platform: STT, TTS, Emotion AI, Voice Agent, Sign Language. 209 tests passing. 60x GPU acceleration.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "VoiceForge AI Platform with WebLLM",
-    description: "209 tests passing. 60x GPU acceleration. 100% open source. Runs Llama 3.2 in browser.",
+    title: "VoiceForge AI Platform",
+    description: "209 tests passing. 60x GPU acceleration. 100% open source.",
     creator: "@voiceforge",
   },
   alternates: {
@@ -73,10 +74,29 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <script
+          type="speculationrules"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              prerender: [
+                {
+                  source: "document",
+                  where: {
+                    href_matches: "/*",
+                  },
+                  eagerness: "moderate",
+                },
+              ],
+            }),
+          }}
+        />
+      </head>
       <body
         className={`${inter.variable} antialiased bg-slate-950 text-white`}
       >
         <LoadingExperience>
+          <WebNNAccelerator />
           <InteractiveCursor />
           <ConfettiContainer />
           <ScrollProgress />
