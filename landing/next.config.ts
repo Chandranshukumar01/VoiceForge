@@ -6,13 +6,8 @@ const nextConfig: NextConfig = {
     resolveExtensions: ['.mdx', '.tsx', '.ts', '.jsx', '.js', '.json'],
   },
   
-  // React Compiler (stable in Next.js 16)
-  experimental: {
-    reactCompiler: true,
-    dynamicIO: true,
-    inlineCss: true,
-    optimizePackageImports: ['framer-motion', 'lucide-react'],
-  },
+  // React Compiler (stable in Next.js 16) - MOVED TO ROOT
+  reactCompiler: true,
   
   // Image optimization
   images: {
@@ -23,9 +18,6 @@ const nextConfig: NextConfig = {
       { hostname: 'avatars.githubusercontent.com' },
     ],
   },
-  
-  // Metadata
-  metadataBase: new URL('https://voiceforge.vercel.app'),
   
   // Security headers
   async headers() {
