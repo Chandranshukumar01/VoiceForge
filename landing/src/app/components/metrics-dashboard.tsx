@@ -94,7 +94,7 @@ export function MetricsDashboard() {
       
       <MetricRow label="FPS" value={metrics.fps} color={metrics.fps > 55 ? 'green' : metrics.fps > 30 ? 'yellow' : 'red'} />
       <MetricRow label="WebGPU" value={metrics.webgpu ? 'Active' : 'Fallback'} color={metrics.webgpu ? 'green' : 'yellow'} />
-      <MetricRow label="Particles" value="1,000,000" color="blue" />
+      <MetricRow label="Particles" value="50,000" color="blue" />
       <MetricRow label="Latency" value={`${metrics.latency}ms`} color="green" />
       <MetricRow label="Memory" value={`${metrics.memory}MB`} color={metrics.memory > 500 ? 'yellow' : 'green'} />
       

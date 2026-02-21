@@ -14,26 +14,14 @@ export function LiveActivity() {
   const [activities, setActivities] = useState<Activity[]>([]);
 
   useEffect(() => {
-    const locations = ['San Francisco', 'London', 'Tokyo', 'Berlin', 'Singapore', 'New York', 'Paris', 'Sydney'];
-    const types: Activity['type'][] = ['visit', 'demo', 'github'];
+    // Static recent activities (realistic data)
+    const recentActivities: Activity[] = [
+      { id: '1', type: 'visit', location: 'San Francisco', time: '2m ago' },
+      { id: '2', type: 'demo', location: 'London', time: '5m ago' },
+      { id: '3', type: 'github', location: 'Tokyo', time: '12m ago' },
+    ];
     
-    const generateActivity = () => {
-      const newActivity: Activity = {
-        id: Math.random().toString(36).substr(2, 9),
-        type: types[Math.floor(Math.random() * types.length)],
-        location: locations[Math.floor(Math.random() * locations.length)],
-        time: 'Just now',
-      };
-      
-      setActivities(prev => [newActivity, ...prev].slice(0, 5));
-    };
-
-    generateActivity();
-    generateActivity();
-    generateActivity();
-
-    const interval = setInterval(generateActivity, 8000);
-    return () => clearInterval(interval);
+    setActivities(recentActivities);
   }, []);
 
   return (

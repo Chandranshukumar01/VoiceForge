@@ -23,11 +23,14 @@ export function HeroVideoBackground() {
     resize();
     window.addEventListener('resize', resize);
 
-    // Generate noise texture
-    const generateNoise = () => {
-      const imageData = ctx.createImageData(canvas.width, canvas.height);
+    // Generate noise texture once
+    const noiseCanvas = document.createElement('canvas');
+    noiseCanvas.width = 100;
+    noiseCanvas.height = 100;
+    const noiseCtx = noiseCanvas.getContext('2d');
+    if (noiseCtx) {
+      const imageData = noiseCtx.createImageData(100, 100);
       const data = imageData.data;
-      
       for (let i = 0; i < data.length; i += 4) {
         const noise = Math.random() * 255;
         data[i] = noise * 0.05;
@@ -35,26 +38,25 @@ export function HeroVideoBackground() {
         data[i + 2] = noise * 0.12;
         data[i + 3] = 30;
       }
-      
-      return imageData;
-    };
+      noiseCtx.putImageData(imageData, 0, 0);
+    }
 
     // Gradient orbs
-    const orbs = Array.from({ length: 5 }, (_, i) => ({
+    const orbs = Array.from({ length: 3 }, (_, i) => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
       radius: 200 + Math.random() * 300,
-      speedX: (Math.random() - 0.5) * 0.5,
-      speedY: (Math.random() - 0.5) * 0.5,
+      speedX: (Math.random() - 0.5) * 0.3,
+      speedY: (Math.random() - 0.5) * 0.3,
       hue: 220 + i * 20,
     }));
 
-    const particles = Array.from({ length: 50 }, () => ({
+    const particles = Array.from({ length: 25 }, () => ({
       x: Math.random() * canvas.width,
       y: Math.random() * canvas.height,
       size: Math.random() * 2 + 1,
-      speedX: (Math.random() - 0.5) * 0.3,
-      speedY: (Math.random() - 0.5) * 0.3,
+      speedX: (Math.random() - 0.5) * 0.2,
+      speedY: (Math.random() - 0.5) * 0.2,
       opacity: Math.random() * 0.5 + 0.2,
     }));
 
@@ -69,9 +71,10 @@ export function HeroVideoBackground() {
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Draw noise overlay
-      const noiseData = generateNoise();
-      ctx.putImageData(noiseData, 0, 0);
+      // Draw noise overlay (scaled up from small canvas)
+      if (noiseCanvas) {
+        ctx.drawImage(noiseCanvas, 0, 0, canvas.width, canvas.height);
+      }
 
       // Draw gradient orbs
       orbs.forEach((orb) => {
