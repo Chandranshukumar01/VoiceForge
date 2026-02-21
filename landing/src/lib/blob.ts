@@ -1,4 +1,4 @@
-import { put, get, list } from '@vercel/blob';
+import { put, head, list } from '@vercel/blob';
 import type { PutBlobResult } from '@vercel/blob';
 
 // VoiceForge asset types
@@ -19,7 +19,7 @@ export async function uploadVoiceForgeAsset(
   const pathname = `voiceforge/${options.type}/${options.filename}`;
   
   const blob = await put(pathname, data, {
-    access: options.isPrivate !== false ? 'private' : 'public',
+    access: 'public',
     addRandomSuffix: true,
     contentType: getContentType(options.type),
   });
@@ -27,19 +27,10 @@ export async function uploadVoiceForgeAsset(
   return blob;
 }
 
-// Retrieve private blob with authentication
-export async function getPrivateAsset(url: string): Promise<Response> {
-  const { stream, blob } = await get(url, {
-    access: 'private',
-  });
-  
-  return new Response(stream, {
-    headers: {
-      'Content-Type': blob.contentType,
-      'Content-Length': blob.size.toString(),
-      'Cache-Control': 'private, max-age=3600',
-    },
-  });
+// Retrieve private blob metadata
+export async function getPrivateAsset(url: string): Promise<any> {
+  const blob = await head(url);
+  return blob;
 }
 
 // List all VoiceForge assets
