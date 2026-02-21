@@ -14,7 +14,7 @@ import {
   Line
 } from '@react-three/drei';
 import * as THREE from 'three';
-import { useHaptics } from '@/app/hooks/use-haptics';
+import { useHaptics } from '../hooks/use-haptics';
 import { motion } from 'framer-motion';
 
 // Vehicle with audio-reactive material
