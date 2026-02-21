@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
-import { kv } from '@vercel/kv';
+import { Redis } from '@upstash/redis';
+
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL || '',
+  token: process.env.KV_REST_API_TOKEN || '',
+});
 import { waitUntil } from '@vercel/functions';
 
 // Fluid Compute: Up to 300s execution
@@ -10,7 +15,7 @@ export async function GET(request: Request) {
   const start = Date.now();
   
   // Check cache first
-  const cached = await kv.get('health:status');
+  const cached = await redis.get('health:status');
   if (cached && Date.now() - (cached as any).timestamp < 60000) {
     return NextResponse.json(cached, { headers: { 'x-cache': 'HIT' } });
   }
@@ -29,7 +34,7 @@ export async function GET(request: Request) {
   };
   
   // Cache result
-  await kv.set('health:status', result, { ex: 60 });
+  await redis.set('health:status', result, { ex: 60 });
   
   // BACKGROUND: Log analytics
   waitUntil(logAnalytics(result));

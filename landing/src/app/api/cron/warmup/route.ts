@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
 import { waitUntil } from '@vercel/functions';
+import { Redis } from '@upstash/redis';
+
+const redis = new Redis({
+  url: process.env.KV_REST_API_URL || '',
+  token: process.env.KV_REST_API_TOKEN || '',
+});
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -24,6 +30,5 @@ async function warmupAllTiers() {
     headers: { Authorization: `token ${process.env.GITHUB_TOKEN}` },
   });
   
-  const { kv } = await import('@vercel/kv');
-  await kv.set('warmup:last-run', Date.now());
+  await redis.set('warmup:last-run', Date.now());
 }
