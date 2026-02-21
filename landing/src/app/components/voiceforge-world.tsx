@@ -6,7 +6,6 @@ import {
   Environment, 
   Float, 
   ContactShadows,
-  Text3D,
   Center,
   Sparkles,
   Stars,
@@ -184,27 +183,35 @@ function TierZone({ position, tier, title, onEnter, isActive }: any) {
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
       
-      {/* 3D Text */}
+      {/* 3D Text Label using geometry primitives */}
       <Center position={[0, 3, 0]}>
-        <Text3D
-          font="/fonts/helvetiker_bold.typeface.json"
-          size={0.6}
-          height={0.15}
-          curveSegments={24}
-          bevelEnabled
-          bevelThickness={0.02}
-          bevelSize={0.02}
-          bevelOffset={0}
-          bevelSegments={5}
-        >
-          {title}
-          <meshStandardMaterial 
-            color={color}
-            emissive={color}
-            emissiveIntensity={0.5}
-            toneMapped={false}
-          />
-        </Text3D>
+        <group>
+          {/* Simple text representation using boxes */}
+          <mesh position={[-0.8, 0, 0]}>
+            <boxGeometry args={[0.2, 0.5, 0.1]} />
+            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} toneMapped={false} />
+          </mesh>
+          <mesh position={[-0.4, 0, 0]}>
+            <boxGeometry args={[0.2, 0.5, 0.1]} />
+            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0, 0]}>
+            <boxGeometry args={[0.2, 0.5, 0.1]} />
+            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} toneMapped={false} />
+          </mesh>
+          <mesh position={[0.4, 0, 0]}>
+            <boxGeometry args={[0.2, 0.5, 0.1]} />
+            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} toneMapped={false} />
+          </mesh>
+          <mesh position={[0.8, 0, 0]}>
+            <boxGeometry args={[0.2, 0.5, 0.1]} />
+            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} toneMapped={false} />
+          </mesh>
+          <mesh position={[1.2, 0, 0]}>
+            <boxGeometry args={[0.2, 0.5, 0.1]} />
+            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.5} toneMapped={false} />
+          </mesh>
+        </group>
       </Center>
       
       {/* Particle effects */}

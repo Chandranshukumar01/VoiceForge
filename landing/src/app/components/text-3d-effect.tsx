@@ -2,11 +2,11 @@
 
 import { useRef, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Text3D, Center, Float } from '@react-three/drei';
+import { Center, Float } from '@react-three/drei';
 import * as THREE from 'three';
 
-function Text3DEffect({ text = 'VOICEFORGE' }: { text?: string }) {
-  const meshRef = useRef<THREE.Mesh>(null);
+function GeometryTextEffect({ text = 'VOICEFORGE' }: { text?: string }) {
+  const groupRef = useRef<THREE.Group>(null);
   
   const gradientMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
@@ -55,10 +55,14 @@ function Text3DEffect({ text = 'VOICEFORGE' }: { text?: string }) {
     if (gradientMaterial) {
       gradientMaterial.uniforms.time.value = state.clock.elapsedTime;
     }
-    if (meshRef.current) {
-      meshRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.3) * 0.1;
+    if (groupRef.current) {
+      groupRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.3) * 0.1;
     }
   });
+
+  // Create geometry-based letters for VOICEFORGE
+  const letterSpacing = 0.8;
+  const letters = text.split('');
 
   return (
     <Float
@@ -67,21 +71,17 @@ function Text3DEffect({ text = 'VOICEFORGE' }: { text?: string }) {
       floatIntensity={0.5}
     >
       <Center>
-        <Text3D
-          ref={meshRef}
-          font="/fonts/helvetiker_bold.typeface.json"
-          size={1.5}
-          height={0.4}
-          curveSegments={32}
-          bevelEnabled
-          bevelThickness={0.05}
-          bevelSize={0.02}
-          bevelOffset={0}
-          bevelSegments={8}
-          material={gradientMaterial}
-        >
-          {text}
-        </Text3D>
+        <group ref={groupRef}>
+          {letters.map((letter, i) => (
+            <mesh 
+              key={i} 
+              position={[(i - letters.length / 2) * letterSpacing, 0, 0]}
+            >
+              <boxGeometry args={[0.5, 1.2, 0.3]} />
+              <primitive object={gradientMaterial} attach="material" />
+            </mesh>
+          ))}
+        </group>
       </Center>
     </Float>
   );
@@ -94,7 +94,7 @@ export function Text3DScene({ text }: { text?: string }) {
         <ambientLight intensity={0.8} />
         <directionalLight position={[10, 10, 5]} intensity={1.5} />
         <pointLight position={[-10, -10, -10]} intensity={0.5} color="#a855f7" />
-        <Text3DEffect text={text} />
+        <GeometryTextEffect text={text} />
       </Canvas>
     </div>
   );
