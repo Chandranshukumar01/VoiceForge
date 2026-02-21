@@ -3,7 +3,7 @@
 import { useRef, useEffect } from 'react';
 import { motion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Float, Text3D, Center, Stars } from '@react-three/drei';
+import { Float, Center, Stars } from '@react-three/drei';
 import * as THREE from 'three';
 
 interface ScrollAnimatedGroupProps {
@@ -66,28 +66,48 @@ export function Scroll3DSection() {
               rotateY={rotateY}
               scale={scale}
             >
-              <Float speed={4} rotationIntensity={1} floatIntensity={2}>
+              <Float speed={2} rotationIntensity={0.5} floatIntensity={0.5}>
                 <Center>
-                  <Text3D
-                    font="/fonts/helvetiker_bold.typeface.json"
-                    size={1.2}
-                    height={0.3}
-                    curveSegments={32}
-                    bevelEnabled
-                    bevelThickness={0.05}
-                    bevelSize={0.02}
-                    bevelSegments={8}
-                  >
-                    VOICEFORGE
-                    <meshStandardMaterial 
-                      color="#3b82f6"
-                      emissive="#1d4ed8"
-                      emissiveIntensity={0.5}
-                      metalness={0.9}
-                      roughness={0.1}
-                      toneMapped={false}
-                    />
-                  </Text3D>
+                  {/* Replaced Text3D with geometry-based text to avoid font loading issues */}
+                  <group>
+                    {/* V */}
+                    <mesh position={[-3, 0, 0]}>
+                      <boxGeometry args={[0.4, 1.5, 0.4]} />
+                      <meshStandardMaterial color="#3b82f6" emissive="#1d4ed8" emissiveIntensity={0.5} />
+                    </mesh>
+                    <mesh position={[-2.2, -0.3, 0]} rotation={[0, 0, -0.3]}>
+                      <boxGeometry args={[0.4, 1.2, 0.4]} />
+                      <meshStandardMaterial color="#3b82f6" emissive="#1d4ed8" emissiveIntensity={0.5} />
+                    </mesh>
+                    {/* O */}
+                    <mesh position={[-0.8, 0, 0]}>
+                      <torusGeometry args={[0.5, 0.15, 8, 16]} />
+                      <meshStandardMaterial color="#22d3ee" emissive="#0891b2" emissiveIntensity={0.5} />
+                    </mesh>
+                    {/* I */}
+                    <mesh position={[0.6, 0, 0]}>
+                      <boxGeometry args={[0.3, 1.2, 0.3]} />
+                      <meshStandardMaterial color="#3b82f6" emissive="#1d4ed8" emissiveIntensity={0.5} />
+                    </mesh>
+                    {/* C */}
+                    <mesh position={[1.8, 0, 0]}>
+                      <torusGeometry args={[0.5, 0.15, 8, 16, 4.5]} />
+                      <meshStandardMaterial color="#22d3ee" emissive="#0891b2" emissiveIntensity={0.5} />
+                    </mesh>
+                    {/* E */}
+                    <mesh position={[3, 0, 0]}>
+                      <boxGeometry args={[0.3, 1.2, 0.3]} />
+                      <meshStandardMaterial color="#3b82f6" emissive="#1d4ed8" emissiveIntensity={0.5} />
+                    </mesh>
+                    <mesh position={[3.4, 0.3, 0]}>
+                      <boxGeometry args={[0.6, 0.2, 0.3]} />
+                      <meshStandardMaterial color="#3b82f6" emissive="#1d4ed8" emissiveIntensity={0.5} />
+                    </mesh>
+                    <mesh position={[3.4, -0.3, 0]}>
+                      <boxGeometry args={[0.6, 0.2, 0.3]} />
+                      <meshStandardMaterial color="#3b82f6" emissive="#1d4ed8" emissiveIntensity={0.5} />
+                    </mesh>
+                  </group>
                 </Center>
               </Float>
               
