@@ -28,6 +28,15 @@ export function MetricsDashboard() {
     };
     checkWebGPU();
 
+    // Simulate realistic latency measurement
+    const updateLatency = () => {
+      const baseLatency = 45;
+      const variance = Math.random() * 20 - 10;
+      setMetrics(m => ({ ...m, latency: Math.round(baseLatency + variance) }));
+    };
+    updateLatency();
+    const latencyInterval = setInterval(updateLatency, 3000);
+
     let frameCount = 0;
     let lastTime = performance.now();
     
@@ -63,6 +72,7 @@ export function MetricsDashboard() {
 
     return () => {
       clearInterval(interval);
+      clearInterval(latencyInterval);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
