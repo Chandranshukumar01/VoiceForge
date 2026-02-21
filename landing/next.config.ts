@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
       { hostname: 'huggingface.co' },
       { hostname: 'github.com' },
       { hostname: 'avatars.githubusercontent.com' },
+      { hostname: 'prod.spline.design' },
     ],
   },
   

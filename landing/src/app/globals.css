@@ -5,6 +5,9 @@
 :root {
   --background: #0a0a0a;
   --foreground: #ededed;
+  --audio-reactivity: 0;
+  --noise-color: #3b82f6;
+  --noise-intensity: 0.3;
 }
 
 body {
@@ -17,4 +20,109 @@ body {
   .text-balance {
     text-wrap: balance;
   }
+}
+
+/* ============================================
+   VIEW TRANSITIONS API - February 2026
+   Native cross-page animations
+   ============================================ */
+
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root) {
+  animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both fade-out;
+}
+
+::view-transition-new(root) {
+  animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both fade-in;
+}
+
+@keyframes fade-out {
+  from { 
+    opacity: 1; 
+    transform: scale(1); 
+  }
+  to { 
+    opacity: 0; 
+    transform: scale(0.98); 
+  }
+}
+
+@keyframes fade-in {
+  from { 
+    opacity: 0; 
+    transform: scale(1.02); 
+  }
+  to { 
+    opacity: 1; 
+    transform: scale(1); 
+  }
+}
+
+/* Element-specific morphing */
+.voiceforge-card {
+  view-transition-name: voiceforge-card;
+  contain: paint;
+}
+
+::view-transition-old(voiceforge-card),
+::view-transition-new(voiceforge-card) {
+  animation: 500ms cubic-bezier(0.4, 0, 0.2, 1) both card-flip;
+}
+
+@keyframes card-flip {
+  0% { transform: rotateY(0deg); }
+  50% { transform: rotateY(90deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+/* ============================================
+   CSS HOUDINI - Procedural backgrounds
+   ============================================ */
+
+.voiceforge-hero {
+  background: paint(voiceforge-noise);
+  --noise-color: #3b82f6;
+  --noise-intensity: 0.3;
+  --audio-level: var(--audio-reactivity, 0);
+  transition: --audio-level 0.1s;
+}
+
+/* Fallback for browsers without Houdini */
+@supports not (background: paint(id)) {
+  .voiceforge-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  }
+}
+
+/* ============================================
+   WebLLM Loading Animation
+   ============================================ */
+
+@keyframes webllm-pulse {
+  0%, 100% { 
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+  }
+  50% { 
+    box-shadow: 0 0 40px rgba(59, 130, 246, 0.8);
+  }
+}
+
+.webllm-loading {
+  animation: webllm-pulse 2s ease-in-out infinite;
+}
+
+/* ============================================
+   Audio Reactivity Variables
+   ============================================ */
+
+.audio-reactive {
+  --audio-reactivity: 0;
+  transition: --audio-reactivity 0.1s ease-out;
+}
+
+.audio-reactive.active {
+  --audio-reactivity: 1;
 }
