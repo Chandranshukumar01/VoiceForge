@@ -6,8 +6,10 @@ import { useState, useEffect } from 'react';
 export function LoadingExperience({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     const stages = [
       { progress: 10, delay: 100, text: 'Initializing WebGPU...' },
       { progress: 35, delay: 300, text: 'Compiling TSL shaders...' },
@@ -26,6 +28,11 @@ export function LoadingExperience({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  // Don't render if already loaded (prevents hydration mismatch)
+  if (!mounted) {
+    return <>{children}</>;
+  }
+
   return (
     <>
       <AnimatePresence>
@@ -35,6 +42,7 @@ export function LoadingExperience({ children }: { children: React.ReactNode }) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             className="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center"
+            style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0 }}
           >
             <div className="w-full max-w-md px-8">
               <motion.div
