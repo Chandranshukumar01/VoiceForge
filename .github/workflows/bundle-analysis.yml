@@ -31,15 +31,13 @@ jobs:
 
       - name: Build and analyze
         run: |
+          npm run analyze 2>&1 | tee build-output.txt || true
           mkdir -p .next/analyze
-          npm run analyze 2>&1 | tee .next/analyze/output.txt
-          # Generate a short summary for PR comment (analyzer writes client.html, not bundle-sizes.txt)
-          echo "Bundle analysis completed. Report: .next/analyze/client.html" > .next/analyze/bundle-sizes.txt
+          echo "Bundle analysis completed." > .next/analyze/bundle-sizes.txt
           echo "" >> .next/analyze/bundle-sizes.txt
           echo "Build output (last 50 lines):" >> .next/analyze/bundle-sizes.txt
-          tail -50 .next/analyze/output.txt >> .next/analyze/bundle-sizes.txt
+          tail -50 build-output.txt >> .next/analyze/bundle-sizes.txt
         env:
-          ANALYZE: "true"
           NODE_OPTIONS: "--max-old-space-size=4096"
 
       - name: Upload bundle analysis

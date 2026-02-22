@@ -1,30 +1,22 @@
 import type { NextConfig } from "next";
+import withBundleAnalyzer from '@next/bundle-analyzer';
+
+const withAnalyze = withBundleAnalyzer({
+  enabled: process.env.ANALYZE === 'true',
+});
 
 const nextConfig: NextConfig = {
-  // Bundle analyzer - enabled via ANALYZE=true env var
-  ...(process.env.ANALYZE === 'true' && {
-    webpack: (config) => {
-      config.plugins.push(
-        new (require('webpack-bundle-analyzer').BundleAnalyzerPlugin)({
-          analyzerMode: 'static',
-          openAnalyzer: false,
-          reportFilename: '.next/analyze/client.html',
-        })
-      );
-      return config;
-    },
-  }),
   // Turbopack is DEFAULT in Next.js 16 - no flag needed
   turbopack: {
     resolveExtensions: ['.mdx', '.tsx', '.ts', '.jsx', '.js', '.json'],
   },
-  
+
   // React Compiler (stable in Next.js 16) - Automatic memoization
   reactCompiler: true,
-  
+
   // Partial Prerendering (PPR) - Static shell + dynamic streaming
   cacheComponents: true,
-  
+
   // Experimental optimizations for memory and bundle size (no features removed)
   experimental: {
     // Reduce build-time memory usage (Next.js 15+)
@@ -48,7 +40,7 @@ const nextConfig: NextConfig = {
       { hostname: 'prod.spline.design' },
     ],
   },
-  
+
   // Security headers + Vercel Edge caching
   async headers() {
     return [
@@ -85,7 +77,7 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  
+
   // Rewrites (app/demo/page.tsx serves /demo; no rewrite for /demo)
   async rewrites() {
     return [
@@ -97,4 +89,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withAnalyze(nextConfig);
