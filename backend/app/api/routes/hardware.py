@@ -172,7 +172,7 @@ async def hardware_websocket(
         else:
             # Require auth in production
             await websocket.close(
-                code=status.WS_1008_POLICY_VIOLATION,
+                code=1008,  # WS_1008_POLICY_VIOLATION
                 reason="Authentication required"
             )
             return
@@ -202,7 +202,7 @@ async def hardware_websocket(
         except Exception as e:
             if not settings.debug:
                 await websocket.close(
-                    code=status.WS_1008_POLICY_VIOLATION,
+                    code=1008,  # WS_1008_POLICY_VIOLATION
                     reason="Invalid authentication token"
                 )
                 return
@@ -212,8 +212,8 @@ async def hardware_websocket(
     
     try:
         while True:
-            status = await get_hardware_status()
-            await websocket.send_json(status.model_dump())
+            hardware_status = await get_hardware_status()
+            await websocket.send_json(hardware_status.model_dump())
             await asyncio.sleep(2)  # Update every 2 seconds
     except Exception as e:
         logger.warning(f"Hardware WebSocket error: {e}")
