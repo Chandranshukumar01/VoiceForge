@@ -66,7 +66,7 @@ WHISPER_MODELS = {
     "large": ModelConfig("whisper-large-v3-turbo", "large-v3-turbo", 10.0, True, "Best quality, requires GPU"),
     "base": ModelConfig("whisper-base", "base", 1.0, False, "Good balance, works on CPU"),
     "tiny": ModelConfig("whisper-tiny", "tiny", 0.5, False, "Fastest, lowest accuracy"),
-    "distil": ModelConfig("distil-whisper-large-v3", "distil-large-v3", 2.5, False, "Optimized for English, fast"),
+    "distil": ModelConfig("distil-large-v3", "distil-large-v3", 2.5, False, "Optimized for English, fast"),
 }
 
 EMOTION_MODELS = {
