@@ -19,7 +19,7 @@ interface Metrics {
 
 export function MetricsDashboard() {
   const [metrics, setMetrics] = useState<Metrics>({
-    fps: 60,
+    fps: 0,
     webgpu: false,
     webnn: false,
     particles: 0,
@@ -32,19 +32,34 @@ export function MetricsDashboard() {
     speculationRules: false,
   });
   const [visible, setVisible] = useState(true);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check WebGPU
+    let isMounted = true;
+    
+    // Check WebGPU with better error handling
     const checkWebGPU = async () => {
-      const adapter = await (navigator as any).gpu?.requestAdapter();
-      setMetrics(m => ({ ...m, webgpu: !!adapter }));
+      try {
+        if (!(navigator as any).gpu) {
+          if (isMounted) setMetrics(m => ({ ...m, webgpu: false }));
+          return;
+        }
+        const adapter = await (navigator as any).gpu.requestAdapter();
+        if (isMounted) setMetrics(m => ({ ...m, webgpu: !!adapter }));
+      } catch {
+        if (isMounted) setMetrics(m => ({ ...m, webgpu: false }));
+      }
     };
     checkWebGPU();
 
-    // Check WebNN
+    // Check WebNN with better error handling
     const checkWebNN = async () => {
-      const webnn = (navigator as any).ml;
-      setMetrics(m => ({ ...m, webnn: !!webnn }));
+      try {
+        const webnn = (navigator as any).ml;
+        if (isMounted) setMetrics(m => ({ ...m, webnn: !!webnn }));
+      } catch {
+        if (isMounted) setMetrics(m => ({ ...m, webnn: false }));
+      }
     };
     checkWebNN();
 
@@ -77,22 +92,27 @@ export function MetricsDashboard() {
     });
     observer.observe({ entryTypes: ['layout-shift'] as any });
 
-    // Check HF Space latency
+    // Check HF Space latency - use no-cors HEAD request
     const checkHFLatency = async () => {
       try {
         const start = performance.now();
-        await fetch('https://lordofgaming-voiceforge-demo.hf.space/health', {
+        // Use no-cors mode which doesn't require preflight
+        await fetch('https://lordofgaming-voiceforge-demo.hf.space/', {
           method: 'HEAD',
           mode: 'no-cors',
+          cache: 'no-store',
         });
         const latency = Math.round(performance.now() - start);
-        setMetrics(m => ({ ...m, hfLatency: latency }));
+        if (isMounted) setMetrics(m => ({ ...m, hfLatency: latency }));
       } catch {
-        setMetrics(m => ({ ...m, hfLatency: 0 }));
+        if (isMounted) setMetrics(m => ({ ...m, hfLatency: 0 }));
       }
     };
     checkHFLatency();
     const hfInterval = setInterval(checkHFLatency, 30000);
+
+    // Mark loading complete after initial checks
+    setTimeout(() => setIsLoading(false), 500);
 
     let frameCount = 0;
     let lastTime = performance.now();
@@ -102,14 +122,14 @@ export function MetricsDashboard() {
       frameCount++;
       
       if (now - lastTime >= 1000) {
-        setMetrics(m => ({ ...m, fps: frameCount }));
+        if (isMounted) setMetrics(m => ({ ...m, fps: frameCount }));
         frameCount = 0;
         lastTime = now;
       }
       
-      requestAnimationFrame(updateFPS);
+      if (isMounted) requestAnimationFrame(updateFPS);
     };
-    updateFPS();
+    const rafId = requestAnimationFrame(updateFPS);
 
     const updateMemory = () => {
       if ('memory' in performance) {
@@ -144,8 +164,10 @@ export function MetricsDashboard() {
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
+      isMounted = false;
       clearInterval(interval);
       clearInterval(hfInterval);
+      cancelAnimationFrame(rafId);
       observer.disconnect();
       window.removeEventListener('keydown', handleKeyDown);
     };
@@ -158,6 +180,25 @@ export function MetricsDashboard() {
     >
       `
     </button>
+  );
+
+  if (isLoading) return (
+    <motion.div
+      initial={{ opacity: 0, x: 300 }}
+      animate={{ opacity: 1, x: 0 }}
+      className="fixed top-4 right-4 z-50 w-64 bg-slate-900/90 backdrop-blur border border-slate-700 rounded-xl p-4 font-mono text-xs"
+    >
+      <div className="flex justify-between items-center mb-3">
+        <span className="text-slate-400">VoiceForge Metrics</span>
+        <button 
+          onClick={() => setVisible(false)}
+          className="text-slate-500 hover:text-white"
+        >
+          ×
+        </button>
+      </div>
+      <div className="text-slate-500 text-center py-4">Initializing...</div>
+    </motion.div>
   );
 
   return (
