@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { NextResponse } from 'next/server';
 import { redis } from '@/lib/redis';
 import { logger } from '@/lib/logger';
@@ -20,7 +22,7 @@ export async function GET(request: Request) {
     // Rate limiting
     const clientIP = getClientIP(request);
     const rateLimitResult = await checkRateLimit(`github-stats:${clientIP}`);
-    
+
     if (!rateLimitResult.success) {
       return NextResponse.json(
         { error: 'Too many requests', retryAfter: rateLimitResult.reset },
@@ -74,7 +76,7 @@ export async function GET(request: Request) {
             const commitDate = new Date(commits[0].commit.committer.date);
             const hoursAgo = Math.floor((Date.now() - commitDate.getTime()) / (1000 * 60 * 60));
             const minutesAgo = Math.floor((Date.now() - commitDate.getTime()) / (1000 * 60));
-            
+
             if (hoursAgo > 0) {
               stats.lastCommit = `${hoursAgo} hour${hoursAgo > 1 ? 's' : ''} ago`;
             } else if (minutesAgo > 0) {

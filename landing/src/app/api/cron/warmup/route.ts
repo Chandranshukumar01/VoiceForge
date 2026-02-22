@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { NextResponse } from 'next/server';
 import { waitUntil } from '@vercel/functions';
 import { redis } from '@/lib/redis';
@@ -8,7 +10,7 @@ import { mergeCors } from '@/lib/cors';
 export async function GET(request: Request) {
   // Validate authorization header format and value
   const authHeader = request.headers.get('authorization');
-  
+
   if (!validateAuthHeader(authHeader)) {
     logger.warn('Invalid auth header format', { route: '/api/cron/warmup' });
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: mergeCors() });
@@ -47,7 +49,7 @@ export function OPTIONS() {
 async function warmupAllTiers() {
   await fetch('https://huggingface.co/spaces/Chandranshukumar01/VoiceForge');
   await fetch('https://api.github.com/repos/Chandranshukumar01/VoiceForge', {
-      headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` },
+    headers: { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` },
   });
   if (redis) await redis.set('warmup:last-run', Date.now());
 }

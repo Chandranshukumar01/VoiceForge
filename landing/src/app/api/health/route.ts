@@ -1,3 +1,5 @@
+export const dynamic = 'force-dynamic';
+
 import { NextResponse } from 'next/server';
 import { waitUntil } from '@vercel/functions';
 import { redis } from '@/lib/redis';
@@ -14,7 +16,7 @@ export async function GET(request: Request) {
   // Rate limiting (more lenient for health checks)
   const clientIP = getClientIP(request);
   const rateLimitResult = await checkRateLimit(`health:${clientIP}`);
-  
+
   if (!rateLimitResult.success) {
     return NextResponse.json(
       { error: 'Too many requests', retryAfter: rateLimitResult.reset },
@@ -50,15 +52,15 @@ export async function GET(request: Request) {
 
   // Cache result (only when Redis is configured)
   if (redis) await redis.set('health:status', result, { ex: 60 });
-  
+
   // BACKGROUND: Log analytics
   waitUntil(logAnalytics(result));
-  
+
   // BACKGROUND: Warm up if cold
   if (hfStatus.status === 'cold') {
     waitUntil(warmupHFSpace());
   }
-  
+
   return NextResponse.json(result, {
     headers: mergeCors({
       'x-cache': 'MISS',
