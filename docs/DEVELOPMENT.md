@@ -2,46 +2,76 @@
 
 ## Prerequisites
 
-- Python 3.12+
-- Docker & Docker Compose
+- Python 3.12+ (Windows/Linux/macOS)
+- Docker & Docker Compose (optional, for PostgreSQL/Valkey)
 - Git
+- For Windows GPU: NVIDIA GPU with CUDA 12.4 support
 
-## Local Setup
+## Local Setup (Windows with GPU)
 
-```bash
+```powershell
 # 1. Clone repository
 git clone https://github.com/yourusername/voiceforge.git
 cd voiceforge/backend
 
 # 2. Create virtual environment
 python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
+venv\Scripts\activate
 
-# 3. Install dependencies
+# 3. Install PyTorch with CUDA 12.4 (CRITICAL)
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+
+# 4. Install dependencies
 pip install -r requirements.txt
 
-# 4. Set up database
-docker run -d --name postgres -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:16
-docker run -d --name valkey -p 6379:6379 valkey/valkey:latest
+# 5. Download and install ffmpeg
+# - Download from: https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.7z
+# - Extract to: C:\ffmpeg
+# - Add C:\ffmpeg\bin to system PATH
+# - Verify: ffmpeg -version
 
-# 5. Run migrations
-alembic upgrade head
+# 6. Install Ollama for Voice Agent
+# Download from https://ollama.com/download/windows
+# Or: winget install Ollama.Ollama
 
-# 6. Start development server
-uvicorn app.main:app --reload --port 8000
+# 7. Set up environment
+Copy-Item .env.example .env
+# Edit .env and set:
+# VOICEFORGE_SECRET_KEY=your-secure-key-here
+# DATABASE_URL=sqlite:///./voiceforge.db
+# DEBUG=true
+
+# 8. Start Ollama (in separate terminal)
+ollama serve
+ollama pull llama3.2:3b
+
+# 9. Run database migrations (if using PostgreSQL)
+# alembic upgrade head
+
+# 10. Start development server
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 ## Running Tests
 
 ```bash
-# All tests (193 tests)
+# All tests (209 tests)
 python -m pytest tests/unit/ -v
 
-# With coverage
-python -m pytest tests/unit/ --cov=app --cov-report=html
+# Integration tests (16 tests)
+python -m pytest tests/integration/ -v
 
-# Specific module
-python -m pytest tests/unit/test_core_optimizer.py -v
+# Quick run (no verbose)
+python -m pytest tests/unit/ -q
+
+# With coverage report
+python -m pytest tests/unit/ --cov=app --cov-report=term-missing
+
+# Inference testing
+python test_inference.py
+
+# WebSocket testing
+python test_websocket.py
 ```
 
 ## Project Structure

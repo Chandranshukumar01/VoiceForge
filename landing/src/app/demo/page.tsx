@@ -1,0 +1,340 @@
+'use client';
+
+import { useState, useRef, useEffect, Suspense } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Mic, Square, Play, RotateCcw, Download, Share2, X, Loader2, ArrowLeft } from 'lucide-react';
+import Link from 'next/link';
+import { useVoiceRecorder } from '../hooks/use-voice-recorder';
+import { useHFSpace } from '../hooks/use-hf-space';
+
+// Loading fallback for Suspense
+function DemoLoading() {
+  return (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+      <div className="text-center">
+        <Loader2 className="w-8 h-8 text-blue-500 animate-spin mx-auto mb-4" />
+        <p className="text-slate-400">Loading Voice Demo...</p>
+      </div>
+    </div>
+  );
+}
+
+// Main demo content component
+function DemoContent() {
+  const [stage, setStage] = useState<'idle' | 'recording' | 'processing' | 'results'>('idle');
+  const [processingStep, setProcessingStep] = useState(0);
+  const [result, setResult] = useState<{
+    transcription: string;
+    emotion: string;
+    emotion_scores: Record<string, number>;
+  } | null>(null);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const { 
+    isRecording, 
+    recordingTime, 
+    audioBlob, 
+    analyzerData, 
+    error: recorderError,
+    permissionStatus,
+    startRecording, 
+    stopRecording, 
+    resetRecording 
+  } = useVoiceRecorder();
+
+  const {
+    status: hfStatus,
+    isProcessing: isHFProcessing,
+    error: hfError,
+    processVoice,
+  } = useHFSpace();
+
+  // Draw waveform visualization
+  useEffect(() => {
+    if (!canvasRef.current || !analyzerData || !isRecording) return;
+
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dataArray = Array.isArray(analyzerData) ? analyzerData : Array.from(analyzerData as unknown as Iterable<number>);
+    
+    const draw = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.beginPath();
+      ctx.strokeStyle = '#3b82f6';
+      ctx.lineWidth = 2;
+
+      const sliceWidth = canvas.width / dataArray.length;
+      let x = 0;
+
+      for (let i = 0; i < dataArray.length; i++) {
+        const v = dataArray[i] / 128.0;
+        const y = (v * canvas.height) / 2;
+
+        if (i === 0) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+
+        x += sliceWidth;
+      }
+
+      ctx.lineTo(canvas.width, canvas.height / 2);
+      ctx.stroke();
+    };
+
+    const animate = () => {
+      if (isRecording) {
+        draw();
+        requestAnimationFrame(animate);
+      }
+    };
+
+    animate();
+  }, [analyzerData, isRecording]);
+
+  // Processing animation
+  useEffect(() => {
+    if (stage === 'processing') {
+      const interval = setInterval(() => {
+        setProcessingStep((prev) => (prev + 1) % 4);
+      }, 800);
+      return () => clearInterval(interval);
+    }
+  }, [stage]);
+
+  // Handle recording completion
+  useEffect(() => {
+    if (audioBlob && stage === 'recording') {
+      setStage('processing');
+      handleProcessVoice();
+    }
+  }, [audioBlob, stage]);
+
+  const handleProcessVoice = async () => {
+    if (!audioBlob) return;
+
+    try {
+      const audioUrl = URL.createObjectURL(audioBlob);
+      setAudioUrl(audioUrl);
+
+      const response = await processVoice(audioBlob);
+      
+      if (response) {
+        setResult({
+          transcription: response.transcription || 'No transcription available',
+          emotion: response.emotion || 'neutral',
+          emotion_scores: response.emotion_scores || {},
+        });
+        setStage('results');
+      }
+    } catch (error) {
+      console.error('Processing error:', error);
+      setStage('idle');
+    }
+  };
+
+  const handleReset = () => {
+    setStage('idle');
+    setResult(null);
+    setAudioUrl(null);
+    setProcessingStep(0);
+    resetRecording();
+  };
+
+  const processingSteps = [
+    'Converting audio to text...',
+    'Analyzing emotional tone...',
+    'Generating insights...',
+    'Finalizing results...',
+  ];
+
+  return (
+    <main className="min-h-screen bg-slate-950 text-white p-4">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-8 pt-4">
+          <Link 
+            href="/" 
+            className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            Back to Home
+          </Link>
+          <h1 className="text-2xl font-bold">Voice Demo</h1>
+        </div>
+
+        {/* Demo Content */}
+        <div className="bg-slate-900/50 rounded-2xl p-8 backdrop-blur-sm border border-slate-800">
+          {stage === 'idle' && (
+            <div className="text-center py-12">
+              <div className="w-24 h-24 rounded-full bg-blue-500/20 flex items-center justify-center mx-auto mb-6">
+                <Mic className="w-12 h-12 text-blue-400" />
+              </div>
+              <h2 className="text-2xl font-bold mb-4">Try Voice AI Demo</h2>
+              <p className="text-slate-400 mb-8 max-w-md mx-auto">
+                Record your voice and see AI transcribe it and detect emotions in real-time. 
+                All processing happens locally or via HF Space.
+              </p>
+              
+              {permissionStatus === 'denied' ? (
+                <div className="text-red-400 mb-4">
+                  Microphone access denied. Please enable it in your browser settings.
+                </div>
+              ) : (
+                <button
+                  onClick={() => startRecording()}
+                  className="flex items-center gap-2 px-8 py-4 bg-blue-500 hover:bg-blue-600 rounded-full mx-auto transition-colors"
+                >
+                  <Mic className="w-5 h-5" />
+                  Start Recording
+                </button>
+              )}
+              
+              {recorderError && (
+                <div className="text-red-400 mt-4 text-sm">{recorderError}</div>
+              )}
+            </div>
+          )}
+
+          {stage === 'recording' && (
+            <div className="text-center py-12">
+              <div className="w-24 h-24 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-6 animate-pulse">
+                <div className="w-16 h-16 rounded-full bg-red-500 flex items-center justify-center">
+                  <Square className="w-8 h-8 text-white" />
+                </div>
+              </div>
+              <h2 className="text-2xl font-bold mb-4">Recording...</h2>
+              <p className="text-4xl font-mono text-blue-400 mb-8">
+                {Math.floor(recordingTime / 60)}:{String(recordingTime % 60).padStart(2, '0')}
+              </p>
+              
+              <canvas
+                ref={canvasRef}
+                width={600}
+                height={100}
+                className="w-full max-w-md mx-auto mb-8 rounded-lg bg-slate-800/50"
+              />
+              
+              <button
+                onClick={stopRecording}
+                className="flex items-center gap-2 px-8 py-4 bg-red-500 hover:bg-red-600 rounded-full mx-auto transition-colors"
+              >
+                <Square className="w-5 h-5" />
+                Stop Recording
+              </button>
+            </div>
+          )}
+
+          {stage === 'processing' && (
+            <div className="text-center py-12">
+              <div className="w-24 h-24 rounded-full bg-purple-500/20 flex items-center justify-center mx-auto mb-6">
+                <Loader2 className="w-12 h-12 text-purple-400 animate-spin" />
+              </div>
+              <h2 className="text-2xl font-bold mb-4">Processing...</h2>
+              <p className="text-slate-400 mb-8">{processingSteps[processingStep]}</p>
+              
+              <div className="flex justify-center gap-2">
+                {processingSteps.map((_, i) => (
+                  <div
+                    key={i}
+                    className={`w-2 h-2 rounded-full transition-colors ${
+                      i <= processingStep ? 'bg-purple-400' : 'bg-slate-700'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {stage === 'results' && result && (
+            <div className="py-8">
+              <div className="flex items-center justify-between mb-8">
+                <h2 className="text-2xl font-bold">Results</h2>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleReset}
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
+                  >
+                    <RotateCcw className="w-4 h-4" />
+                    Try Again
+                  </button>
+                </div>
+              </div>
+
+              {/* Transcription */}
+              <div className="bg-slate-800/50 rounded-xl p-6 mb-6">
+                <h3 className="text-sm font-semibold text-slate-400 uppercase mb-3">Transcription</h3>
+                <p className="text-lg leading-relaxed">{result.transcription}</p>
+              </div>
+
+              {/* Emotion Analysis */}
+              <div className="bg-slate-800/50 rounded-xl p-6 mb-6">
+                <h3 className="text-sm font-semibold text-slate-400 uppercase mb-3">Emotion Analysis</h3>
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="text-2xl">
+                    {result.emotion === 'happy' && '😊'}
+                    {result.emotion === 'sad' && '😢'}
+                    {result.emotion === 'angry' && '😠'}
+                    {result.emotion === 'excited' && '🤩'}
+                    {result.emotion === 'neutral' && '😐'}
+                    {result.emotion === 'fear' && '😨'}
+                  </span>
+                  <span className="text-xl capitalize">{result.emotion}</span>
+                </div>
+                
+                {Object.entries(result.emotion_scores).length > 0 && (
+                  <div className="space-y-2">
+                    {Object.entries(result.emotion_scores)
+                      .sort(([, a], [, b]) => b - a)
+                      .slice(0, 3)
+                      .map(([emotion, score]) => (
+                        <div key={emotion} className="flex items-center gap-3">
+                          <span className="w-20 text-sm capitalize">{emotion}</span>
+                          <div className="flex-1 h-2 bg-slate-700 rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-blue-500 rounded-full"
+                              style={{ width: `${(score * 100).toFixed(0)}%` }}
+                            />
+                          </div>
+                          <span className="text-sm text-slate-400">
+                            {(score * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Audio Playback */}
+              {audioUrl && (
+                <div className="bg-slate-800/50 rounded-xl p-6">
+                  <h3 className="text-sm font-semibold text-slate-400 uppercase mb-3">Original Audio</h3>
+                  <audio controls src={audioUrl} className="w-full" />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Info */}
+        <div className="mt-8 text-center text-slate-500 text-sm">
+          <p>Powered by Whisper + Kokoro + Hugging Face Spaces</p>
+          <p className="mt-2">Latency: ~0.73s • GPU Accelerated • Zero API Costs</p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+// Export with Suspense boundary
+export default function DemoPage() {
+  return (
+    <Suspense fallback={<DemoLoading />}>
+      <DemoContent />
+    </Suspense>
+  );
+}

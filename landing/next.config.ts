@@ -1,13 +1,30 @@
 import type { NextConfig } from "next";
+import withBundleAnalyzer from '@next/bundle-analyzer';
 
 const nextConfig: NextConfig = {
+  // Bundle analyzer - enabled via ANALYZE=true env var
+  ...(process.env.ANALYZE === 'true' && {
+    webpack: (config) => {
+      config.plugins.push(
+        new (require('webpack-bundle-analyzer').BundleAnalyzerPlugin)({
+          analyzerMode: 'static',
+          openAnalyzer: false,
+          reportFilename: '.next/analyze/client.html',
+        })
+      );
+      return config;
+    },
+  }),
   // Turbopack is DEFAULT in Next.js 16 - no flag needed
   turbopack: {
     resolveExtensions: ['.mdx', '.tsx', '.ts', '.jsx', '.js', '.json'],
   },
   
-  // React Compiler (stable in Next.js 16) - MOVED TO ROOT
+  // React Compiler (stable in Next.js 16) - Automatic memoization
   reactCompiler: true,
+  
+  // Partial Prerendering (PPR) - Static shell + dynamic streaming
+  cacheComponents: true,
   
   // Image optimization
   images: {
@@ -20,7 +37,7 @@ const nextConfig: NextConfig = {
     ],
   },
   
-  // Security headers
+  // Security headers + Vercel Edge caching
   async headers() {
     return [
       {
@@ -35,6 +52,20 @@ const nextConfig: NextConfig = {
           {
             key: 'Content-Security-Policy',
             value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self'; connect-src 'self' https://*.hf.space https://api.github.com https://*.huggingface.co; media-src 'self' blob:; frame-src 'self' https://*.hf.space;"
+          },
+          // Vercel Edge caching for static assets
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/api/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=60, stale-while-revalidate=300',
           },
         ],
       },

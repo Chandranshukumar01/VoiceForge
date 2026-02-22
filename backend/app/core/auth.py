@@ -4,7 +4,7 @@ Handles password hashing, JWT generation, and API key verification.
 """
 
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Union, Any
 from jose import jwt
 from passlib.context import CryptContext
@@ -39,9 +39,9 @@ def get_password_hash(password: str) -> str:
 
 def create_access_token(subject: Union[str, Any], expires_delta: timedelta = None) -> str:
     if expires_delta:
-        expire = datetime.utcnow() + expires_delta
+        expire = datetime.now(timezone.utc) + expires_delta
     else:
-        expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     
     to_encode = {"exp": expire, "sub": str(subject)}
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -84,18 +84,34 @@ async def verify_api_key(
     """
     Validate API key from X-API-Key header.
     Returns the associated user if valid, else None (or raises if enforcing).
+    
+    Note: API keys are stored as hashes, so we must iterate through active keys
+    and verify the hash against the provided key.
     """
     if not api_key:
         return None  # Or raise if strict
-        
-    key_record = db.query(ApiKey).filter(ApiKey.key == api_key, ApiKey.is_active == True).first()
     
-    if key_record:
-        # Update usage stats
-        key_record.last_used_at = datetime.utcnow()
-        db.commit()
-        return key_record.user
-        
+    # Get all active API keys (we need to verify hash for each)
+    active_keys = db.query(ApiKey).filter(ApiKey.is_active == True).all()
+    
+    # Check if key has expired
+    now = datetime.now(timezone.utc)
+    
+    for key_record in active_keys:
+        # Skip expired keys
+        if key_record.expires_at and key_record.expires_at < now:
+            continue
+            
+        # Verify the provided key against the stored hash
+        if verify_password(api_key, key_record.key_hash):
+            # Update usage stats
+            key_record.last_used_at = now
+            db.commit()
+            
+            # Load and return the associated user
+            user = db.query(User).filter(User.id == key_record.user_id).first()
+            return user
+    
     return None  # Invalid key
 
 def get_api_user_or_jwt_user(

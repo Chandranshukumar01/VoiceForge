@@ -125,9 +125,9 @@ export function AudioRecorder({
           >
             <Button
               onClick={startRecording}
-              className="w-16 h-16 rounded-full bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-500/25"
+              className="w-16 h-16 rounded-full bg-gradient-to-br from-[var(--neon-cyan)] to-[var(--neon-cyan)]/80 hover:from-[var(--neon-cyan)]/90 hover:to-[var(--neon-cyan)]/70 shadow-lg shadow-[var(--neon-cyan)]/25 border-2 border-[var(--neon-cyan)]/50"
             >
-              <Mic className="w-6 h-6 text-white" />
+              <Mic className="w-6 h-6 text-black" />
             </Button>
           </motion.div>
         )}
@@ -138,12 +138,17 @@ export function AudioRecorder({
             animate={{ scale: 1 }}
             className="flex items-center gap-4"
           >
-            <Button
-              onClick={stopRecording}
-              className="w-16 h-16 rounded-full bg-gradient-to-br from-gray-500 to-gray-600 hover:from-gray-600 hover:to-gray-700"
+            <motion.div
+              animate={{ scale: [1, 1.1, 1] }}
+              transition={{ duration: 1, repeat: Infinity }}
             >
-              <Square className="w-6 h-6 text-white" fill="white" />
-            </Button>
+              <Button
+                onClick={stopRecording}
+                className="w-16 h-16 rounded-full bg-gradient-to-br from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 shadow-lg shadow-red-500/25 border-2 border-red-400/50"
+              >
+                <Square className="w-6 h-6 text-white" fill="white" />
+              </Button>
+            </motion.div>
             
             <div className="text-center">
               <span className="text-2xl font-mono text-red-400">

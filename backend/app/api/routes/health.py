@@ -90,3 +90,75 @@ async def liveness_check():
         "status": "alive",
         "timestamp": time.time()
     }
+
+@router.get("/models")
+async def get_active_models():
+    """Get currently active model information"""
+    try:
+        from app.services.stt_service import get_stt_service
+        from app.services.tts_service import get_tts_service
+        from app.services.agent_service import get_agent_service
+        from app.core.adaptive import get_adaptive_manager
+        
+        adaptive = get_adaptive_manager()
+        stt_service = get_stt_service()
+        tts_service = get_tts_service()
+        agent_service = get_agent_service()
+        
+        # Format STT model name for display
+        stt_name = stt_service.model_name or "Not configured"
+        if stt_name and stt_name.startswith("whisper-"):
+            stt_name = stt_name.replace("whisper-", "").replace("-", " ").title()
+            if "large" in stt_name.lower():
+                stt_name = "Whisper Large v3"
+            elif "base" in stt_name.lower():
+                stt_name = "Whisper Base"
+            elif "small" in stt_name.lower():
+                stt_name = "Whisper Small"
+            elif "tiny" in stt_name.lower():
+                stt_name = "Whisper Tiny"
+        
+        # Format LLM model name
+        llm_name = agent_service.model or "Not configured"
+        if llm_name:
+            # Format: llama3.2:3b -> Llama 3.2 3B
+            llm_name = llm_name.replace(":", " ").replace(".", ".").title()
+            if "llama" in llm_name.lower():
+                parts = llm_name.split()
+                if len(parts) >= 2:
+                    llm_name = f"{parts[0]} {parts[1]} {parts[2].upper() if len(parts) > 2 else ''}".strip()
+        
+        # Format TTS model name
+        tts_name = "Not enabled"
+        if tts_service.tier_config.tts_enabled:
+            tts_model = tts_service.tier_config.tts_model
+            if "kokoro" in tts_model.lower() or "kokoro" in str(tts_service._pipeline).lower():
+                tts_name = "Kokoro 82M"
+            elif tts_model:
+                tts_name = tts_model
+        
+        return {
+            "stt": {
+                "name": stt_name,
+                "status": "loaded" if stt_service._model is not None else "not_loaded",
+                "device": stt_service.device,
+                "enabled": stt_service.tier_config.stt_enabled
+            },
+            "llm": {
+                "name": llm_name,
+                "status": "available",  # Will check Ollama connectivity
+                "model": agent_service.model
+            },
+            "tts": {
+                "name": tts_name,
+                "status": "loaded" if tts_service._pipeline and tts_service._pipeline is not False else "not_loaded",
+                "enabled": tts_service.tier_config.tts_enabled
+            }
+        }
+    except Exception as e:
+        logger.error(f"Error getting active models: {e}", exc_info=True)
+        return {
+            "stt": {"name": "Error", "status": "error", "error": str(e)},
+            "llm": {"name": "Error", "status": "error"},
+            "tts": {"name": "Error", "status": "error"}
+        }

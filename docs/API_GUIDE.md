@@ -8,10 +8,17 @@ Production: https://your-domain.com
 
 ## Authentication
 
+API uses JWT token-based authentication passed via query parameter for WebSocket connections:
+
 ```bash
-# API Key in header
+# API Key in header (HTTP endpoints)
 curl -H "X-API-Key: your-key" http://localhost:8000/api/v1/status
+
+# JWT Token in query parameter (WebSocket)
+ws://localhost:8000/api/v1/ws/transcription/{client_id}?token=your-jwt-token
 ```
+
+**Debug Mode:** When `DEBUG=true` in environment, WebSocket connections work without authentication.
 
 ## Endpoints
 
@@ -115,9 +122,11 @@ curl -X POST "http://localhost:8000/api/v1/meeting/analyze" \
 }
 ```
 
-## WebSocket Streaming
+### WebSocket Transcription
 
-Real-time transcription with lowest latency:
+**WebSocket** `/api/v1/ws/transcription/{client_id}`
+
+Real-time streaming transcription with authentication via query parameter:
 
 ```python
 import asyncio
@@ -125,18 +134,39 @@ import websockets
 import json
 
 async def stream_transcription():
-    uri = "ws://localhost:8000/api/v1/ws/transcribe"
+    client_id = "mobile-user-123"
+    token = "your-jwt-token"  # Optional in debug mode
+    uri = f"ws://localhost:8000/api/v1/ws/transcription/{client_id}?token={token}"
+    
     async with websockets.connect(uri) as websocket:
-        # Send audio chunks
+        # Wait for ready message
+        response = await websocket.recv()
+        data = json.loads(response)
+        print(f"Status: {data['status']}")  # 'connected'
+        
+        # Send audio chunks (base64 encoded)
         with open("audio.mp3", "rb") as f:
+            import base64
             while chunk := f.read(4096):
-                await websocket.send(chunk)
+                await websocket.send(json.dumps({
+                    "type": "audio",
+                    "data": base64.b64encode(chunk).decode()
+                }))
         
         # Receive results
         async for message in websocket:
             data = json.loads(message)
-            print(f"{data['speaker']}: {data['text']}")
+            if data.get('type') == 'transcription':
+                print(f"Transcript: {data['text']}")
+            elif data.get('type') == 'progress':
+                print(f"Progress: {data.get('progress', 0)}%")
 ```
+
+**Response Types:**
+- `ready`: Connection established
+- `progress`: Transcription progress (0-100%)
+- `transcription`: Final transcript with text and metadata
+- `error`: Error message if transcription fails
 
 ## Error Codes
 

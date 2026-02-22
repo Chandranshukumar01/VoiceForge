@@ -1,0 +1,43 @@
+/* Hero Video Background CSS Animations - Replaces Framer Motion for 5KB bundle savings */
+
+.hero-particles {
+  pointer-events: none;
+}
+
+.hero-particle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background: #60a5fa; /* blue-400 */
+  border-radius: 50%;
+  animation: heroFloat var(--duration, 5s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0); /* Force GPU acceleration */
+}
+
+@keyframes heroFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.2;
+  }
+  50% {
+    transform: translate3d(0, -100px, 0) scale(1.5);
+    opacity: 0.8;
+  }
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .hero-particle {
+    animation: none;
+    opacity: 0.3;
+  }
+}
+
+/* Mobile optimization - fewer particles via CSS */
+@media (max-width: 768px) {
+  .hero-particle:nth-child(n+11) {
+    display: none; /* Show only 10 particles on mobile */
+  }
+}

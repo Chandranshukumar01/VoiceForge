@@ -3,8 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { LoadingExperience } from "./components/loading-experience";
 import { EasterEggs } from "./components/easter-eggs";
-import { MetricsDashboard } from "./components/metrics-dashboard";
-import { LiveActivity } from "./components/live-activity";
+import { ClientOverlays } from "./components/client-overlays";
 import { InteractiveCursor } from "./components/interactive-cursor";
 import { ConfettiContainer } from "./components/confetti-celebration";
 import { ScrollProgress } from "./components/scroll-progress";
@@ -103,8 +102,7 @@ export default function RootLayout({
           <DarkModeToggle />
           {children}
           <EasterEggs />
-          <MetricsDashboard />
-          <LiveActivity />
+          <ClientOverlays />
         </LoadingExperience>
       </body>
     </html>

@@ -10,3 +10,5 @@ export function AudioCanvas() {
     </Canvas>
   );
 }
+
+export default AudioCanvas;

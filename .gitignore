@@ -176,3 +176,6 @@ test_output.mp3
 debug_app.py
 debug_out.txt
 diag_traceback.txt
+
+# Local Netlify folder
+.netlify

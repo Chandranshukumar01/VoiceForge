@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>VoiceForge WebSocket Test</title>
+    <style>
+        body { font-family: system-ui, sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; }
+        #log { background: #1a1a2e; color: #eee; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 13px; height: 400px; overflow-y: auto; }
+        .timestamp { color: #0ef; }
+        .sent { color: #f0f; }
+        .received { color: #0f0; }
+        .error { color: #f44; }
+        button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+        #status { padding: 10px; margin: 10px 0; border-radius: 4px; }
+        .connected { background: #2a4; color: white; }
+        .disconnected { background: #a22; color: white; }
+        .connecting { background: #aa2; color: black; }
+    </style>
+</head>
+<body>
+    <h1>VoiceForge WebSocket Test</h1>
+    <div id="status" class="disconnected">Disconnected</div>
+    <div>
+        <button onclick="connect()">Connect</button>
+        <button onclick="sendPing()">Send Ping</button>
+        <button onclick="disconnect()">Disconnect</button>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+    <div id="log"></div>
+
+    <script>
+        let ws = null;
+        const WS_URL = 'ws://localhost:8000/api/v1/ws/transcription/test-' + Date.now();
+
+        function log(msg, type = 'info') {
+            const logEl = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            const className = type === 'sent' ? 'sent' : type === 'received' ? 'received' : type === 'error' ? 'error' : '';
+            logEl.innerHTML += `<div><span class="timestamp">[${time}]</span> <span class="${className}">${msg}</span></div>`;
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function updateStatus(status) {
+            const el = document.getElementById('status');
+            el.className = status;
+            el.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+        }
+
+        function connect() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                log('Already connected', 'error');
+                return;
+            }
+
+            log(`Connecting to ${WS_URL}...`);
+            updateStatus('connecting');
+
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => {
+                log('WebSocket OPEN - Connection established', 'received');
+                updateStatus('connected');
+                
+                // Send ping immediately
+                const pingMsg = JSON.stringify({ type: 'ping', timestamp: Date.now() });
+                ws.send(pingMsg);
+                log('SENT: ' + pingMsg, 'sent');
+            };
+
+            ws.onmessage = (event) => {
+                log('RECEIVED: ' + event.data, 'received');
+                
+                // Try to parse as JSON
+                try {
+                    const data = JSON.parse(event.data);
+                    log('Parsed JSON: ' + JSON.stringify(data, null, 2), 'received');
+                } catch (e) {
+                    log('Raw text message (not JSON)', 'received');
+                }
+            };
+
+            ws.onerror = (error) => {
+                log('ERROR: ' + JSON.stringify(error), 'error');
+                console.error('WebSocket error:', error);
+            };
+
+            ws.onclose = (event) => {
+                log(`CLOSE: Code=${event.code}, Reason="${event.reason}", WasClean=${event.wasClean}`, 'error');
+                updateStatus('disconnected');
+                ws = null;
+            };
+        }
+
+        function sendPing() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                log('Not connected', 'error');
+                return;
+            }
+            const msg = JSON.stringify({ type: 'ping', timestamp: Date.now() });
+            ws.send(msg);
+            log('SENT: ' + msg, 'sent');
+        }
+
+        function disconnect() {
+            if (ws) {
+                ws.close();
+                log('Closing connection...');
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        // Auto-connect on load
+        window.addEventListener('load', () => {
+            log('Page loaded. Click Connect to test WebSocket.');
+        });
+    </script>
+</body>
+</html>

@@ -12,6 +12,7 @@ from .pipeline import (
     PipelineBuilder,
     PipelineExecutor,
     get_pipeline_executor,
+    get_voiceforge_pipeline,
 )
 
 __all__ = [
@@ -21,4 +22,5 @@ __all__ = [
     "PipelineBuilder",
     "PipelineExecutor",
     "get_pipeline_executor",
+    "get_voiceforge_pipeline",
 ]

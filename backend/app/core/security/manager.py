@@ -4,7 +4,7 @@ Main security manager implementation.
 
 import math
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, Any, Optional, List
 
 from .encryption import EncryptionManager
@@ -94,7 +94,7 @@ class SecurityManager:
         import hmac
         
         log_entry = {
-            'timestamp': datetime.utcnow().isoformat(),
+            'timestamp': datetime.now(timezone.utc).isoformat(),
             'correlation_id': correlation_id,
             'action': action,
             'user_id_hash': hashlib.sha256(f"{user_id}{self.secret_key}".encode()).hexdigest()[:16] if user_id else "anonymous",

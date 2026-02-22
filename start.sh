@@ -58,9 +58,13 @@ docker-compose up -d
 echo "⏳ Waiting for database..."
 sleep 10
 
-# Run database migrations
+# Run database migrations (if Alembic is initialized)
 echo "🔄 Running database migrations..."
-docker-compose exec -T backend alembic upgrade head
+if docker-compose exec -T backend test -f alembic.ini 2>/dev/null; then
+    docker-compose exec -T backend alembic upgrade head || echo "⚠️  Migration failed or Alembic not initialized. See backend/ALEMBIC_SETUP.md"
+else
+    echo "⚠️  Alembic not initialized. Skipping migrations. See backend/ALEMBIC_SETUP.md for setup instructions."
+fi
 
 # Health check
 echo "🏥 Checking service health..."

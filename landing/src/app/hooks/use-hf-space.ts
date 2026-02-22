@@ -21,10 +21,18 @@ export function useHFSpace() {
   const [status, setStatus] = useState<HFSpaceStatus>({
     online: true,
     latency: 45,
-    lastChecked: new Date(),
+    lastChecked: null as unknown as Date, // Will be set in useEffect
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Set actual date on client side only (after mount)
+  useEffect(() => {
+    setStatus(prev => ({
+      ...prev,
+      lastChecked: new Date(),
+    }));
+  }, []);
 
   // Check HF Space health
   const checkHealth = useCallback(async () => {

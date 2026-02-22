@@ -108,12 +108,14 @@ class STTService:
 
         self._load_model()
         
+        # batch_size=8 for ~3x speedup vs single-item (Section 9.3)
         segments, info = self._model.transcribe(
             audio_path,
             language=language,
             beam_size=5 if quality_mode else 1,
             word_timestamps=True,
-            vad_filter=True
+            vad_filter=True,
+            batch_size=8,
         )
         
         processed_segments = []

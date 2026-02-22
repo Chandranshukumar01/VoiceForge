@@ -7,9 +7,6 @@ const redis = new Redis({
   token: process.env.KV_REST_API_TOKEN || '',
 });
 
-export const runtime = 'nodejs';
-export const maxDuration = 300;
-
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {

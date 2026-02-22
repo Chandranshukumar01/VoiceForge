@@ -5,7 +5,7 @@ from contextvars import ContextVar
 from typing import Optional, Dict, Any
 from pythonjsonlogger import jsonlogger
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 # Context variables for correlation
 correlation_id_var: ContextVar[Optional[str]] = ContextVar('correlation_id', default=None)
@@ -35,7 +35,7 @@ class VoiceForgeFormatter(jsonlogger.JsonFormatter):
         log_record['severity'] = record.levelname
 
         # Add timestamp in ISO format
-        log_record['timestamp'] = datetime.utcnow().isoformat()
+        log_record['timestamp'] = datetime.now(timezone.utc).isoformat()
 
         # Service info
         log_record['service'] = 'voiceforge'

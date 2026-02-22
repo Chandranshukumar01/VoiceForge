@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceForge Connection Diagnostics</title>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --accent-cyan: #06b6d4;
+            --accent-pink: #ec4899;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --text: #f8fafc;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: system-ui, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            padding: 2rem;
+            min-height: 100vh;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 { text-align: center; margin-bottom: 2rem; color: var(--accent-cyan); }
+        .card {
+            background: var(--bg-card);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 0.5rem;
+            border-left: 4px solid var(--warning);
+        }
+        .status-row.pass { border-left-color: var(--success); }
+        .status-row.fail { border-left-color: var(--error); }
+        .status-row.running { border-left-color: var(--accent-cyan); }
+        .btn {
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-pink));
+            border: none;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 1rem;
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .log {
+            background: #000;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.85rem;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 1rem;
+        }
+        .log-entry { margin-bottom: 0.5rem; }
+        .log-time { color: var(--accent-cyan); }
+        .log-ok { color: var(--success); }
+        .log-err { color: var(--error); }
+        .metric { display: inline-block; margin-right: 2rem; }
+        .metric-value { font-size: 1.5rem; font-weight: bold; color: var(--accent-cyan); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>VoiceForge Connection Diagnostics</h1>
+        
+        <button class="btn" onclick="runTests()" id="runBtn">Run Connection Tests</button>
+        
+        <div class="card">
+            <h3>Backend API (Port 8000)</h3>
+            <div id="api-status" class="status-row">Not tested</div>
+        </div>
+        
+        <div class="card">
+            <h3>WebSocket Connection</h3>
+            <div id="ws-status" class="status-row">Not tested</div>
+            <div class="metric">
+                <div class="metric-value" id="ws-latency">-</div>
+                <div>Latency (ms)</div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h3>Event Log</h3>
+            <div class="log" id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = {
+            API_URL: 'http://localhost:8000',
+            WS_URL: 'ws://localhost:8000/api/v1/ws/transcription/test-client'
+        };
+
+        function log(msg, type = 'info') {
+            const logEl = document.getElementById('log');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-${type}">${msg}</span>`;
+            logEl.appendChild(entry);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function setStatus(id, status, text) {
+            const el = document.getElementById(id);
+            el.className = 'status-row ' + status;
+            el.textContent = text;
+        }
+
+        async function testAPI() {
+            log('Testing API connection...');
+            setStatus('api-status', 'running', 'Testing...');
+            
+            try {
+                const start = performance.now();
+                const res = await fetch(`${CONFIG.API_URL}/health`, { 
+                    method: 'GET',
+                    mode: 'cors'
+                });
+                const latency = Math.round(performance.now() - start);
+                
+                if (res.ok) {
+                    const data = await res.json();
+                    setStatus('api-status', 'pass', `Connected (${latency}ms) - Status: ${data.status || 'OK'}`);
+                    log(`API Health Check: ${JSON.stringify(data)}`, 'ok');
+                    return true;
+                } else {
+                    setStatus('api-status', 'fail', `HTTP ${res.status}`);
+                    log(`API Error: HTTP ${res.status}`, 'err');
+                    return false;
+                }
+            } catch (e) {
+                setStatus('api-status', 'fail', e.message);
+                log(`API Connection Failed: ${e.message}`, 'err');
+                return false;
+            }
+        }
+
+        async function testWebSocket() {
+            log('Testing WebSocket...');
+            setStatus('ws-status', 'running', 'Connecting...');
+            
+            return new Promise((resolve) => {
+                const ws = new WebSocket(CONFIG.WS_URL);
+                let pingStart = 0;
+                
+                ws.onopen = () => {
+                    log('WebSocket connected', 'ok');
+                    pingStart = performance.now();
+                    ws.send(JSON.stringify({ type: 'ping', timestamp: pingStart }));
+                };
+                
+                ws.onmessage = (e) => {
+                    const data = JSON.parse(e.data);
+                    log(`WS Message: ${JSON.stringify(data)}`);
+                    
+                    if (data.type === 'pong' || data.type === 'ready') {
+                        const latency = Math.round(performance.now() - pingStart);
+                        document.getElementById('ws-latency').textContent = latency;
+                        setStatus('ws-status', 'pass', `Connected - ${data.type} received (${latency}ms)`);
+                        ws.close();
+                        resolve(true);
+                    }
+                };
+                
+                ws.onerror = (e) => {
+                    setStatus('ws-status', 'fail', 'Connection error');
+                    log('WebSocket Error - Check console for details', 'err');
+                    resolve(false);
+                };
+                
+                ws.onclose = () => {
+                    log('WebSocket closed');
+                };
+                
+                setTimeout(() => {
+                    if (ws.readyState !== WebSocket.CLOSED) {
+                        ws.close();
+                        setStatus('ws-status', 'fail', 'Timeout - no response');
+                        log('WebSocket timeout', 'err');
+                        resolve(false);
+                    }
+                }, 5000);
+            });
+        }
+
+        async function runTests() {
+            document.getElementById('runBtn').disabled = true;
+            document.getElementById('log').innerHTML = '';
+            
+            await testAPI();
+            await testWebSocket();
+            
+            document.getElementById('runBtn').disabled = false;
+            log('Tests complete', 'ok');
+        }
+
+        // Auto-run on load
+        window.addEventListener('load', () => {
+            log('Diagnostics loaded. Click "Run Connection Tests" to begin.');
+        });
+    </script>
+</body>
+</html>

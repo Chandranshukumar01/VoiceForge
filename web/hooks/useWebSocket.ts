@@ -28,8 +28,8 @@ export function useWebSocket({
   onConnect,
   onDisconnect,
   onError,
-  reconnectInterval = 3000,
-  maxReconnectAttempts = 5,
+  reconnectInterval = 5000,
+  maxReconnectAttempts = 3,
   pingInterval = 30000,
 }: UseWebSocketOptions) {
   const [status, setStatus] = useState<WebSocketStatus>("disconnected");
@@ -38,7 +38,14 @@ export function useWebSocket({
   const reconnectAttemptsRef = useRef(0);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const shouldReconnectRef = useRef(true);
+  const callbacksRef = useRef({ onMessage, onConnect, onDisconnect, onError });
   const lastPingRef = useRef<number>(0);
+  
+  // Keep callbacks fresh without triggering reconnects
+  useEffect(() => {
+    callbacksRef.current = { onMessage, onConnect, onDisconnect, onError };
+  }, [onMessage, onConnect, onDisconnect, onError]);
 
   const connect = useCallback(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -54,7 +61,8 @@ export function useWebSocket({
       ws.onopen = () => {
         setStatus("connected");
         reconnectAttemptsRef.current = 0;
-        onConnect?.();
+        shouldReconnectRef.current = true;
+        callbacksRef.current.onConnect?.();
 
         // Start ping interval
         if (pingIntervalRef.current) {
@@ -78,7 +86,7 @@ export function useWebSocket({
             setLatency(roundTrip);
           }
           
-          onMessage?.(message);
+          callbacksRef.current.onMessage?.(message);
         } catch (error) {
           console.error("Failed to parse WebSocket message:", error);
         }
@@ -86,7 +94,7 @@ export function useWebSocket({
 
       ws.onclose = () => {
         setStatus("disconnected");
-        onDisconnect?.();
+        callbacksRef.current.onDisconnect?.();
         
         // Clear ping interval
         if (pingIntervalRef.current) {
@@ -94,26 +102,35 @@ export function useWebSocket({
           pingIntervalRef.current = null;
         }
 
-        // Attempt reconnection
-        if (reconnectAttemptsRef.current < maxReconnectAttempts) {
+        // Only reconnect if not intentionally disconnected
+        if (shouldReconnectRef.current && reconnectAttemptsRef.current < maxReconnectAttempts) {
           setStatus("reconnecting");
           reconnectAttemptsRef.current++;
           
+          // Exponential backoff: 1s, 2s, 4s, 8s, max 30s + random jitter
+          const backoffDelay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 30000);
+          const jitter = Math.random() * 1000;
+          const delay = backoffDelay + jitter;
+          
+          console.log(`Reconnecting in ${Math.round(delay)}ms (attempt ${reconnectAttemptsRef.current}/${maxReconnectAttempts})`);
+          
           reconnectTimeoutRef.current = setTimeout(() => {
-            connect();
-          }, reconnectInterval);
+            if (shouldReconnectRef.current) {
+              connect();
+            }
+          }, delay);
         }
       };
 
       ws.onerror = (error) => {
         console.error("WebSocket error:", error);
-        onError?.(error);
+        callbacksRef.current.onError?.(error);
       };
     } catch (error) {
       console.error("Failed to create WebSocket connection:", error);
       setStatus("disconnected");
     }
-  }, [url, onMessage, onConnect, onDisconnect, onError, reconnectInterval, maxReconnectAttempts, pingInterval]);
+  }, [url, reconnectInterval, maxReconnectAttempts, pingInterval]);
 
   const disconnect = useCallback(() => {
     // Clear reconnection timeout
@@ -154,9 +171,15 @@ export function useWebSocket({
   }, []);
 
   useEffect(() => {
-    connect();
+    // Small delay to let React StrictMode settle
+    const timer = setTimeout(() => {
+      shouldReconnectRef.current = true;
+      connect();
+    }, 100);
 
     return () => {
+      shouldReconnectRef.current = false;
+      clearTimeout(timer);
       disconnect();
     };
   }, [connect, disconnect]);

@@ -114,7 +114,26 @@ export function AudioWaveform({
       />
       
       {!isRecording && (
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+          {/* Placeholder flat line visualizer */}
+          <div className="w-full px-8 flex items-center justify-center gap-1">
+            {Array.from({ length: 64 }).map((_, i) => (
+              <motion.div
+                key={i}
+                className="w-1 bg-[var(--neon-cyan)]/20 rounded-full"
+                initial={{ height: 2 }}
+                animate={{
+                  height: [2, 4, 2],
+                }}
+                transition={{
+                  duration: 1.5,
+                  repeat: Infinity,
+                  delay: i * 0.02,
+                  ease: "easeInOut",
+                }}
+              />
+            ))}
+          </div>
           <p className="text-[var(--muted-foreground)] text-sm">
             Tap microphone to start recording
           </p>

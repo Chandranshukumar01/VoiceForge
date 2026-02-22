@@ -22,7 +22,7 @@
     --secondary: 320 100% 50%;
     --secondary-foreground: 0 0% 98%;
     --muted: 240 10% 12%;
-    --muted-foreground: 240 5% 65%;
+    --muted-foreground: 240 5% 75%; /* Improved contrast for better readability */
     --accent: 187 100% 50%;
     --accent-foreground: 240 10% 4%;
     --destructive: 0 84% 60%;

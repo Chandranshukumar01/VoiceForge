@@ -1,0 +1,32 @@
+version: '3.8'
+
+services:
+  voiceforge-landing:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: builder
+    container_name: voiceforge-landing-build
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_TELEMETRY_DISABLED=1
+    volumes:
+      - build-logs:/app/logs
+    command: sh -c "npm run build 2>&1 | tee /app/logs/build.log && npm start"
+
+  voiceforge-landing-prod:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runner
+    container_name: voiceforge-landing-prod
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_TELEMETRY_DISABLED=1
+
+volumes:
+  build-logs:

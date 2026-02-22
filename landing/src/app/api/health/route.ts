@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server';
 import { Redis } from '@upstash/redis';
+import { waitUntil } from '@vercel/functions';
 
 const redis = new Redis({
   url: process.env.KV_REST_API_URL || '',
   token: process.env.KV_REST_API_TOKEN || '',
 });
-import { waitUntil } from '@vercel/functions';
 
 // Fluid Compute: Up to 300s execution
-export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 export async function GET(request: Request) {

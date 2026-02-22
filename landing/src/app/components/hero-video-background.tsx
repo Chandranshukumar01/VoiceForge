@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
+import './hero-video-background.css'; // CSS animations replace Framer Motion
 
 export function HeroVideoBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -60,7 +60,18 @@ export function HeroVideoBackground() {
       opacity: Math.random() * 0.5 + 0.2,
     }));
 
-    const animate = () => {
+    // Throttled animation loop (30fps to save CPU)
+    let lastFrame = 0;
+    const targetFPS = 30;
+    const frameInterval = 1000 / targetFPS;
+
+    const animate = (timestamp: number) => {
+      // Throttle to 30fps
+      if (timestamp - lastFrame < frameInterval) {
+        animationId = requestAnimationFrame(animate);
+        return;
+      }
+      lastFrame = timestamp;
       time += 0.01;
 
       // Clear with gradient
@@ -117,10 +128,10 @@ export function HeroVideoBackground() {
         ctx.fill();
       });
 
-      animationId = requestAnimationFrame(animate);
+      animationId = requestAnimationFrame((t) => animate(t));
     };
 
-    animate();
+    animate(0);
 
     return () => {
       window.removeEventListener('resize', resize);
@@ -136,26 +147,17 @@ export function HeroVideoBackground() {
       />
       <div className="absolute inset-0 bg-gradient-to-b from-slate-950/50 via-transparent to-slate-950/80" />
       
-      {/* Floating particles overlay */}
-      <div className="absolute inset-0 opacity-30">
+      {/* Floating particles overlay - CSS animated (replaces Framer Motion for 5KB bundle savings) */}
+      <div className="absolute inset-0 opacity-30 hero-particles">
         {Array.from({ length: 20 }).map((_, i) => (
-          <motion.div
+          <div
             key={i}
-            className="absolute w-1 h-1 bg-blue-400 rounded-full"
+            className="hero-particle"
             style={{
               left: `${Math.random() * 100}%`,
               top: `${Math.random() * 100}%`,
-            }}
-            animate={{
-              y: [0, -100, 0],
-              opacity: [0.2, 0.8, 0.2],
-              scale: [1, 1.5, 1],
-            }}
-            transition={{
-              duration: 5 + Math.random() * 5,
-              repeat: Infinity,
-              delay: Math.random() * 5,
-              ease: "easeInOut",
+              animationDelay: `${Math.random() * 5}s`,
+              animationDuration: `${5 + Math.random() * 5}s`,
             }}
           />
         ))}

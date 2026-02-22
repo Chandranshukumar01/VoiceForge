@@ -12,6 +12,7 @@ email-validator>=2.0.0
 # Database & Vector Search
 sqlalchemy>=2.0.0
 psycopg2-binary>=2.9.9
+asyncpg>=0.29.0  # Section 9.1: Async driver for 4-6x throughput (migration path)
 pgvector>=0.2.4
 alembic>=1.13.0
 
@@ -35,6 +36,7 @@ torchaudio>=2.8.0,<2.9.0
 sentence-transformers>=2.7.0
 langdetect>=1.0.9
 huggingface-hub>=0.20.0,<1.0.0
+edge-tts>=6.1.0  # WebSocket TTS implementation (alternative to Kokoro for cloud-based TTS)
 
 # Professional Audio Studio
 demucs>=4.0.1
@@ -64,6 +66,7 @@ python-i18n>=0.3.1
 
 # Observability
 python-json-logger>=2.0.7
+nvidia-ml-py3>=7.352.0  # GPU monitoring
 
 # Utilities
 psutil>=5.9.0

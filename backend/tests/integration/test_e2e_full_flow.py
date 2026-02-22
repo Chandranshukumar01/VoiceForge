@@ -86,6 +86,6 @@ async def test_full_user_journey(async_client):
     # For now, we just verify creation succeeded.
 
     # 6. Check Health
-    response = await async_client.get("/health")
+    response = await async_client.get("/api/v1/health")
     assert response.status_code == 200
     assert response.json()["status"] in ["ok", "healthy"]

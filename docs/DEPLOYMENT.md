@@ -118,10 +118,66 @@ LOG_LEVEL=INFO
 - No advanced features
 - 1 concurrent request
 
-## Troubleshooting
+## Windows Setup (Development)
+
+For Windows development with GPU support:
+
+```powershell
+# 1. Prerequisites
+# - Python 3.12 installed
+# - NVIDIA GPU with drivers (GTX 1060 or better)
+# - Git for Windows
+
+# 2. Clone and setup
+git clone https://github.com/yourusername/voiceforge.git
+cd voiceforge\backend
+
+# 3. Create virtual environment
+python -m venv venv
+venv\Scripts\activate
+
+# 4. Install PyTorch with CUDA 12.4
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu124
+
+# 5. Install other dependencies
+pip install -r requirements.txt
+
+# 6. Download ffmpeg (required for audio processing)
+# Download from: https://www.gyan.dev/ffmpeg/builds/
+# Extract to: C:\ffmpeg
+# Add to PATH: C:\ffmpeg\bin
+
+# 7. Install Ollama (for Voice Agent)
+# Download from: https://ollama.com/download/windows
+# Or use: winget install Ollama.Ollama
+
+# 8. Set environment variables
+$env:VOICEFORGE_SECRET_KEY="your-secure-key-here"
+$env:DATABASE_URL="sqlite:///./voiceforge.db"
+$env:DEBUG="true"
+
+# 9. Start Ollama service
+ollama serve
+# In another terminal: ollama pull llama3.2:3b
+
+# 10. Start VoiceForge backend
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+### Windows-Specific Requirements
+
+| Component | Version | Download |
+|-----------|---------|----------|
+| Python | 3.12 | python.org |
+| CUDA | 12.4 | NVIDIA website |
+| ffmpeg | 8.0+ | gyan.dev |
+| Ollama | Latest | ollama.com |
+
+### Troubleshooting Windows
 
 | Issue | Solution |
 |-------|----------|
-| Out of memory | Use `MODEL_PROFILE=cpu_optimized` |
-| Slow STT | Enable GPU or use `whisper-medium` |
-| Database errors | Run `docker-compose exec postgres psql -U postgres` |
+| `torch.cuda.is_available() = False` | Reinstall PyTorch with CUDA wheels |
+| `ffmpeg not found` | Add `C:\ffmpeg\bin` to PATH |
+| `nvidia-smi not recognized` | Install NVIDIA drivers |
+| Ollama connection refused | Start with `ollama serve` |

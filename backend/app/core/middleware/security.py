@@ -8,24 +8,22 @@ from typing import Optional
 from fastapi import Request, FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 import logging
 
 from app.core.security.manager import get_security_manager
 from app.core.i18n_manager import get_i18n_manager
 from app.core.observability import correlation_id_var, get_observability
+from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
+settings = get_settings()
 
 
-class SecurityMiddleware:
-    """Security and request processing middleware"""
+class SecurityMiddleware(BaseHTTPMiddleware):
+    """Security and request processing middleware using BaseHTTPMiddleware"""
     
-    def __init__(self, app: FastAPI):
-        self.app = app
-        self.security = get_security_middleware()
-        
-    @staticmethod
-    async def process_request(request: Request, call_next):
+    async def dispatch(self, request: Request, call_next):
         """Process incoming request with security checks"""
         start_time = time.time()
         
@@ -62,32 +60,43 @@ class SecurityMiddleware:
         return response
 
 
-# Singleton
-_security_middleware: Optional[SecurityMiddleware] = None
-
-
-def get_security_middleware(app: FastAPI = None) -> SecurityMiddleware:
-    """Get singleton security middleware"""
-    global _security_middleware
-    if _security_middleware is None and app is not None:
-        _security_middleware = SecurityMiddleware(app)
-    return _security_middleware
+def get_security_middleware():
+    """Return the SecurityMiddleware class for use in app setup."""
+    return SecurityMiddleware
 
 
 def setup_middleware(app: FastAPI) -> None:
     """Setup all middleware for FastAPI app"""
     from fastapi.middleware.cors import CORSMiddleware
     
-    # Add CORS middleware
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # Get allowed origins from config
+    # Parse comma-separated string, filter out empty strings
+    origins_str = settings.allowed_origins.strip() if settings.allowed_origins else ""
+    allowed_origins = [o.strip() for o in origins_str.split(",") if o.strip()] if origins_str else []
     
-    # Initialize security middleware
-    get_security_middleware(app)
+    # For development, allow all origins if no explicit config
+    # In production, this should be explicitly configured
+    if not allowed_origins:
+        if settings.debug:
+            logger.warning("⚠️ CORS: Using wildcard origins in debug mode. Configure ALLOWED_ORIGINS for production.")
+            allowed_origins = ["*"]
+        else:
+            logger.warning("⚠️ CORS: No allowed origins configured. Defaulting to empty list (no CORS).")
+            allowed_origins = []
+    
+    # Add CORS middleware (only if origins are configured)
+    if allowed_origins:
+        use_wildcard = "*" in allowed_origins
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=allowed_origins,
+            allow_credentials=not use_wildcard,  # Can't use credentials with wildcard
+            allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            allow_headers=["*"],
+        )
+        logger.info(f"✅ CORS configured with {len(allowed_origins)} origin(s)")
+    
+    # Add SecurityMiddleware to request pipeline
+    app.add_middleware(SecurityMiddleware)
     
     logger.info("✅ Middleware setup complete")

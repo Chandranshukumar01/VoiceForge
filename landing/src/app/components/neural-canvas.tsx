@@ -12,3 +12,5 @@ export function NeuralNetworkCanvas() {
     </Canvas>
   );
 }
+
+export default NeuralNetworkCanvas;
