@@ -175,7 +175,9 @@ function HomePageContent() {
       <TechStackSection />
 
       {/* Spline Hero - Dynamic import with SSR disabled */}
-      <SplineHero />
+      <Suspense fallback={<div className="h-screen w-full bg-slate-950" />}>
+        <SplineHero />
+      </Suspense>
       
       {/* Neural Network Section - Lazy loaded with canvas */}
       <Suspense fallback={<SectionSkeleton />}>
