@@ -6,6 +6,7 @@ Lightweight demo showing TTS and basic STT on CPU tier
 import gradio as gr
 import os
 import sys
+import time
 from pathlib import Path
 
 # Add backend to path
@@ -51,6 +52,7 @@ async def text_to_speech(text, voice="af_bella"):
         return None, "TTS not available in this tier"
     
     try:
+        start_time = time.time()
         result = await services['tts'].synthesize(text, voice=voice)
         # Save base64 audio content to temporary file
         import base64
@@ -59,21 +61,24 @@ async def text_to_speech(text, voice="af_bella"):
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as f:
             f.write(audio_content)
             temp_path = f.name
-        return temp_path, "✅ Generated successfully"
+        proc_time = time.time() - start_time
+        return temp_path, f"✅ Generated in {proc_time:.2f}s (CPU)"
     except Exception as e:
         return None, f"❌ Error: {str(e)}"
 
 
-def speech_to_text(audio_file):
+async def speech_to_text(audio_file):
     """Convert speech to text"""
     if not services.get('stt'):
         return "STT not available in this tier", ""
     
     try:
-        result = services['stt'].transcribe(audio_file)
+        start_time = time.time()
+        result = await services['stt'].transcribe(audio_file)
         text = result.get('text', '')
         lang = result.get('language', 'unknown')
-        return text, f"Detected language: {lang}"
+        proc_time = time.time() - start_time
+        return text, f"Language: {lang} | Time: {proc_time:.2f}s"
     except Exception as e:
         return f"❌ Error: {str(e)}", ""
 
@@ -102,6 +107,16 @@ def get_status():
 """
     return status_text
 
+# Warm up TTS with a short phrase to reduce first-request latency
+if services.get('tts'):
+    import asyncio
+    try:
+        asyncio.get_event_loop().run_until_complete(
+            services['tts'].synthesize("Hello", voice="af_bella")
+        )
+        print("✅ TTS warmed up")
+    except Exception as e:
+        print(f"⚠️ TTS warm-up failed (will warm on first request): {e}")
 
 # Build Gradio interface
 def create_demo():
@@ -124,8 +139,8 @@ def create_demo():
         button_secondary_background_fill_dark="*neutral_700",
         border_color_accent="*primary_500",
         border_color_accent_dark="*primary_500",
-        text_color="*neutral_100",
-        text_color_dark="*neutral_100",
+        body_text_color="*neutral_100",
+        body_text_color_dark="*neutral_100",
         block_title_text_color="*neutral_100",
         block_title_text_color_dark="*neutral_100",
     )
@@ -198,7 +213,8 @@ This is a limited demo. For full performance, install locally with GPU.
                     tts_btn.click(
                         text_to_speech,
                         inputs=[text_input, voice_select],
-                        outputs=[audio_output, tts_status]
+                        outputs=[audio_output, tts_status],
+                        api_name="synthesize"
                     )
                 else:
                     gr.Markdown("❌ **Text-to-Speech disabled** in current tier")
@@ -212,7 +228,7 @@ This is a limited demo. For full performance, install locally with GPU.
                         with gr.Column():
                             audio_input = gr.Audio(
                                 label="Upload or Record Audio",
-                                sources=["upload"],
+                                sources=["microphone", "upload"],
                                 type="filepath"
                             )
                             stt_btn = gr.Button("📝 Transcribe", variant="primary")
@@ -227,7 +243,8 @@ This is a limited demo. For full performance, install locally with GPU.
                     stt_btn.click(
                         speech_to_text,
                         inputs=audio_input,
-                        outputs=[text_output, lang_output]
+                        outputs=[text_output, lang_output],
+                        api_name="transcribe"
                     )
                     
                     if not config.real_time_stt:
