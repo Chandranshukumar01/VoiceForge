@@ -1,5 +1,3 @@
-export const dynamic = 'force-dynamic';
-
 import { NextResponse } from 'next/server';
 import { waitUntil } from '@vercel/functions';
 import { redis } from '@/lib/redis';
