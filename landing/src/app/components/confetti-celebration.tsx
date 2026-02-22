@@ -66,8 +66,8 @@ export function ConfettiContainer() {
       }, 3000);
     };
 
-    window.addEventListener('confetti' as any, handleConfettiEvent);
-    return () => window.removeEventListener('confetti' as any, handleConfettiEvent);
+    window.addEventListener('confetti', handleConfettiEvent);
+    return () => window.removeEventListener('confetti', handleConfettiEvent);
   }, []);
 
   return (

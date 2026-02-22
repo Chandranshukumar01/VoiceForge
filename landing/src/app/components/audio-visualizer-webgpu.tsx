@@ -20,7 +20,7 @@ export function WebGPUAudioVisualizer() {
     const setupAudio = async () => {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
         analyser = audioContext.createAnalyser();
         analyser.fftSize = FFT_SIZE;
         
@@ -41,7 +41,7 @@ export function WebGPUAudioVisualizer() {
         
         updateAudio();
       } catch (err) {
-        console.log('Audio access denied, using simulated data');
+        // Audio access denied, using simulated data (silent in production)
         // Simulation fallback
         const simulate = () => {
           const newData = new Float32Array(BIN_COUNT);

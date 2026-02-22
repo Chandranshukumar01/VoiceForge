@@ -9,6 +9,9 @@ import { ConfettiContainer } from "./components/confetti-celebration";
 import { ScrollProgress } from "./components/scroll-progress";
 import { DarkModeToggle } from "./components/dark-mode-toggle";
 import { WebNNAccelerator } from "./components/webnn-accelerator";
+import { ThemeScript } from "./components/theme-script";
+import { SkipLink } from "./components/skip-link";
+import { JsonLd } from "./components/json-ld";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -44,6 +47,15 @@ export const metadata: Metadata = {
     siteName: "VoiceForge",
     title: "VoiceForge - Universal Communication Platform",
     description: "3-tier AI platform: STT, TTS, Emotion AI, Voice Agent, Sign Language. 209 tests passing. 60x GPU acceleration.",
+    images: [
+      {
+        url: "https://voiceforge.vercel.app/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "VoiceForge - Universal AI Communication Platform",
+        type: "image/png",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -71,29 +83,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Nonce will be set by proxy.ts via header, but we don't block on it
+  // Scripts work without nonce, CSP 'strict-dynamic' handles it
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className="dark">
       <head>
-        <script
-          type="speculationrules"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              prerender: [
-                {
-                  source: "document",
-                  where: {
-                    href_matches: "/*",
-                  },
-                  eagerness: "moderate",
-                },
-              ],
-            }),
-          }}
-        />
+        <ThemeScript />
       </head>
       <body
-        className={`${inter.variable} antialiased bg-slate-950 text-white`}
+        className={`${inter.variable} antialiased bg-slate-950 dark:bg-slate-950 bg-white text-white dark:text-white text-gray-900`}
       >
+        <SkipLink />
         <LoadingExperience>
           <WebNNAccelerator />
           <InteractiveCursor />

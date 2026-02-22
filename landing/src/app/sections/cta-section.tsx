@@ -21,7 +21,7 @@ export default function CTASection() {
         </p>
         <div className="flex flex-wrap justify-center gap-4">
           <GradientButton 
-            href="https://github.com/Chandranshukumar1/VoiceForge" 
+            href="https://github.com/Chandranshukumar01/VoiceForge" 
             size="lg" 
             icon={<Github className="w-5 h-5" />}
             onClick={fireConfetti}

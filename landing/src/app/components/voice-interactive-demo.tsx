@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, useCallback, lazy, Suspense, memo } from '
 import { motion, AnimatePresence } from 'framer-motion';
 import { Mic, Square, RotateCcw, Download, X, Loader2, Sparkles, Zap, Brain, Volume2 } from 'lucide-react';
 import Link from 'next/link';
+import { logger } from '@/lib/logger-client';
 
 // --- ADVANCED OPTIMIZATION 1: Dynamic Heavy Imports ---
 // Only load ML libraries when needed - saves 200KB+ initial bundle
@@ -139,26 +140,19 @@ class AudioProcessor {
   }
 }
 
-// --- ADVANCED OPTIMIZATION 4: WebGPU Whisper Client-Side Inference ---
+type TranscriberFn = (audio: Float32Array, opts: { return_timestamps?: boolean; chunk_length_s?: number; stride_length_s?: number }) => Promise<{ text: string }>;
+
 class WhisperInference {
-  private transcriber: any = null;
+  private transcriber: TranscriberFn | null = null;
   private isLoading = false;
 
   async load(): Promise<void> {
     if (this.transcriber || this.isLoading) return;
     this.isLoading = true;
-    
     try {
       const { pipeline } = await loadTransformers();
-      this.transcriber = await pipeline(
-        'automatic-speech-recognition',
-        'onnx-community/whisper-tiny.en',
-        { 
-          device: 'webgpu',
-          dtype: 'q4f16', // 4-bit quantization - 75% smaller model
-          revision: 'main'
-        }
-      );
+      const model = await pipeline('automatic-speech-recognition', 'onnx-community/whisper-tiny.en', { device: 'webgpu', dtype: 'q4f16', revision: 'main' });
+      this.transcriber = model as TranscriberFn;
     } finally {
       this.isLoading = false;
     }
@@ -166,10 +160,11 @@ class WhisperInference {
 
   async transcribe(audio: Float32Array): Promise<string> {
     if (!this.transcriber) await this.load();
-    const result = await this.transcriber(audio, { 
+    if (!this.transcriber) throw new Error('Whisper transcriber failed to load');
+    const result = await this.transcriber(audio, {
       return_timestamps: false,
       chunk_length_s: 30,
-      stride_length_s: 5
+      stride_length_s: 5,
     });
     return result.text;
   }
@@ -324,7 +319,7 @@ export function VoiceInteractiveDemo() {
   useEffect(() => {
     const checkWebGPU = async () => {
       try {
-        const adapter = await (navigator as any).gpu?.requestAdapter();
+        const adapter = await navigator.gpu?.requestAdapter();
         setState(s => ({ ...s, isWebGPUAvailable: !!adapter }));
       } catch {
         setState(s => ({ ...s, isWebGPUAvailable: false }));
@@ -336,7 +331,7 @@ export function VoiceInteractiveDemo() {
   // Preload Whisper if WebGPU available
   useEffect(() => {
     if (state.isWebGPUAvailable && state.useClientSide) {
-      whisperInference.load().catch(console.error);
+      whisperInference.load().catch((e) => logger.error('Whisper load failed', e, { component: 'VoiceInteractiveDemo' }));
     }
   }, [state.isWebGPUAvailable, state.useClientSide]);
 

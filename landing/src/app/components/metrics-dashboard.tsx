@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { logger } from '@/lib/logger-client';
 
 interface Metrics {
   fps: number;
@@ -36,15 +37,22 @@ export function MetricsDashboard() {
 
   useEffect(() => {
     let isMounted = true;
+    let clsObserver: PerformanceObserver | null = null;
+    let eventObserver: PerformanceObserver | null = null;
+    let hfInterval: NodeJS.Timeout | null = null;
+    let memoryInterval: NodeJS.Timeout | null = null;
+    let loadingTimeout: NodeJS.Timeout | null = null;
+    let rafId: number | null = null;
+    let hfAbortController: AbortController | null = null;
     
     // Check WebGPU with better error handling
     const checkWebGPU = async () => {
       try {
-        if (!(navigator as any).gpu) {
+        if (!navigator.gpu) {
           if (isMounted) setMetrics(m => ({ ...m, webgpu: false }));
           return;
         }
-        const adapter = await (navigator as any).gpu.requestAdapter();
+        const adapter = await navigator.gpu.requestAdapter();
         if (isMounted) setMetrics(m => ({ ...m, webgpu: !!adapter }));
       } catch {
         if (isMounted) setMetrics(m => ({ ...m, webgpu: false }));
@@ -55,7 +63,7 @@ export function MetricsDashboard() {
     // Check WebNN with better error handling
     const checkWebNN = async () => {
       try {
-        const webnn = (navigator as any).ml;
+        const webnn = navigator.ml;
         if (isMounted) setMetrics(m => ({ ...m, webnn: !!webnn }));
       } catch {
         if (isMounted) setMetrics(m => ({ ...m, webnn: false }));
@@ -65,6 +73,7 @@ export function MetricsDashboard() {
 
     // Check Speculation Rules support
     const checkSpeculationRules = () => {
+      if (!isMounted) return;
       const supportsSpeculation = 'speculationRules' in document;
       setMetrics(m => ({ ...m, speculationRules: supportsSpeculation }));
     };
@@ -72,28 +81,61 @@ export function MetricsDashboard() {
 
     // Measure TTFB
     const measureTTFB = () => {
-      const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
-      if (navEntry) {
-        const ttfb = navEntry.responseStart - navEntry.startTime;
-        setMetrics(m => ({ ...m, ttfb: Math.round(ttfb) }));
+      if (!isMounted) return;
+      try {
+        const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+        if (navEntry && navEntry.responseStart > 0) {
+          const ttfb = navEntry.responseStart - navEntry.startTime;
+          if (isMounted && ttfb > 0) {
+            setMetrics(m => ({ ...m, ttfb: Math.round(ttfb) }));
+          }
+        } else {
+          // Fallback: use timing API if available
+          const timing = performance.timing;
+          if (timing && timing.responseStart > 0 && timing.navigationStart > 0) {
+            const ttfb = timing.responseStart - timing.navigationStart;
+            if (isMounted && ttfb > 0) {
+              setMetrics(m => ({ ...m, ttfb: Math.round(ttfb) }));
+            }
+          }
+        }
+      } catch (error) {
+        logger.warn('TTFB measurement failed', { error, component: 'MetricsDashboard' });
       }
     };
     measureTTFB();
 
     // Measure CLS
     let clsValue = 0;
-    const observer = new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        if (!(entry as any).hadRecentInput) {
-          clsValue += (entry as any).value;
+    try {
+      clsObserver = new PerformanceObserver((list) => {
+        if (!isMounted) return;
+        for (const entry of list.getEntries()) {
+          const e = entry as PerformanceEntry & { hadRecentInput?: boolean; value?: number };
+          if (!e.hadRecentInput) {
+            clsValue += e.value ?? 0;
+          }
         }
-      }
-      setMetrics(m => ({ ...m, cls: Math.round(clsValue * 1000) / 1000 }));
-    });
-    observer.observe({ entryTypes: ['layout-shift'] as any });
+        if (isMounted) {
+          setMetrics(m => ({ ...m, cls: Math.round(clsValue * 1000) / 1000 }));
+        }
+      });
+      clsObserver.observe({ entryTypes: ['layout-shift'] as any });
+    } catch (error) {
+      logger.warn('CLS observer not supported', { error, component: 'MetricsDashboard' });
+    }
 
-    // Check HF Space latency - use no-cors HEAD request
+    // Check HF Space latency - use no-cors HEAD request with AbortController
     const checkHFLatency = async () => {
+      if (!isMounted) return;
+      
+      // Cancel previous request if still pending
+      if (hfAbortController) {
+        hfAbortController.abort();
+      }
+      
+      hfAbortController = new AbortController();
+      
       try {
         const start = performance.now();
         // Use no-cors mode which doesn't require preflight
@@ -101,60 +143,90 @@ export function MetricsDashboard() {
           method: 'HEAD',
           mode: 'no-cors',
           cache: 'no-store',
+          signal: hfAbortController.signal,
         });
         const latency = Math.round(performance.now() - start);
         if (isMounted) setMetrics(m => ({ ...m, hfLatency: latency }));
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          // Request was cancelled, ignore
+          return;
+        }
         if (isMounted) setMetrics(m => ({ ...m, hfLatency: 0 }));
       }
     };
     checkHFLatency();
-    const hfInterval = setInterval(checkHFLatency, 30000);
+    hfInterval = setInterval(checkHFLatency, 30000);
 
     // Mark loading complete after initial checks
-    setTimeout(() => setIsLoading(false), 500);
+    loadingTimeout = setTimeout(() => {
+      if (isMounted) setIsLoading(false);
+    }, 500);
 
+    // FPS measurement - start immediately
     let frameCount = 0;
     let lastTime = performance.now();
     
     const updateFPS = () => {
+      if (!isMounted) return;
+      
       const now = performance.now();
       frameCount++;
       
       if (now - lastTime >= 1000) {
-        if (isMounted) setMetrics(m => ({ ...m, fps: frameCount }));
+        if (isMounted) {
+          setMetrics(m => ({ ...m, fps: frameCount }));
+        }
         frameCount = 0;
         lastTime = now;
       }
       
-      if (isMounted) requestAnimationFrame(updateFPS);
-    };
-    const rafId = requestAnimationFrame(updateFPS);
-
-    const updateMemory = () => {
-      if ('memory' in performance) {
-        const mem = (performance as any).memory;
-        setMetrics(m => ({
-          ...m,
-          memory: Math.round(mem.usedJSHeapSize / 1024 / 1024),
-        }));
+      if (isMounted) {
+        rafId = requestAnimationFrame(updateFPS);
       }
     };
-    const interval = setInterval(updateMemory, 2000);
+    
+    // Start FPS measurement immediately
+    rafId = requestAnimationFrame(updateFPS);
+
+    const updateMemory = () => {
+      if (!isMounted) return;
+      try {
+        if ('memory' in performance) {
+          const mem = performance.memory;
+          if (mem && mem.usedJSHeapSize) {
+            if (isMounted) {
+              setMetrics(m => ({
+                ...m,
+                memory: Math.round(mem.usedJSHeapSize / 1024 / 1024),
+              }));
+            }
+          }
+        }
+      } catch (error) {
+        logger.warn('Memory measurement failed', { error, component: 'MetricsDashboard' });
+      }
+    };
+    updateMemory(); // Initial call
+    memoryInterval = setInterval(updateMemory, 2000);
 
     // INP Measurement (using Event Timing API if available)
     if ('PerformanceEventTiming' in window) {
-      const eventObserver = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) {
-          if ((entry as any).interactionId && entry.duration > 0) {
-            setMetrics(m => ({ ...m, inp: Math.round(entry.duration) }));
-          }
-        }
-      });
       try {
+        eventObserver = new PerformanceObserver((list) => {
+          if (!isMounted) return;
+          for (const entry of list.getEntries()) {
+            const e = entry as PerformanceEntry & { interactionId?: number };
+            if (e.interactionId && entry.duration > 0) {
+              if (isMounted) {
+                setMetrics(m => ({ ...m, inp: Math.round(entry.duration) }));
+              }
+            }
+          }
+        });
         eventObserver.observe({ entryTypes: ['event'] as any, buffered: true });
-      } catch {
-        // Event Timing API not supported
+      } catch (error) {
+        logger.warn('Event Timing API not supported', { error, component: 'MetricsDashboard' });
       }
     }
 
@@ -165,10 +237,31 @@ export function MetricsDashboard() {
 
     return () => {
       isMounted = false;
-      clearInterval(interval);
-      clearInterval(hfInterval);
-      cancelAnimationFrame(rafId);
-      observer.disconnect();
+      
+      // Clear all intervals
+      if (hfInterval) clearInterval(hfInterval);
+      if (memoryInterval) clearInterval(memoryInterval);
+      
+      // Clear timeout
+      if (loadingTimeout) clearTimeout(loadingTimeout);
+      
+      // Cancel animation frame
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      
+      // Abort pending fetch requests
+      if (hfAbortController) {
+        hfAbortController.abort();
+      }
+      
+      // Disconnect observers
+      if (clsObserver) {
+        clsObserver.disconnect();
+      }
+      if (eventObserver) {
+        eventObserver.disconnect();
+      }
+      
+      // Remove event listener
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);

@@ -13,50 +13,56 @@ jobs:
     defaults:
       run:
         working-directory: ./landing
-    
+
     steps:
-      - uses: actions/checkout@v4
-      
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: 'npm'
-          cache-dependency-path: package-lock.json
-      
+          node-version: "20"
+          cache: "npm"
+          # Path relative to repository root (monorepo: lockfile in landing/)
+          cache-dependency-path: landing/package-lock.json
+
       - name: Install dependencies
         run: npm ci
-        
+
       - name: Build and analyze
         run: |
           mkdir -p .next/analyze
           npm run analyze 2>&1 | tee .next/analyze/output.txt
+          # Generate a short summary for PR comment (analyzer writes client.html, not bundle-sizes.txt)
+          echo "Bundle analysis completed. Report: .next/analyze/client.html" > .next/analyze/bundle-sizes.txt
+          echo "" >> .next/analyze/bundle-sizes.txt
+          echo "Build output (last 50 lines):" >> .next/analyze/bundle-sizes.txt
+          tail -50 .next/analyze/output.txt >> .next/analyze/bundle-sizes.txt
         env:
-          ANALYZE: true
-          NODE_OPTIONS: --max-old-space-size=4096
-          
+          ANALYZE: "true"
+          NODE_OPTIONS: "--max-old-space-size=4096"
+
       - name: Upload bundle analysis
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: bundle-analysis
-          path: |
-            landing/.next/analyze/
-            
+          path: landing/.next/analyze/
+
       - name: Get bundle size comment body
         id: get-comment-body
         if: github.event_name == 'pull_request' && success()
         run: |
           if [ -f .next/analyze/bundle-sizes.txt ]; then
-            body=$(cat .next/analyze/bundle-sizes.txt)
+            body=$(head -100 .next/analyze/bundle-sizes.txt)
             body="${body//'%'/'%25'}"
             body="${body//$'\n'/'%0A'}"
             body="${body//$'\r'/'%0D'}"
             echo "body=$body" >> $GITHUB_OUTPUT
           else
-            echo "body=Bundle analysis completed. Check artifacts for details." >> $GITHUB_OUTPUT
+            echo "body=Bundle analysis completed. Check artifacts for client.html report." >> $GITHUB_OUTPUT
           fi
-          
+
       - name: Find existing comment
         uses: peter-evans/find-comment@v3
         if: github.event_name == 'pull_request' && success()
@@ -64,7 +70,7 @@ jobs:
         with:
           issue-number: ${{ github.event.pull_request.number }}
           body-includes: "<!-- BUNDLE_ANALYSIS -->"
-          
+
       - name: Create or update bundle analysis comment
         uses: peter-evans/create-or-update-comment@v4
         if: github.event_name == 'pull_request' && success()
@@ -72,17 +78,16 @@ jobs:
           issue-number: ${{ github.event.pull_request.number }}
           body: |
             <!-- BUNDLE_ANALYSIS -->
-            ## 📦 Next.js Bundle Analysis
-            
+            ## Next.js Bundle Analysis
+
             ${{ steps.get-comment-body.outputs.body }}
-            
-            **Budget:** 200KB | **Status:** ${{ env.BUNDLE_STATUS }}
-            
+
+            **Budget:** 200KB (see package.json nextBundleAnalysis)
+
             <details>
             <summary>View full analysis report</summary>
-            
-            Download the full bundle analysis from the [Artifacts](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
-            
+
+            Download the `bundle-analysis` artifact from this [run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) and open `client.html`.
             </details>
           edit-mode: replace
           comment-id: ${{ steps.fc.outputs.comment-id }}

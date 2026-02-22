@@ -112,7 +112,7 @@ export function NeuralNetworkVisualizer() {
   );
 }
 
-function Neuron({ position, activation, layer }: any) {
+function Neuron({ position, activation, layer }: { position: THREE.Vector3Tuple | THREE.Vector3; activation: number; layer: number }) {
   const meshRef = useRef<THREE.Mesh>(null);
   
   const color = new THREE.Color().setHSL(0.6 - layer * 0.1, 0.8, 0.5);
@@ -138,26 +138,24 @@ function Neuron({ position, activation, layer }: any) {
   );
 }
 
-function DataFlowConnection({ start, end, activation }: any) {
+function DataFlowConnection({ start, end, activation }: { start: THREE.Vector3Tuple | THREE.Vector3; end: THREE.Vector3Tuple | THREE.Vector3; activation: number }) {
   const particleRef = useRef<THREE.Mesh>(null);
-  
+  const startV = useMemo(() => start instanceof THREE.Vector3 ? start.clone() : new THREE.Vector3().fromArray(start), [start]);
+  const endV = useMemo(() => end instanceof THREE.Vector3 ? end.clone() : new THREE.Vector3().fromArray(end), [end]);
+
   useFrame((state) => {
     if (!particleRef.current) return;
-    
-    // Animate particle along line based on activation
     const speed = 0.5 + activation * 2;
     const t = (state.clock.elapsedTime * speed) % 1;
-    
-    particleRef.current.position.lerpVectors(start, end, t);
+    particleRef.current.position.lerpVectors(startV, endV, t);
     particleRef.current.scale.setScalar(0.5 + activation);
   });
   
   const points = useMemo(() => [start, end], [start, end]);
-  
+
   return (
     <group>
       <Line points={points} color="#475569" lineWidth={1} transparent opacity={0.3} />
-      
       <mesh ref={particleRef} position={start}>
         <sphereGeometry args={[0.08, 16, 16]} />
         <meshBasicMaterial 

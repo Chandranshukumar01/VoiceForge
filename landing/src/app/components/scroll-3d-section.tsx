@@ -172,7 +172,7 @@ function OrbitingSatellite({ index }: { index: number }) {
   );
 }
 
-function ScrollFeatures({ scrollYProgress }: { scrollYProgress: any }) {
+function ScrollFeatures({ scrollYProgress }: { scrollYProgress: MotionValue<number> }) {
   const y1 = useTransform(scrollYProgress, [0.1, 0.3], [100, 0]);
   const y2 = useTransform(scrollYProgress, [0.3, 0.5], [100, 0]);
   const y3 = useTransform(scrollYProgress, [0.5, 0.7], [100, 0]);

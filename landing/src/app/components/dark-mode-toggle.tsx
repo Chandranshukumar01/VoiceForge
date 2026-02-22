@@ -1,7 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import { Moon, Sun } from 'lucide-react';
 
 export function DarkModeToggle() {
@@ -10,79 +9,55 @@ export function DarkModeToggle() {
 
   useEffect(() => {
     setMounted(true);
-    // Check system preference
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setIsDark(true);
-    }
+    const root = document.documentElement;
+    const dark = root.classList.contains('dark');
+    setIsDark(dark);
   }, []);
 
-  const toggle = () => {
-    setIsDark(!isDark);
-    // In a real app, this would toggle the class on document
-    document.documentElement.classList.toggle('dark');
+  const applyTheme = (dark: boolean) => {
+    const root = document.documentElement;
+    if (dark) {
+      root.classList.add('dark');
+      root.classList.remove('light');
+    } else {
+      root.classList.add('light');
+      root.classList.remove('dark');
+    }
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch {
+      // ignore
+    }
   };
 
-  if (!mounted) return null;
+  const toggleTheme = () => {
+    const newIsDark = !isDark;
+    setIsDark(newIsDark);
+    applyTheme(newIsDark);
+  };
 
-  return (
-    <motion.button
-      className="fixed bottom-6 right-6 z-50 w-12 h-12 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center shadow-lg hover:shadow-xl transition-shadow"
-      onClick={toggle}
-      whileHover={{ scale: 1.1 }}
-      whileTap={{ scale: 0.9 }}
-      aria-label="Toggle dark mode"
-    >
-      <AnimatePresence mode="wait">
-        {isDark ? (
-          <motion.div
-            key="moon"
-            initial={{ rotate: -90, opacity: 0 }}
-            animate={{ rotate: 0, opacity: 1 }}
-            exit={{ rotate: 90, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <Moon className="w-5 h-5 text-blue-400" />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="sun"
-            initial={{ rotate: 90, opacity: 0 }}
-            animate={{ rotate: 0, opacity: 1 }}
-            exit={{ rotate: -90, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <Sun className="w-5 h-5 text-yellow-400" />
-          </motion.div>
-        )}
-      </AnimatePresence>
-      
-      {/* Glow effect */}
-      <motion.div
-        className="absolute inset-0 rounded-full"
-        animate={{
-          boxShadow: isDark 
-            ? '0 0 20px rgba(59, 130, 246, 0.5)' 
-            : '0 0 20px rgba(251, 191, 36, 0.5)'
-        }}
-        transition={{ duration: 0.3 }}
+  if (!mounted) {
+    return (
+      <div
+        className="fixed top-4 right-4 z-50 h-10 w-10 rounded-full bg-slate-900/80 backdrop-blur border border-slate-700"
+        aria-hidden
       />
-    </motion.button>
-  );
-}
-
-// Animated theme background
-export function ThemeBackground() {
-  const [isDark, setIsDark] = useState(true);
+    );
+  }
 
   return (
-    <motion.div
-      className="fixed inset-0 -z-10 pointer-events-none"
-      animate={{
-        background: isDark 
-          ? 'radial-gradient(ellipse at top, #0f172a 0%, #020617 100%)'
-          : 'radial-gradient(ellipse at top, #f8fafc 0%, #e2e8f0 100%)'
-      }}
-      transition={{ duration: 0.5 }}
-    />
+    <button
+      type="button"
+      onClick={toggleTheme}
+      className="fixed top-4 right-4 z-50 w-10 h-10 bg-slate-900/80 dark:bg-slate-900/80 bg-white/80 backdrop-blur border border-slate-700 dark:border-slate-700 border-gray-300 rounded-full flex items-center justify-center hover:bg-slate-800 dark:hover:bg-slate-800 hover:bg-gray-100 transition-colors"
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+    >
+      {isDark ? (
+        <Sun className="w-4 h-4 text-yellow-400" aria-hidden />
+      ) : (
+        <Moon className="w-4 h-4 text-slate-600" aria-hidden />
+      )}
+    </button>
   );
 }

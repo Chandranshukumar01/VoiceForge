@@ -81,8 +81,7 @@ Create `.env.local`:
 # GitHub API (for repo stats)
 GITHUB_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
 
-# Vercel KV (global cache)
-KV_URL=redis://...
+# Vercel KV (global cache) - required for rate limiting and API cache
 KV_REST_API_URL=https://...
 KV_REST_API_TOKEN=xxxxxxxx
 
@@ -91,7 +90,12 @@ BLOB_READ_WRITE_TOKEN=vercel_blob_xxxxxxxx
 
 # Cron secret (for warmup jobs)
 CRON_SECRET=your-secret-key
+
+# Optional: CORS allowed origin (defaults to https://voiceforge.vercel.app)
+# ALLOWED_ORIGIN=https://your-domain.com
 ```
+
+Copy `.env.example` to `.env.local` and fill in values.
 
 ## Architecture
 

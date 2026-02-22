@@ -32,10 +32,13 @@ export function EasterEggs() {
   useEffect(() => {
     if (typeof window === 'undefined' || !('webkitSpeechRecognition' in window)) return;
     
-    const recognition = new (window as any).webkitSpeechRecognition();
+    const Recognition = window.webkitSpeechRecognition;
+    if (!Recognition) return;
+    const recognition = new Recognition();
     recognition.continuous = true;
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[event.results.length - 1][0].transcript.toLowerCase();
+    recognition.onresult = (event: { results: unknown }) => {
+      const results = event.results as { length: number; [index: number]: { [index: number]: { transcript: string } } };
+      const transcript = results[results.length - 1][0].transcript.toLowerCase();
       if (transcript.includes('voiceforge')) {
         trigger(patterns.heartbeat);
       }

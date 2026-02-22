@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import withBundleAnalyzer from '@next/bundle-analyzer';
 
 const nextConfig: NextConfig = {
   // Bundle analyzer - enabled via ANALYZE=true env var
@@ -26,6 +25,19 @@ const nextConfig: NextConfig = {
   // Partial Prerendering (PPR) - Static shell + dynamic streaming
   cacheComponents: true,
   
+  // Experimental optimizations for memory and bundle size (no features removed)
+  experimental: {
+    // Reduce build-time memory usage (Next.js 15+)
+    webpackMemoryOptimizations: true,
+    // Optimize package imports for better tree-shaking (smaller bundles, same features)
+    optimizePackageImports: [
+      'framer-motion',
+      'lucide-react',
+      '@react-three/fiber',
+      '@react-three/drei',
+    ],
+  },
+
   // Image optimization
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -49,9 +61,11 @@ const nextConfig: NextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'origin-when-cross-origin' },
+          // CSP is now handled by proxy.ts with nonce support
+          // This header is a fallback for static assets
           {
             key: 'Content-Security-Policy',
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.hf.space https://api.github.com https://*.huggingface.co https://raw.githack.com https://raw.githubusercontent.com https://cdn.jsdelivr.net; media-src 'self' blob:; frame-src 'self' https://*.hf.space https://my.spline.design; worker-src 'self' blob:;"
+            value: "default-src 'self'; script-src 'self' 'strict-dynamic' blob:; style-src 'self'; img-src 'self' data: https: blob:; font-src 'self' https://cdn.jsdelivr.net; connect-src 'self' https://*.hf.space https://api.github.com https://*.huggingface.co https://raw.githack.com https://raw.githubusercontent.com https://cdn.jsdelivr.net; media-src 'self' blob:; frame-src 'self' https://*.hf.space https://my.spline.design; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests;"
           },
           // Vercel Edge caching for static assets
           {
@@ -72,13 +86,9 @@ const nextConfig: NextConfig = {
     ];
   },
   
-  // Rewrites for HF Space and GitHub
+  // Rewrites (app/demo/page.tsx serves /demo; no rewrite for /demo)
   async rewrites() {
     return [
-      {
-        source: '/demo',
-        destination: 'https://huggingface.co/spaces/Chandranshukumar01/VoiceForge',
-      },
       {
         source: '/github',
         destination: 'https://github.com/Chandranshukumar01/VoiceForge',

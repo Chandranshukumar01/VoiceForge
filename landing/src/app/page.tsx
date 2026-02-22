@@ -19,7 +19,14 @@ import { GlitchText } from './components/glitch-text';
 import { MagneticText, MagneticButton2 } from './components/magnetic-text';
 import { RevealLines, RevealChars } from './components/reveal-text';
 import { SoundWave, CircularSoundWave, AudioVisualizer } from './components/sound-wave';
+import { ErrorBoundary } from './components/error-boundary';
 import { motion } from 'framer-motion';
+
+const HeavyFallback = () => (
+  <div className="flex items-center justify-center h-full min-h-[40vh] w-full bg-slate-900/80 rounded-lg text-slate-400 text-sm">
+    Component unavailable
+  </div>
+);
 
 // Dynamic imports to avoid SSR issues with React Three Fiber and React 19
 const SplineHero = nextDynamic(() => import('./components/spline-scene').then(m => ({ default: m.SplineHero })), {
@@ -72,7 +79,7 @@ function LoadingFallback() {
 function HomePageContent() {
   return (
     <>
-    <main className="bg-slate-950 text-white overflow-x-hidden relative">
+    <main id="main-content" tabIndex={-1} className="bg-slate-950 dark:bg-slate-950 bg-white text-white dark:text-white text-gray-900 overflow-x-hidden relative">
       <FloatingOrbs />
       
       {/* Hero Section with Video Background */}
@@ -175,53 +182,73 @@ function HomePageContent() {
       <TechStackSection />
 
       {/* Spline Hero - Dynamic import with SSR disabled */}
-      <Suspense fallback={<div className="h-screen w-full bg-slate-950" />}>
-        <SplineHero />
-      </Suspense>
-      
+      <ErrorBoundary fallback={<HeavyFallback />}>
+        <Suspense fallback={<div className="h-screen w-full bg-slate-950" />}>
+          <SplineHero />
+        </Suspense>
+      </ErrorBoundary>
+
       {/* Neural Network Section - Lazy loaded with canvas */}
-      <Suspense fallback={<SectionSkeleton />}>
-        <NeuralNetworkSection />
-      </Suspense>
-      
+      <ErrorBoundary fallback={<HeavyFallback />}>
+        <Suspense fallback={<SectionSkeleton />}>
+          <NeuralNetworkSection />
+        </Suspense>
+      </ErrorBoundary>
+
       {/* Audio Visualization Section - Lazy loaded with canvas */}
-      <Suspense fallback={<SectionSkeleton />}>
-        <AudioSection />
-      </Suspense>
-      
+      <ErrorBoundary fallback={<HeavyFallback />}>
+        <Suspense fallback={<SectionSkeleton />}>
+          <AudioSection />
+        </Suspense>
+      </ErrorBoundary>
+
       {/* 3D Navigation Section - Lazy loaded with heavy 3D component */}
-      <Suspense fallback={<SectionSkeleton />}>
-        <WorldSection />
-      </Suspense>
-      
+      <ErrorBoundary fallback={<HeavyFallback />}>
+        <Suspense fallback={<SectionSkeleton />}>
+          <WorldSection />
+        </Suspense>
+      </ErrorBoundary>
+
       {/* Features Grid - Lazy loaded */}
-      <Suspense fallback={<SectionSkeleton />}>
-        <FeaturesSection />
-      </Suspense>
-      
+      <ErrorBoundary fallback={<HeavyFallback />}>
+        <Suspense fallback={<SectionSkeleton />}>
+          <FeaturesSection />
+        </Suspense>
+      </ErrorBoundary>
+
       {/* CTA Section - Lazy loaded */}
-      <Suspense fallback={<SectionSkeleton />}>
-        <CTASection />
-      </Suspense>
+      <ErrorBoundary fallback={<HeavyFallback />}>
+        <Suspense fallback={<SectionSkeleton />}>
+          <CTASection />
+        </Suspense>
+      </ErrorBoundary>
 
       {/* Footer */}
-      <footer className="py-12 px-4 border-t border-slate-800 bg-slate-950 relative z-10">
+      <footer className="py-12 px-4 border-t border-slate-800 dark:border-slate-800 border-gray-200 bg-slate-950 dark:bg-slate-950 bg-white relative z-10">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-6">
-            <p className="text-slate-300 mb-4">I built this in public. Join me.</p>
+            <p className="text-slate-300 dark:text-slate-300 text-gray-700 mb-4">I built this in public. Join me.</p>
             <div className="flex justify-center gap-4 mb-6">
-              <GradientButton href="https://github.com/Chandranshukumar1/VoiceForge" variant="secondary" size="sm" icon={<Github className="w-4 h-4" />}>
+              <GradientButton href="https://github.com/Chandranshukumar01/VoiceForge" variant="secondary" size="sm" icon={<Github className="w-4 h-4" />}>
                 ⭐ Star on GitHub
               </GradientButton>
-              <GradientButton href="#" variant="secondary" size="sm">
+              <GradientButton 
+                href="https://twitter.com/voiceforge" 
+                variant="secondary" 
+                size="sm"
+              >
                 🐦 Follow Updates
               </GradientButton>
-              <GradientButton href="#" variant="secondary" size="sm">
+              <GradientButton 
+                href="https://discord.gg/voiceforge" 
+                variant="secondary" 
+                size="sm"
+              >
                 💬 Join Discord
               </GradientButton>
             </div>
           </div>
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-slate-500 text-sm">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4 text-slate-500 dark:text-slate-500 text-gray-600 text-sm">
             <div>
               MIT License • 209 Tests Passing • Built with ❤️ + ☕
             </div>

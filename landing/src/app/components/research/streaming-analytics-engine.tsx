@@ -551,15 +551,15 @@ export const StreamingAnalyticsEngine: React.FC<{
 
       {/* Algorithm Tabs */}
       <div className="flex gap-2 mb-4">
-        {[
+        {([
           { id: 'cms', label: 'Count-Min' },
           { id: 'hll', label: 'HyperLogLog' },
           { id: 'reservoir', label: 'Reservoir' },
           { id: 'tdigest', label: 'T-Digest' },
-        ].map((tab) => (
+        ] as const).map((tab) => (
           <button
             key={tab.id}
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => setActiveTab(tab.id)}
             className={`px-3 py-1 rounded text-sm transition-colors ${
               activeTab === tab.id
                 ? 'bg-blue-600 text-white'

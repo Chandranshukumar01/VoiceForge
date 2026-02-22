@@ -2,7 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react';
 
-const HF_SPACE_URL = 'https://lordofgaming-voiceforge-demo.hf.space';
+const DEFAULT_HF_SPACE_URL = 'https://lordofgaming-voiceforge-demo.hf.space';
+const HF_SPACE_URL = typeof process.env.NEXT_PUBLIC_HF_SPACE_URL === 'string' && process.env.NEXT_PUBLIC_HF_SPACE_URL
+  ? process.env.NEXT_PUBLIC_HF_SPACE_URL
+  : DEFAULT_HF_SPACE_URL;
 
 interface HFSpaceStatus {
   online: boolean;

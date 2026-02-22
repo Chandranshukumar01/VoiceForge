@@ -6,6 +6,7 @@ import { Mic, Square, Play, RotateCcw, Download, Share2, X, Loader2, ArrowLeft }
 import Link from 'next/link';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { useHFSpace } from '../hooks/use-hf-space';
+import { logger } from '@/lib/logger-client';
 
 // Loading fallback for Suspense
 function DemoLoading() {
@@ -132,7 +133,7 @@ function DemoContent() {
         setStage('results');
       }
     } catch (error) {
-      console.error('Processing error:', error);
+      logger.error('Processing error', error, { stage: 'processVoice' });
       setStage('idle');
     }
   };
@@ -153,7 +154,7 @@ function DemoContent() {
   ];
 
   return (
-    <main className="min-h-screen bg-slate-950 text-white p-4">
+    <main id="main-content" tabIndex={-1} className="min-h-screen bg-slate-950 text-white p-4">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8 pt-4">

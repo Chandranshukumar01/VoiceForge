@@ -63,7 +63,7 @@ export function useVoiceRecorder() {
       streamRef.current = stream;
 
       // Create audio context for visualization
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
       audioContextRef.current = audioContext;
 
       const source = audioContext.createMediaStreamSource(stream);

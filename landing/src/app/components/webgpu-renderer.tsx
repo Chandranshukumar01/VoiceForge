@@ -12,7 +12,7 @@ function WebGPUDetector({ children }: { children: React.ReactNode }) {
     const checkWebGPU = async () => {
       if (typeof window !== 'undefined') {
         try {
-          const adapter = await (navigator as any).gpu?.requestAdapter();
+          const adapter = await navigator.gpu?.requestAdapter();
           setSupported(!!adapter);
         } catch {
           setSupported(false);

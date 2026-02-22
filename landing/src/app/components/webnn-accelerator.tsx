@@ -23,9 +23,9 @@ export function WebNNAccelerator() {
   useEffect(() => {
     const detectAcceleration = async () => {
       // Check WebNN API (Chrome 131+ experimental)
-      if ('ml' in navigator) {
+      if ('ml' in navigator && navigator.ml) {
         try {
-          const ml = (navigator as any).ml;
+          const ml = navigator.ml;
           const context = await ml.createContext({
             devicePreference: 'gpu',
           });
@@ -44,9 +44,9 @@ export function WebNNAccelerator() {
       }
 
       // Check WebGPU
-      if ('gpu' in navigator) {
+      if (navigator.gpu) {
         try {
-          const adapter = await (navigator as any).gpu.requestAdapter();
+          const adapter = await navigator.gpu.requestAdapter();
           if (adapter) {
             setStatus({
               supported: true,
