@@ -84,3 +84,6 @@ opencv-python-headless
 # Testing
 pytest>=7.4.4
 pytest-asyncio>=0.23.3
+
+# Translation Options
+argostranslate>=1.9
