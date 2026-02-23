@@ -9,8 +9,12 @@ import sys
 import time
 from pathlib import Path
 
-# Add backend to path
-sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
+# Add backend to path if not already available
+# In HF Spaces, the 'app' folder (from backend/app) is copied to the root
+if not (Path(__file__).parent / "app").exists():
+    sys.path.insert(0, str(Path(__file__).parent.parent / "backend"))
+else:
+    sys.path.insert(0, str(Path(__file__).parent))
 
 from app.core.tier_config import get_current_config, get_tier_info
 
@@ -118,52 +122,54 @@ if services.get('tts'):
     except Exception as e:
         print(f"⚠️ TTS warm-up failed (will warm on first request): {e}")
 
+# Dark theme matching VoiceForge Pro
+VOICEFORGE_THEME = gr.themes.Soft(
+    primary_hue="cyan",
+    secondary_hue="blue",
+    neutral_hue="slate",
+).set(
+    body_background_fill="*neutral_950",
+    body_background_fill_dark="*neutral_950",
+    background_fill_primary="*neutral_900",
+    background_fill_primary_dark="*neutral_900",
+    background_fill_secondary="*neutral_800",
+    background_fill_secondary_dark="*neutral_800",
+    button_primary_background_fill="*primary_600",
+    button_primary_background_fill_dark="*primary_600",
+    button_primary_text_color="white",
+    button_secondary_background_fill="*neutral_700",
+    button_secondary_background_fill_dark="*neutral_700",
+    border_color_accent="*primary_500",
+    border_color_accent_dark="*primary_500",
+    body_text_color="*neutral_100",
+    body_text_color_dark="*neutral_100",
+    block_title_text_color="*neutral_100",
+    block_title_text_color_dark="*neutral_100",
+)
+
+VOICEFORGE_CSS = """
+    .gradio-container {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
+    }
+    .tabitem {
+        background: rgba(30, 41, 59, 0.8) !important;
+        border: 1px solid rgba(0, 240, 255, 0.2) !important;
+        border-radius: 12px !important;
+    }
+    button.primary {
+        background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%) !important;
+        border: none !important;
+        box-shadow: 0 4px 15px rgba(8, 145, 178, 0.3) !important;
+    }
+    button.primary:hover {
+        box-shadow: 0 6px 20px rgba(8, 145, 178, 0.5) !important;
+        transform: translateY(-1px);
+    }
+"""
+
 # Build Gradio interface
 def create_demo():
-    # Dark theme matching VoiceForge Pro
-    theme = gr.themes.Soft(
-        primary_hue="cyan",
-        secondary_hue="blue",
-        neutral_hue="slate",
-    ).set(
-        body_background_fill="*neutral_950",
-        body_background_fill_dark="*neutral_950",
-        background_fill_primary="*neutral_900",
-        background_fill_primary_dark="*neutral_900",
-        background_fill_secondary="*neutral_800",
-        background_fill_secondary_dark="*neutral_800",
-        button_primary_background_fill="*primary_600",
-        button_primary_background_fill_dark="*primary_600",
-        button_primary_text_color="white",
-        button_secondary_background_fill="*neutral_700",
-        button_secondary_background_fill_dark="*neutral_700",
-        border_color_accent="*primary_500",
-        border_color_accent_dark="*primary_500",
-        body_text_color="*neutral_100",
-        body_text_color_dark="*neutral_100",
-        block_title_text_color="*neutral_100",
-        block_title_text_color_dark="*neutral_100",
-    )
-    
-    with gr.Blocks(title="VoiceForge Demo", theme=theme, css="""
-        .gradio-container {
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;
-        }
-        .tabitem {
-            background: rgba(30, 41, 59, 0.8) !important;
-            border: 1px solid rgba(0, 240, 255, 0.2) !important;
-            border-radius: 12px !important;
-        }
-        button.primary {
-            background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%) !important;
-            border: none !important;
-            box-shadow: 0 4px 15px rgba(8, 145, 178, 0.3) !important;
-        }
-        button.primary:hover {
-            box-shadow: 0 6px 20px rgba(8, 145, 178, 0.5) !important;
-            transform: translateY(-1px);
-        }
-    """) as demo:
+    with gr.Blocks(title="VoiceForge Demo") as demo:
         gr.Markdown("""
 <div align="center">
 
@@ -282,4 +288,4 @@ The following features are **not available** in this demo due to resource constr
 
 if __name__ == "__main__":
     demo = create_demo()
-    demo.launch(server_name="0.0.0.0", server_port=7860, theme=gr.themes.Soft())
+    demo.launch(server_name="0.0.0.0", server_port=7860, theme=VOICEFORGE_THEME, css=VOICEFORGE_CSS)
