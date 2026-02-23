@@ -87,3 +87,7 @@ pytest-asyncio>=0.23.3
 
 # Translation Options
 argostranslate>=1.9
+
+# Emotion Engine Supplements
+funasr>=1.0
+modelscope>=1.14.0

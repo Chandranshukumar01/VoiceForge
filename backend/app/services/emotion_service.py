@@ -25,44 +25,147 @@ class UnifiedEmotionService:
         """Lazy load ConvNeXt FER+ model"""
         if self._visual_engine is None:
             logger.info("🔥 Loading ConvNeXt Emotion Engine (Visual)...")
-            self._visual_engine = load_emotion_engine(device=self.device)
+            self._visual_engine = load_emotion_engine()
             logger.info("✅ Visual Emotion Engine loaded")
 
     def _load_audio_engine(self):
         """Lazy load Emotion2Vec/C2SER model"""
         if self._audio_engine is None:
             logger.info("🔥 Loading Emotion2Vec Engine (Audio)...")
-            # Placeholder for Emotion2Vec/C2SER loading
-            self._audio_engine = "emotion2vec_placeholder"
-            logger.info("✅ Audio Emotion Engine loaded")
+            try:
+                from funasr import AutoModel
+                self._audio_engine = AutoModel(
+                    model="iic/emotion2vec_base",
+                    trust_remote_code=True,
+                    log_level="error",
+                )
+                logger.info("✅ Audio Emotion Engine loaded")
+            except Exception as e:
+                logger.error(f"Failed to load Emotion2Vec: {e}")
+                self._audio_engine = None
 
     async def analyze_multimodal(self, video_path: str = None, audio_path: str = None, text: str = None) -> Dict[str, Any]:
         """
         Perform multimodal emotion fusion.
         """
         results = {}
+        confidences = []
+        emotions_detected = []
         
+        # 1. Visual Inference
         if video_path:
             self._load_visual_engine()
-            # 1. Extract frames
-            # 2. Run ConvNeXt inference
-            results["visual"] = {"dominant": "happy", "confidence": 0.85} # Placeholder
+            if self._visual_engine:
+                try:
+                    import cv2
+                    from app.models.emotion_convnext import predict_emotion
+                    from torchvision import transforms
+                    
+                    # Extract single frame (simplification for testing)
+                    cap = cv2.VideoCapture(video_path)
+                    ret, frame = cap.read()
+                    cap.release()
+                    
+                    if ret:
+                        # Convert to PIL and preprocess
+                        from PIL import Image
+                        image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+                        
+                        preprocess = transforms.Compose([
+                            transforms.Resize(256),
+                            transforms.CenterCrop(224),
+                            transforms.ToTensor(),
+                            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
+                        ])
+                        
+                        input_tensor = preprocess(image)
+                        emotion, conf = predict_emotion(self._visual_engine, input_tensor)
+                        
+                        results["visual"] = {"dominant": emotion, "confidence": float(conf)}
+                        confidences.append(float(conf))
+                        emotions_detected.append(emotion)
+                    else:
+                        results["visual"] = {"error": "Could not read frame"}
+                except Exception as e:
+                    logger.error(f"Visual inference failed: {e}")
+                    results["visual"] = {"error": str(e)}
             
+        # 2. Audio Inference
         if audio_path:
             self._load_audio_engine()
-            # 1. Run Emotion2Vec/C2SER inference
-            results["audio"] = {"dominant": "neutral", "confidence": 0.92} # Placeholder
+            if self._audio_engine:
+                try:
+                    # FunASR Inference
+                    res = self._audio_engine.generate(audio_path, output_dir=None)
+                    if res and len(res) > 0 and 'labels' in res[0]:
+                        labels = res[0]['labels']
+                        scores = res[0]['scores']
+                        
+                        if labels and len(scores) > 0:
+                            # Map emotion2vec labels to standard 7 classes if necessary
+                            # E2V labels: angry, happy, neutral, sad, unknown
+                            max_idx = np.argmax(scores)
+                            emotion = labels[max_idx].lower()
+                            conf = float(scores[max_idx])
+                            
+                            results["audio"] = {"dominant": emotion, "confidence": conf}
+                            confidences.append(conf)
+                            emotions_detected.append(emotion)
+                        else:
+                            results["audio"] = {"dominant": "neutral", "confidence": 0.0, "note": "No emotion features detected in audio"}
+                except Exception as e:
+                    logger.error(f"Audio inference failed: {e}")
+                    results["audio"] = {"error": str(e)}
             
+        # 3. Text Inference
         if text:
-            # Semantic analysis via NLP
-            results["text"] = {"sentiment": "positive", "score": 0.78} # Placeholder
+            try:
+                from textblob import TextBlob
+                blob = TextBlob(text)
+                polarity = blob.sentiment.polarity
+                
+                # Naive mapping: polarity < -0.2 (sad/angry), > 0.2 (happy), else neutral
+                if polarity > 0.2:
+                    emotion = "happy"
+                elif polarity < -0.2:
+                    emotion = "sad" # or angry
+                else:
+                    emotion = "neutral"
+                    
+                conf = min(abs(polarity) * 2 + 0.3, 0.95) # Heuristic confidence
+                
+                results["text"] = {"sentiment": emotion, "score": float(conf)}
+                confidences.append(float(conf))
+                emotions_detected.append(emotion)
+            except Exception as e:
+                logger.error(f"Text inference failed: {e}")
+                results["text"] = {"error": str(e)}
             
-        # Fusion logic (Late fusion)
-        results["fused"] = {
-            "dominant": results.get("visual", {}).get("dominant", "neutral"),
-            "confidence": 0.88,
-            "discrepancy_detected": False
-        }
+        # 4. Fusion logic (Weighted average/voting)
+        if emotions_detected:
+            from collections import defaultdict
+            weights = defaultdict(float)
+            
+            for em, conf in zip(emotions_detected, confidences):
+                weights[em] += conf
+                
+            dominant_emotion = max(weights.items(), key=lambda x: x[1])[0]
+            avg_conf = sum(confidences) / len(confidences)
+            
+            # Check for conflicting strong signals (>0.7 confidence but different emotions)
+            discrepancy = len(set(emotions_detected)) > 1 and all(c > 0.6 for c in confidences)
+            
+            results["fused"] = {
+                "dominant": dominant_emotion,
+                "confidence": round(avg_conf, 2),
+                "discrepancy_detected": discrepancy
+            }
+        else:
+             results["fused"] = {
+                "dominant": "neutral",
+                "confidence": 0.0,
+                "discrepancy_detected": False
+            }
         
         return results
 
