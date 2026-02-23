@@ -36,7 +36,7 @@ class AdaptiveModelManager:
         profiles = {
             "high_end": "large-v3-turbo",
             "mid_range": "medium",
-            "cpu_optimized": "small",
+            "cpu_optimized": "large-v3-turbo",
             "edge": "tiny"
         }
         return profiles[self.hardware_profile]

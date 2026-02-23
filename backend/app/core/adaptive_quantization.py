@@ -122,10 +122,9 @@ class AdaptiveQuantizationManager:
             backend="llama-cpp",
         ),
         "cpu_optimized": QuantizationProfile(
-            format=QuantizationFormat.GGUF,
-            bits=4,
-            qtype="Q4_K_M",
-            backend="llama-cpp",
+            format=QuantizationFormat.INT8,
+            bits=8,
+            backend="auto",
         ),
         "cpu_standard": QuantizationProfile(
             format=QuantizationFormat.GGUF,
@@ -135,8 +134,8 @@ class AdaptiveQuantizationManager:
         ),
         "edge_device": QuantizationProfile(
             format=QuantizationFormat.GGUF,
-            bits=3,
-            qtype="Q3_K_S",  # Smallest viable
+            bits=4,
+            qtype="Q4_K_M",  # 2026 SotA for edge
             backend="llama-cpp",
         ),
     }

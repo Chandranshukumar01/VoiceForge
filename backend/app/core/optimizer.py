@@ -36,7 +36,11 @@ class SelfOptimizingSystem:
 
             if cpu > 90:
                 logger.info("🐢 High CPU load. Reducing concurrent batch sizes.")
-                # Logic to reduce max_batch_size in Inference Engines
+                try:
+                    from app.core.batching_engine import get_batching_engine
+                    get_batching_engine().adaptive_batcher.reduce_batch_size()
+                except ImportError:
+                    pass
 
             await asyncio.sleep(self.optimization_interval)
 

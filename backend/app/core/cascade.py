@@ -19,8 +19,9 @@ class ModelCascade:
         """
         Try models from small to large, exit early if confidence is high.
         """
-        # Cascade levels: base -> small -> large
-        cascade_models = ["base", "small", "large-v3-turbo"]
+        # Cascade levels: tiny -> base -> small -> large
+        cascade_models = ["tiny", "base", "small", "large-v3-turbo"]
+        self.thresholds = [0.95, 0.90, 0.85, 0.80]
 
         for i, model_size in enumerate(cascade_models):
             logger.info(f"🔍 Cascade Stage {i}: Trying {model_size}...")

@@ -108,7 +108,7 @@ TIER_CONFIGS = {
         name="Demo Mode",
         description="Limited demo for Hugging Face Spaces and low-resource environments",
         
-        stt_model=WHISPER_MODELS["distil"],  # Fast on CPU
+        stt_model=WHISPER_MODELS["large"],  # Fast + highly accurate on CPU
         stt_enabled=True,
         
         tts_model="hexgrad/Kokoro-82M",

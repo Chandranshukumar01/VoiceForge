@@ -30,7 +30,7 @@ class ScalingPolicy:
     """Scaling policy configuration"""
     strategy: ScalingStrategy = ScalingStrategy.HYBRID
     min_workers: int = 2
-    max_workers: int = 16
+    max_workers: int = 2
     scale_up_threshold: float = 0.75    # Scale up when metric > 75%
     scale_down_threshold: float = 0.25  # Scale down when metric < 25%
     scale_up_cooldown: int = 60        # Seconds between scale-up
