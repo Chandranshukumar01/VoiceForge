@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     # Application
     app_name: str = "VoiceForge Universal"
     app_version: str = "4.0.0"
-    debug: bool = True  # Enabled for WebSocket testing
+    debug: bool = False  # Set via VOICEFORGE_DEBUG env var; False in production
     
     # API Server
     api_host: str = "0.0.0.0"

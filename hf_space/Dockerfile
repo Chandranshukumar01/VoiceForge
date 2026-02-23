@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -8,11 +8,12 @@ ENV HF_HOME=/tmp/huggingface
 ENV TRANSFORMERS_CACHE=/tmp/transformers
 ENV TORCH_HOME=/tmp/torch
 
-# Install system dependencies
+# Install system dependencies (wget needed for model baking)
 RUN apt-get update && apt-get install -y \
     ffmpeg \
     libsndfile1 \
     git \
+    wget \
     && rm -rf /var/lib/apt/lists/*
 
 # Set working directory
