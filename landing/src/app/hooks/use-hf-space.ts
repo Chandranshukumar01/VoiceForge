@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { Client } from '@gradio/client';
 
-const DEFAULT_HF_SPACE_URL = 'https://lordofgaming-voiceforge-demo.hf.space';
+const DEFAULT_HF_SPACE_URL = 'https://chandranshukumar01-voiceforge.hf.space';
 const HF_SPACE_URL = typeof process.env.NEXT_PUBLIC_HF_SPACE_URL === 'string' && process.env.NEXT_PUBLIC_HF_SPACE_URL
   ? process.env.NEXT_PUBLIC_HF_SPACE_URL
   : DEFAULT_HF_SPACE_URL;
@@ -18,18 +19,18 @@ interface VoiceProcessingResult {
   emotion: string;
   emotion_scores: Record<string, number>;
   tts_url?: string;
+  debug_info?: string;
 }
 
 export function useHFSpace() {
   const [status, setStatus] = useState<HFSpaceStatus>({
     online: true,
-    latency: 45,
-    lastChecked: null as unknown as Date, // Will be set in useEffect
+    latency: 0,
+    lastChecked: null as unknown as Date,
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Set actual date on client side only (after mount)
   useEffect(() => {
     setStatus(prev => ({
       ...prev,
@@ -37,30 +38,28 @@ export function useHFSpace() {
     }));
   }, []);
 
-  // Check HF Space health
   const checkHealth = useCallback(async () => {
     try {
       const start = performance.now();
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 5000);
-      
-      const response = await fetch(`${HF_SPACE_URL}/health`, {
-        method: 'GET',
-        signal: controller.signal,
-        mode: 'cors',
-      });
-      
-      clearTimeout(timeoutId);
+
+      // We wrap the Client.connect in a promise race to enforce a hard timeout
+      const timeoutPromise = new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Connection timeout')), 8000)
+      );
+
+      const connectPromise = Client.connect(HF_SPACE_URL);
+      await Promise.race([connectPromise, timeoutPromise]);
+
       const latency = Math.round(performance.now() - start);
-      
+
       setStatus({
-        online: response.ok,
+        online: true,
         latency,
         lastChecked: new Date(),
       });
-      
-      return response.ok;
+      return true;
     } catch (err) {
+      console.warn("HF Space check failed. It might be sleeping or unavailable.", err);
       setStatus({
         online: false,
         latency: 0,
@@ -70,14 +69,12 @@ export function useHFSpace() {
     }
   }, []);
 
-  // Poll health every 30 seconds
   useEffect(() => {
     checkHealth();
-    const interval = setInterval(checkHealth, 30000);
+    const interval = setInterval(checkHealth, 45000);
     return () => clearInterval(interval);
   }, [checkHealth]);
 
-  // Process voice recording
   const processVoice = useCallback(async (
     audioBlob: Blob,
     onProgress?: (stage: string) => void
@@ -86,44 +83,42 @@ export function useHFSpace() {
     setError(null);
 
     try {
+      onProgress?.('connecting');
+      const client = await Client.connect(HF_SPACE_URL);
+
       onProgress?.('uploading');
-      
-      // Create form data
-      const formData = new FormData();
-      formData.append('audio', audioBlob, 'recording.webm');
-      
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000);
-      
-      onProgress?.('transcribing');
-      
-      const response = await fetch(`${HF_SPACE_URL}/predict`, {
-        method: 'POST',
-        body: formData,
-        signal: controller.signal,
-        mode: 'cors',
-      });
-      
-      clearTimeout(timeoutId);
-      
-      if (!response.ok) {
-        throw new Error(`Server error: ${response.status}`);
-      }
-      
+
+      // Gradio expects a file object
+      const audioFile = new File([audioBlob], "recording.webm", { type: "audio/webm" });
+
       onProgress?.('analyzing');
-      
-      const result = await response.json();
-      
+      const response = await client.predict("/transcribe", {
+        audio_file: audioFile,
+      });
+
       onProgress?.('complete');
-      
+
+      // Response format from app.py: return text, f"Language: {lang} | Time: {proc_time:.2f}s"
+      // Gradio client returns { data: [text, info_string] }
+      let transcriptionText = "Transcription failed";
+      let debugInfo = "";
+
+      if (response && response.data && Array.isArray(response.data)) {
+        transcriptionText = response.data[0] as string;
+        debugInfo = response.data[1] as string;
+      }
+
       return {
-        transcription: result.transcription || '',
-        emotion: result.emotion || 'neutral',
-        emotion_scores: result.emotion_scores || {},
-        tts_url: result.tts_url,
+        transcription: transcriptionText,
+        // The demo CPU tier doesn't support complex emotion detection natively,
+        // so we hardcode a valid return here to prevent UI layer crashes.
+        emotion: 'neutral',
+        emotion_scores: {},
+        debug_info: debugInfo
       };
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      console.error(err);
+      const errorMessage = err instanceof Error ? err.message : 'Failed to connect to Hugging Face Space. It might be waking up.';
       setError(errorMessage);
       return null;
     } finally {

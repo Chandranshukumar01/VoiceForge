@@ -16,6 +16,7 @@
     "showDetails": true
   },
   "dependencies": {
+    "@gradio/client": "^2.0.4",
     "@huggingface/transformers": "^3.8.1",
     "@react-three/drei": "^10.0.0",
     "@react-three/fiber": "^9.0.0",

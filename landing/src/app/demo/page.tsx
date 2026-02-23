@@ -28,20 +28,21 @@ function DemoContent() {
     transcription: string;
     emotion: string;
     emotion_scores: Record<string, number>;
+    debug_info?: string;
   } | null>(null);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const { 
-    isRecording, 
-    recordingTime, 
-    audioBlob, 
-    analyzerData, 
+  const {
+    isRecording,
+    recordingTime,
+    audioBlob,
+    analyzerData,
     error: recorderError,
     permissionStatus,
-    startRecording, 
-    stopRecording, 
-    resetRecording 
+    startRecording,
+    stopRecording,
+    resetRecording
   } = useVoiceRecorder();
 
   const {
@@ -60,7 +61,7 @@ function DemoContent() {
     if (!ctx) return;
 
     const dataArray = Array.isArray(analyzerData) ? analyzerData : Array.from(analyzerData as unknown as Iterable<number>);
-    
+
     const draw = () => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.beginPath();
@@ -123,12 +124,13 @@ function DemoContent() {
       setAudioUrl(audioUrl);
 
       const response = await processVoice(audioBlob);
-      
+
       if (response) {
         setResult({
           transcription: response.transcription || 'No transcription available',
           emotion: response.emotion || 'neutral',
           emotion_scores: response.emotion_scores || {},
+          debug_info: response.debug_info,
         });
         setStage('results');
       }
@@ -158,8 +160,8 @@ function DemoContent() {
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8 pt-4">
-          <Link 
-            href="/" 
+          <Link
+            href="/"
             className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -177,10 +179,10 @@ function DemoContent() {
               </div>
               <h2 className="text-2xl font-bold mb-4">Try Voice AI Demo</h2>
               <p className="text-slate-400 mb-8 max-w-md mx-auto">
-                Record your voice and see AI transcribe it and detect emotions in real-time. 
+                Record your voice and see AI transcribe it and detect emotions in real-time.
                 All processing happens locally or via HF Space.
               </p>
-              
+
               {permissionStatus === 'denied' ? (
                 <div className="text-red-400 mb-4">
                   Microphone access denied. Please enable it in your browser settings.
@@ -194,7 +196,7 @@ function DemoContent() {
                   Start Recording
                 </button>
               )}
-              
+
               {recorderError && (
                 <div className="text-red-400 mt-4 text-sm">{recorderError}</div>
               )}
@@ -212,14 +214,14 @@ function DemoContent() {
               <p className="text-4xl font-mono text-blue-400 mb-8">
                 {Math.floor(recordingTime / 60)}:{String(recordingTime % 60).padStart(2, '0')}
               </p>
-              
+
               <canvas
                 ref={canvasRef}
                 width={600}
                 height={100}
                 className="w-full max-w-md mx-auto mb-8 rounded-lg bg-slate-800/50"
               />
-              
+
               <button
                 onClick={stopRecording}
                 className="flex items-center gap-2 px-8 py-4 bg-red-500 hover:bg-red-600 rounded-full mx-auto transition-colors"
@@ -237,14 +239,13 @@ function DemoContent() {
               </div>
               <h2 className="text-2xl font-bold mb-4">Processing...</h2>
               <p className="text-slate-400 mb-8">{processingSteps[processingStep]}</p>
-              
+
               <div className="flex justify-center gap-2">
                 {processingSteps.map((_, i) => (
                   <div
                     key={i}
-                    className={`w-2 h-2 rounded-full transition-colors ${
-                      i <= processingStep ? 'bg-purple-400' : 'bg-slate-700'
-                    }`}
+                    className={`w-2 h-2 rounded-full transition-colors ${i <= processingStep ? 'bg-purple-400' : 'bg-slate-700'
+                      }`}
                   />
                 ))}
               </div>
@@ -268,7 +269,14 @@ function DemoContent() {
 
               {/* Transcription */}
               <div className="bg-slate-800/50 rounded-xl p-6 mb-6">
-                <h3 className="text-sm font-semibold text-slate-400 uppercase mb-3">Transcription</h3>
+                <div className="flex justify-between items-center mb-3">
+                  <h3 className="text-sm font-semibold text-slate-400 uppercase">Transcription</h3>
+                  {result.debug_info && (
+                    <span className="text-xs text-blue-400 bg-blue-500/10 px-2 py-1 rounded">
+                      {result.debug_info}
+                    </span>
+                  )}
+                </div>
                 <p className="text-lg leading-relaxed">{result.transcription}</p>
               </div>
 
@@ -286,7 +294,7 @@ function DemoContent() {
                   </span>
                   <span className="text-xl capitalize">{result.emotion}</span>
                 </div>
-                
+
                 {Object.entries(result.emotion_scores).length > 0 && (
                   <div className="space-y-2">
                     {Object.entries(result.emotion_scores)

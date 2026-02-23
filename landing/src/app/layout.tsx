@@ -89,6 +89,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning className="dark">
       <head>
         <ThemeScript />
+        <JsonLd />
       </head>
       <body
         className={`${inter.variable} antialiased bg-slate-950 dark:bg-slate-950 bg-white text-white dark:text-white text-gray-900`}

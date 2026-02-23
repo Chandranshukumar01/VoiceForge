@@ -19,14 +19,19 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 # Copy requirements first for better caching
-COPY requirements.txt .
+COPY hf_space/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
-COPY . .
+# Copy backend core modules needed for tier config
+COPY backend/app ./app
 
-# Expose port
+# Copy application code from hf_space
+COPY hf_space/. .
+
+# Set environment variables for Gradio
+ENV GRADIO_SERVER_NAME="0.0.0.0"
+ENV GRADIO_SERVER_PORT=7860
+
 EXPOSE 7860
 
-# Run the application
 CMD ["python", "app.py"]
