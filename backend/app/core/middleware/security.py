@@ -36,7 +36,7 @@ class SecurityMiddleware(BaseHTTPMiddleware):
         
         # Rate limiting check
         client_ip = request.client.host if request.client else "unknown"
-        if not security.check_rate_limit(f"ip:{client_ip}", max_requests=1000, window_seconds=60):
+        if not security.check_rate_limit(f"ip:{client_ip}", max_requests=100, window_seconds=60):
             logger.warning(f"Rate limit exceeded for {client_ip}")
             return JSONResponse(
                 status_code=429,

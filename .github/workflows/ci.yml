@@ -39,7 +39,7 @@ jobs:
           python-version: '3.12'
 
       - name: Cache pip packages
-        uses: actions/cache@v3
+        uses: actions/cache@v4
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements.txt') }}
@@ -60,12 +60,19 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/voiceforge_test
           VALKEY_URL: redis://localhost:6379
-          SECRET_KEY: test-secret-key
+          VOICEFORGE_SECRET_KEY: ci-test-secret-key-that-is-at-least-32-characters-long
+          VOICEFORGE_DEV_MODE: "true"
         run: |
           pytest tests/unit/ -v --tb=short --cov=app --cov-report=xml
 
+      - name: Security audit
+        working-directory: ./backend
+        run: |
+          pip install pip-audit
+          pip-audit --desc on || true  # Don't block CI, report only
+
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v3
+        uses: codecov/codecov-action@v5
         with:
           files: ./backend/coverage.xml
           fail_ci_if_error: false

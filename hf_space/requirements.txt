@@ -4,7 +4,7 @@
 # Core framework
 fastapi>=0.104.0
 uvicorn[standard]>=0.24.0
-gradio>=4.0.0
+gradio>=5.0.0,<6.0.0
 
 # TTS - Kokoro (lightweight, works great on CPU)
 kokoro>=0.3.0
@@ -12,9 +12,7 @@ soundfile>=0.12.1
 
 # STT - Whisper (CPU-compatible versions)
 # Using faster-whisper for better CPU performance
-faster-whisper>=0.10.0
-# Alternative: Use tiny/base models only
-openai-whisper>=20231117
+faster-whisper>=1.1.0
 
 # Audio processing
 librosa>=0.10.1
@@ -22,7 +20,7 @@ numpy>=1.24.0
 scipy>=1.11.0
 
 # ML utilities (CPU versions)
-torch>=2.1.0
+torch>=2.1.0,<2.5.0
 # Note: Hugging Face Spaces will install CPU-only PyTorch
 # No CUDA dependencies
 
@@ -38,3 +36,6 @@ psutil>=5.9.0
 # - No TTS with GPU requirements (XTTS, etc.)
 # - No large emotion models
 # - No voice cloning libraries
+
+# ONNX Runtime for Kokoro INT8 quantization
+onnxruntime>=1.17.0
