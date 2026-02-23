@@ -183,3 +183,6 @@ diag_traceback.txt
 
 # Local Netlify folder
 .netlify
+ 
+ # Hugging Face Space local audit (redundant code)
+ hf_space/app/
