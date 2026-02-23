@@ -2,14 +2,46 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { geolocation } from '@vercel/functions';
 import { randomUUID } from 'crypto';
+import { Redis } from '@upstash/redis';
 
 export const config = {
-    matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+    // Allow /api to be intercepted for edge caching
+    matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 };
 
-export default function proxy(request: NextRequest) {
+const redis = process.env.KV_REST_API_URL
+    ? new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN || '' })
+    : null;
+
+export default async function proxy(request: NextRequest) {
     const start = Date.now();
     const geo = geolocation(request);
+
+    // EDGE-FIRST CACHING: Intercept STT requests
+    const pathname = request.nextUrl.pathname;
+    if (pathname === '/api/transcribe' && request.method === 'POST') {
+        const audioHash = request.headers.get('X-Audio-Hash');
+        if (audioHash && redis) {
+            try {
+                const cachedStr = await redis.get<string>(`stt:${audioHash}`);
+                if (cachedStr) {
+                    // Cache HIT! Eager return from Edge, bypassing lambda/backend entirely.
+                    const cachedResult = typeof cachedStr === 'string' ? JSON.parse(cachedStr) : cachedStr;
+                    return NextResponse.json({
+                        ...cachedResult,
+                        debug_info: `Edge Cache HIT (<50ms) | Tier: KV Redis | Time: ${Date.now() - start}ms`
+                    }, {
+                        headers: {
+                            'X-Cache': 'HIT',
+                            'X-Edge-Latency': `${Date.now() - start}ms`
+                        }
+                    });
+                }
+            } catch (err) {
+                console.error("Redis lookup failed in Edge", err);
+            }
+        }
+    }
 
     // Generate CSP nonce for this request (cryptographically secure)
     const nonce = Buffer.from(randomUUID()).toString('base64');

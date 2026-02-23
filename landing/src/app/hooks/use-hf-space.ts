@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Client } from '@gradio/client';
+import { hashBlob } from '@/lib/hash';
 
 const DEFAULT_HF_SPACE_URL = 'https://chandranshukumar01-voiceforge.hf.space';
 const HF_SPACE_URL = typeof process.env.NEXT_PUBLIC_HF_SPACE_URL === 'string' && process.env.NEXT_PUBLIC_HF_SPACE_URL
@@ -83,6 +84,26 @@ export function useHFSpace() {
     setError(null);
 
     try {
+      // 1. Hash the audio
+      onProgress?.('checking cache');
+      const audioHash = await hashBlob(audioBlob);
+
+      // 2. Check Edge Cache eagerly via proxy.ts intercept
+      try {
+        const cacheCheck = await fetch('/api/transcribe', {
+          method: 'POST',
+          headers: { 'X-Audio-Hash': audioHash }
+        });
+
+        if (cacheCheck.ok && cacheCheck.headers.get('X-Cache') === 'HIT') {
+          const cachedResult = await cacheCheck.json();
+          onProgress?.('complete');
+          return cachedResult as VoiceProcessingResult;
+        }
+      } catch (cacheErr) {
+        console.warn("Edge cache check failed, falling back to HF Space", cacheErr);
+      }
+
       onProgress?.('connecting');
       const client = await Client.connect(HF_SPACE_URL);
 
@@ -108,14 +129,64 @@ export function useHFSpace() {
         debugInfo = response.data[1] as string;
       }
 
-      return {
+      // We assume TTS might be attached if emotion was detected and TTS was enabled
+      // The demo API returns [transcription, debug_info, tts_url (optional)]
+      let ttsUrl = "";
+      const hfData = response?.data as any[] | undefined;
+      if (hfData && hfData.length >= 3 && hfData[2]) {
+        ttsUrl = hfData[2] as string;
+      }
+
+      let finalTtsBlobUrl = undefined;
+
+      // If HF Space returned TTS audio, let's persist it to Vercel Blob for Edge Caching
+      if (ttsUrl) {
+        onProgress?.('caching audio');
+        try {
+          // Fetch from HF Space
+          const hfAudioRes = await fetch(ttsUrl);
+          const ttsBlob = await hfAudioRes.blob();
+
+          // Upload to our Vercel Blob via API
+          const formData = new FormData();
+          formData.append('audio', ttsBlob);
+          formData.append('filename', `stt-${audioHash}`);
+
+          const blobUploadRes = await fetch('/api/save-tts', {
+            method: 'POST',
+            body: formData
+          });
+
+          if (blobUploadRes.ok) {
+            const { url } = await blobUploadRes.json();
+            finalTtsBlobUrl = url;
+            debugInfo += ' | TTS Persisted to Edge Blob';
+          }
+        } catch (e) {
+          console.warn("Failed to persist TTS to Vercel Blob:", e);
+        }
+      }
+
+      const finalResult: VoiceProcessingResult = {
         transcription: transcriptionText,
-        // The demo CPU tier doesn't support complex emotion detection natively,
-        // so we hardcode a valid return here to prevent UI layer crashes.
         emotion: 'neutral',
         emotion_scores: {},
+        tts_url: finalTtsBlobUrl,
         debug_info: debugInfo
       };
+
+      // 3. Save to Edge Cache for future identical requests
+      try {
+        await fetch('/api/cache-result', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ hash: audioHash, result: finalResult })
+        });
+      } catch (saveErr) {
+        console.warn("Failed to save to Edge cache", saveErr);
+      }
+
+      return finalResult;
     } catch (err) {
       console.error(err);
       const errorMessage = err instanceof Error ? err.message : 'Failed to connect to Hugging Face Space. It might be waking up.';

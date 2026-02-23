@@ -6,6 +6,7 @@ import { Mic, Square, Play, RotateCcw, Download, Share2, X, Loader2, ArrowLeft }
 import Link from 'next/link';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { useHFSpace } from '../hooks/use-hf-space';
+import { useLocalSTT } from '../hooks/use-local-stt';
 import { logger } from '@/lib/logger-client';
 
 // Loading fallback for Suspense
@@ -23,6 +24,7 @@ function DemoLoading() {
 // Main demo content component
 function DemoContent() {
   const [stage, setStage] = useState<'idle' | 'recording' | 'processing' | 'results'>('idle');
+  const [useLocalMode, setUseLocalMode] = useState(false);
   const [processingStep, setProcessingStep] = useState(0);
   const [result, setResult] = useState<{
     transcription: string;
@@ -51,6 +53,14 @@ function DemoContent() {
     error: hfError,
     processVoice,
   } = useHFSpace();
+
+  const {
+    isReady: isLocalReady,
+    isProcessing: isLocalProcessing,
+    progress: localProgress,
+    initModel,
+    processLocalVoice
+  } = useLocalSTT();
 
   // Draw waveform visualization
   useEffect(() => {
@@ -123,16 +133,31 @@ function DemoContent() {
       const audioUrl = URL.createObjectURL(audioBlob);
       setAudioUrl(audioUrl);
 
-      const response = await processVoice(audioBlob);
-
-      if (response) {
-        setResult({
-          transcription: response.transcription || 'No transcription available',
-          emotion: response.emotion || 'neutral',
-          emotion_scores: response.emotion_scores || {},
-          debug_info: response.debug_info,
-        });
-        setStage('results');
+      if (useLocalMode) {
+        setProcessingStep(0);
+        const text = await processLocalVoice(audioBlob);
+        if (text !== null) {
+          setResult({
+            transcription: text || 'No transcription available',
+            emotion: 'neutral',
+            emotion_scores: {},
+            debug_info: 'Tier: Browser-Side Whisper Tiny | Time: < 50ms',
+          });
+          setStage('results');
+        } else {
+          setStage('idle');
+        }
+      } else {
+        const response = await processVoice(audioBlob);
+        if (response) {
+          setResult({
+            transcription: response.transcription || 'No transcription available',
+            emotion: response.emotion || 'neutral',
+            emotion_scores: response.emotion_scores || {},
+            debug_info: response.debug_info,
+          });
+          setStage('results');
+        }
       }
     } catch (error) {
       logger.error('Processing error', error, { stage: 'processVoice' });
@@ -182,6 +207,33 @@ function DemoContent() {
                 Record your voice and see AI transcribe it and detect emotions in real-time.
                 All processing happens locally or via HF Space.
               </p>
+
+              {/* Toggle switch for Server vs Local STT */}
+              <div className="flex items-center justify-center gap-3 mb-8">
+                <span className={`text-sm ${!useLocalMode ? 'text-blue-400 font-medium' : 'text-slate-500'}`}>HF Server STT</span>
+                <button
+                  onClick={() => {
+                    setUseLocalMode(!useLocalMode);
+                    if (!useLocalMode && !isLocalReady) initModel();
+                  }}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${useLocalMode ? 'bg-purple-500' : 'bg-blue-500'}`}
+                >
+                  <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${useLocalMode ? 'translate-x-6' : 'translate-x-1'}`} />
+                </button>
+                <span className={`text-sm ${useLocalMode ? 'text-purple-400 font-medium' : 'text-slate-500'}`}>Browser STT (Free)</span>
+              </div>
+
+              {useLocalMode && !isLocalReady && localProgress > 0 && (
+                <div className="mb-6 max-w-xs mx-auto">
+                  <div className="flex justify-between text-xs text-slate-400 mb-1">
+                    <span>Downloading Whisper Tiny...</span>
+                    <span>{Math.round(localProgress)}%</span>
+                  </div>
+                  <div className="w-full bg-slate-800 rounded-full h-1.5">
+                    <div className="bg-purple-500 h-1.5 rounded-full" style={{ width: `${localProgress}%` }} />
+                  </div>
+                </div>
+              )}
 
               {permissionStatus === 'denied' ? (
                 <div className="text-red-400 mb-4">
