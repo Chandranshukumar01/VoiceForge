@@ -30,20 +30,24 @@ async def lifespan(app: FastAPI):
     """Application lifespan handler"""
     logger.info(f"🚀 Starting {settings.app_name} v{settings.app_version}")
     
-    # Validate secret key is set and not using insecure defaults
-    # TEMPORARILY DISABLED FOR WEBSOCKET TESTING
+    # Validating secret key
     insecure_defaults = [
         "",
         "your-super-secret-key-change-in-production",
         "7xkQ9mZ2vR8nL4pW6sT3uY5iI8oP1aS9cF2eG5hJ8kL1nM4qR7tU0wX3zA6bC9d",
     ]
     
-    # if not settings.secret_key or settings.secret_key in insecure_defaults:
-    #     raise RuntimeError(
-    #         "CRITICAL: secret_key must be set via VOICEFORGE_SECRET_KEY environment variable. "
-    #         "Using default/insecure key is not allowed. "
-    #         "Generate a secure key with: python -c 'import secrets; print(secrets.token_urlsafe(32))'"
-    #     )
+    if not settings.secret_key or settings.secret_key in insecure_defaults:
+        error_msg = (
+            "CRITICAL: secret_key must be set via VOICEFORGE_SECRET_KEY environment variable. "
+            "Using default/insecure key is not allowed. "
+            "Generate a secure key with: python -c 'import secrets; print(secrets.token_urlsafe(32))'"
+        )
+        if os.getenv("VOICEFORGE_DEV_MODE", "false").lower() == "true":
+            logger.warning(f"⚠️ {error_msg}")
+            logger.warning("   (Bypassed because VOICEFORGE_DEV_MODE=true is set)")
+        else:
+            raise RuntimeError(error_msg)
     
     # Warn if key seems too short (less than 32 characters)
     if len(settings.secret_key) < 32:
@@ -81,9 +85,13 @@ async def lifespan(app: FastAPI):
         logger.warning("   To enable: Install pgvector in PostgreSQL or use SQLite for testing")
         # Don't raise error - allow startup without vector search for local dev
     
-    # Base.metadata.create_all(bind=engine)
-    # logger.info("✅ Database tables created")
-    # SKIPPED: SQLite ARRAY type issue needs fixing
+    try:
+        Base.metadata.create_all(bind=engine)
+        logger.info("✅ Database tables created")
+    except Exception as e:
+        logger.error(f"❌ Could not create database tables: {e}")
+        if engine.dialect.name == "sqlite" and "ARRAY" in str(e).upper():
+             logger.warning("   (SQLite does not support ARRAY types natively. Use PostgreSQL for full feature support)")
     
     # Start Autonomous Systems
     try:
