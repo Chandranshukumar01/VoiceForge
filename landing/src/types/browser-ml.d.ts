@@ -6,6 +6,7 @@ declare module "@mlc-ai/web-llm" {
         modelId: string,
         options?: {
             initProgressCallback?: (report: { text?: string; progress?: number }) => void;
+            [key: string]: any;
         }
     ): Promise<{
         chat: {
@@ -15,6 +16,7 @@ declare module "@mlc-ai/web-llm" {
                     temperature?: number;
                     max_tokens?: number;
                     stream?: boolean;
+                    [key: string]: any;
                 }): Promise<any>;
             };
         };
@@ -29,12 +31,15 @@ declare module "@huggingface/transformers" {
         options?: {
             dtype?: string;
             device?: string;
+            revision?: string;
             progress_callback?: (progress: any) => void;
+            [key: string]: any;
         }
     ): Promise<(input: any, options?: any) => Promise<any>>;
 
     export const env: {
         allowLocalModels: boolean;
+        [key: string]: any;
     };
 }
 
@@ -42,7 +47,7 @@ declare module "onnxruntime-web" {
     export class InferenceSession {
         static create(
             model: ArrayBuffer | string,
-            options?: { executionProviders?: string[] }
+            options?: { executionProviders?: string[];[key: string]: any }
         ): Promise<InferenceSession>;
         run(feeds: Record<string, Tensor>): Promise<Record<string, Tensor>>;
     }

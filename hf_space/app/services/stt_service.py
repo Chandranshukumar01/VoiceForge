@@ -45,7 +45,7 @@ class STTService:
         if model_size:
             self.model_name = f"whisper-{model_size}"
         else:
-            self.model_name = self.tier_config.stt_model.name if self.tier_config.stt_enabled else None
+            self.model_name = self.tier_config.stt_model.size if self.tier_config.stt_enabled else None
         
         self._model = None
         self._vad_model = None
