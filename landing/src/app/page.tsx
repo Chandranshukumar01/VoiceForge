@@ -63,6 +63,8 @@ const AudioSection = lazy(() => import('./sections/audio-section'));
 const FeaturesSection = lazy(() => import('./sections/features-section'));
 const CTASection = lazy(() => import('./sections/cta-section'));
 const WorldSection = lazy(() => import('./sections/world-section'));
+const CompetitorComparison = lazy(() => import('./sections/competitor-comparison'));
+const BenchmarkDashboard = lazy(() => import('./sections/benchmark-dashboard'));
 
 // Skeleton loading component
 const SectionSkeleton = () => (
@@ -216,6 +218,20 @@ function HomePageContent() {
         <ErrorBoundary fallback={<HeavyFallback />}>
           <Suspense fallback={<SectionSkeleton />}>
             <FeaturesSection />
+          </Suspense>
+        </ErrorBoundary>
+
+        {/* Competitor Comparison - Lazy loaded */}
+        <ErrorBoundary fallback={<HeavyFallback />}>
+          <Suspense fallback={<SectionSkeleton />}>
+            <CompetitorComparison />
+          </Suspense>
+        </ErrorBoundary>
+
+        {/* Live Benchmark Dashboard - Lazy loaded */}
+        <ErrorBoundary fallback={<HeavyFallback />}>
+          <Suspense fallback={<SectionSkeleton />}>
+            <BenchmarkDashboard />
           </Suspense>
         </ErrorBoundary>
 
