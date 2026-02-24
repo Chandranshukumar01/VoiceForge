@@ -19,6 +19,7 @@ class UnifiedEmotionService:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self._visual_engine = None
         self._audio_engine = None
+        self._text_engine = None
         logger.info(f"🎭 Unified Emotion Service initialized on {self.device}")
 
     def _load_visual_engine(self):
@@ -43,6 +44,24 @@ class UnifiedEmotionService:
             except Exception as e:
                 logger.error(f"Failed to load Emotion2Vec: {e}")
                 self._audio_engine = None
+
+    def _load_text_engine(self):
+        """Lazy load DistilBERT Text Emotion Engine"""
+        if self._text_engine is None:
+            logger.info("🔥 Loading DistilBERT Emotion Engine (Text)...")
+            try:
+                from transformers import pipeline
+                device_id = 0 if self.device == "cuda" else -1
+                self._text_engine = pipeline(
+                    "text-classification", 
+                    model="j-hartmann/emotion-english-distilroberta-base", 
+                    top_k=1,
+                    device=device_id
+                )
+                logger.info("✅ Text Emotion Engine loaded")
+            except Exception as e:
+                logger.error(f"Failed to load DistilBERT: {e}")
+                self._text_engine = None
 
     async def analyze_multimodal(self, video_path: str = None, audio_path: str = None, text: str = None) -> Dict[str, Any]:
         """
@@ -119,27 +138,36 @@ class UnifiedEmotionService:
             
         # 3. Text Inference
         if text:
-            try:
-                from textblob import TextBlob
-                blob = TextBlob(text)
-                polarity = blob.sentiment.polarity
-                
-                # Naive mapping: polarity < -0.2 (sad/angry), > 0.2 (happy), else neutral
-                if polarity > 0.2:
-                    emotion = "happy"
-                elif polarity < -0.2:
-                    emotion = "sad" # or angry
-                else:
-                    emotion = "neutral"
-                    
-                conf = min(abs(polarity) * 2 + 0.3, 0.95) # Heuristic confidence
-                
-                results["text"] = {"sentiment": emotion, "score": float(conf)}
-                confidences.append(float(conf))
-                emotions_detected.append(emotion)
-            except Exception as e:
-                logger.error(f"Text inference failed: {e}")
-                results["text"] = {"error": str(e)}
+            self._load_text_engine()
+            if self._text_engine is None:
+                results["text"] = {"error": "Text engine not loaded"}
+            else:
+                try:
+                    res = self._text_engine(text)
+                    if res and len(res) > 0:
+                        first_res = res[0]
+                        if isinstance(first_res, list):
+                            first_res = first_res[0]
+                        
+                        emotion_label = first_res['label'].lower()
+                        conf = float(first_res['score'])
+                        
+                        # Map DistilBERT labels to our standard 7 classes if necessary
+                        if emotion_label == "joy":
+                            emotion_label = "happy"
+                        elif emotion_label == "sadness":
+                            emotion_label = "sad"
+                        elif emotion_label == "anger":
+                            emotion_label = "angry"
+                            
+                        results["text"] = {"sentiment": emotion_label, "score": conf}
+                        confidences.append(conf)
+                        emotions_detected.append(emotion_label)
+                    else:
+                        raise ValueError("Empty response from DistilBERT pipeline")
+                except Exception as e:
+                    logger.error(f"Text inference failed: {e}")
+                    results["text"] = {"error": str(e)}
             
         # 4. Fusion logic (Weighted average/voting)
         if emotions_detected:

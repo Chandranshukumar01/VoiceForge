@@ -109,22 +109,35 @@ class LegalService:
                 if re.search(pattern, text):
                     pii_found.append(pii_type)
 
+        # Dynamic Risk Scoring Logic
+        # GDPR/PII = 0.3 per distinct type (max 0.9)
+        # Legal Obligations = 0.05 each
+        # Base risk if clean = 0.05
+        risk_score = 0.05
+        
+        pii_types = set(pii_found)
+        risk_score += (len(pii_types) * 0.3)
+        
+        obligations = re.findall(self.legal_entities["obligation"], text, re.IGNORECASE)
+        risk_score += (len(obligations) * 0.05)
+        
+        # Cap at 1.0
+        risk_score = min(1.0, round(risk_score, 2))
+
         if pii_found:
             issues.append({
                 "category": "GDPR/Privacy",
-                "risk": "High",
-                "detail": f"Contains unredacted PII: {', '.join(set(pii_found))}"
+                "risk": "High" if risk_score > 0.6 else "Medium",
+                "detail": f"Contains unredacted PII: {', '.join(pii_types)}"
             })
-
-        # Obligation check
-        obligations = re.findall(self.legal_entities["obligation"], text, re.IGNORECASE)
 
         return {
             "compliant": len(issues) == 0,
-            "risk_score": 0.9 if issues else 0.1,
+            "risk_score": risk_score,
+            "risk_level": "High" if risk_score > 0.6 else "Medium" if risk_score > 0.2 else "Low",
             "issues": issues,
             "obligation_count": len(obligations),
-            "pii_entities_detected": list(set(pii_found)) if pii_found else []
+            "pii_entities_detected": list(pii_types)
         }
 
     async def process_legal_transcript(self, text: str) -> Dict[str, Any]:

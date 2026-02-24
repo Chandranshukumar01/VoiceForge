@@ -15,22 +15,33 @@ class PunctuationService:
 
     async def restore(self, text: str) -> str:
         """
-        Refactored SOTA Punctuation Recovery.
-        Uses enhanced heuristics and patterns for professional results.
+        SOTA Punctuation Recovery using transformers.
+        Falls back to heuristics if model fails to load.
         """
         if not text: return ""
 
-        # 1. Capitalize sentences
-        text = re.sub(r'(^|[.!?]\s+)([a-z])', lambda m: m.group(1) + m.group(2).upper(), text)
+        try:
+            if self._model is None:
+                from deepmultilingualpunctuation import PunctuationModel
+                logger.info("🔥 Loading DeepMultilingualPunctuation transformer...")
+                self._model = PunctuationModel()
+                logger.info("✅ Punctuation model loaded")
+            
+            # Use the model
+            text = self._model.restore_punctuation(text)
+        except Exception as e:
+            logger.warning(f"⚠️ ML Punctuation failed, using regex fallback: {e}")
+            # 1. Capitalize sentences
+            text = re.sub(r'(^|[.!?]\s+)([a-z])', lambda m: m.group(1) + m.group(2).upper(), text)
 
-        # 2. Fix proper nouns (simple list)
-        proper_nouns = ["I", "VoiceForge", "Python", "Lumina", "AI", "Ollama", "Whisper", "Kokoro"]
-        for word in proper_nouns:
-            text = re.sub(rf'\b{word.lower()}\b', word, text, flags=re.IGNORECASE)
+            # 2. Fix proper nouns (simple list)
+            proper_nouns = ["I", "VoiceForge", "Python", "Lumina", "AI", "Ollama", "Whisper", "Kokoro"]
+            for word in proper_nouns:
+                text = re.sub(rf'\b{word.lower()}\b', word, text, flags=re.IGNORECASE)
 
-        # 3. Ensure trailing punctuation
-        if text and text[-1] not in ".!?":
-            text += "."
+            # 3. Ensure trailing punctuation
+            if text and text[-1] not in ".!?":
+                text += "."
 
         # 4. Remove duplicate spaces
         text = re.sub(r'\s+', ' ', text).strip()

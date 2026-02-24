@@ -168,7 +168,7 @@ class BatchProcessingService:
         file_paths: Dict[str, str],
     ) -> BatchJob:
         """
-        Process all files in a batch job.
+        Process all files in a batch job concurrently.
         
         Args:
             job_id: Job ID
@@ -184,100 +184,106 @@ class BatchProcessingService:
         job.status = JobStatus.PROCESSING
         job.started_at = datetime.now()
         
-        # STT Service is used inside the worker now
-        # from app.services.whisper_stt_service import get_whisper_stt_service
-        # stt_service = get_whisper_stt_service()
-        
-        # Get options
+        # Options
         language = job.options.get("language")
         output_format = job.options.get("output_format", "txt")
         
-        # Process each file
-        output_files: List[str] = []
+        # Parallel processing control
+        semaphore = asyncio.Semaphore(3) # Max 3 concurrent files
         
-        for filename, file_path in file_paths.items():
+        async def _process_single_file(filename: str, file_path: str):
             file_result = job.files.get(filename)
             if not file_result:
-                continue
-            
-            file_result.status = FileStatus.PROCESSING
-            file_result.progress = 0.0
-            
-            try:
-                import time
-                start_time = time.time()
+                return None
                 
-                # Transcribe via Huey Worker
-                from app.workers.huey_tasks import transcribe_file_path
-                
-                # Dispatch task
-                result_handle = transcribe_file_path(
-                    file_path=file_path,
-                    language=language,
-                    output_format=output_format
-                )
-                
-                # Wait for result
-                task_result = result_handle.get(blocking=True, timeout=600)
-                
-                processing_time = time.time() - start_time
-                
-                # Update file result
-                file_result.transcript = task_result.get("text", "")
-                file_result.language = task_result.get("language", "unknown")
-                file_result.duration = task_result.get("duration")
-                file_result.word_count = len(file_result.transcript.split())
-                file_result.processing_time = round(processing_time, 2)
-                file_result.status = FileStatus.COMPLETED
-                file_result.progress = 100.0
-                
-                # Helper for SRT writing since we have raw segments dicts now
-                result = {"segments": task_result.get("segments", []), "text": file_result.transcript}
-                
-                # Save output file
-                output_filename = Path(filename).stem + f".{output_format}"
-                output_path = os.path.join(self.output_dir, job_id, output_filename)
-                os.makedirs(os.path.dirname(output_path), exist_ok=True)
-                
-                with open(output_path, "w", encoding="utf-8") as f:
-                    if output_format == "srt":
-                        # Write SRT format
-                        segments = result.get("segments", [])
-                        for i, seg in enumerate(segments, 1):
-                            start = self._format_srt_time(seg.get("start", 0))
-                            end = self._format_srt_time(seg.get("end", 0))
-                            text = seg.get("text", "").strip()
-                            f.write(f"{i}\n{start} --> {end}\n{text}\n\n")
-                    else:
-                        f.write(file_result.transcript)
-                
-                file_result.output_path = output_path
-                output_files.append(output_path)
-                
-                job.completed_files += 1
-                logger.info(f"[{job_id}] Completed {filename} ({job.completed_files}/{job.total_files})")
-                
-            except Exception as e:
-                file_result.status = FileStatus.FAILED
-                file_result.error = str(e)
+            async with semaphore:
+                file_result.status = FileStatus.PROCESSING
                 file_result.progress = 0.0
-                job.failed_files += 1
-                logger.error(f"[{job_id}] Failed {filename}: {e}")
-            
-            finally:
-                # Clean up temp file
+                
                 try:
-                    if os.path.exists(file_path):
-                        os.unlink(file_path)
-                except Exception:
-                    pass
+                    import time
+                    start_time = time.time()
+                    
+                    # Transcribe via Huey Worker (offloaded but we wait here for prototype flow)
+                    from app.workers.huey_tasks import transcribe_file_path
+                    
+                    # Dispatch and wait (HUEY is serial but our bridge is async)
+                    # For real parallelism we'd need multiple workers, but 
+                    # here we're simulating the async orchestration.
+                    result_handle = transcribe_file_path(
+                        file_path=file_path,
+                        language=language,
+                        output_format=output_format
+                    )
+                    
+                    # Wait for result
+                    task_result = await asyncio.to_thread(result_handle.get, blocking=True, timeout=600)
+                    
+                    processing_time = time.time() - start_time
+                    
+                    # Update file result
+                    file_result.transcript = task_result.get("text", "")
+                    file_result.language = task_result.get("language", "unknown")
+                    file_result.duration = task_result.get("duration")
+                    file_result.word_count = len(file_result.transcript.split())
+                    file_result.processing_time = round(processing_time, 2)
+                    file_result.status = FileStatus.COMPLETED
+                    file_result.progress = 100.0
+                    
+                    # Save output file
+                    output_filename = Path(filename).stem + f".{output_format}"
+                    output_path = os.path.join(self.output_dir, job_id, output_filename)
+                    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+                    
+                    with open(output_path, "w", encoding="utf-8") as f:
+                        if output_format == "srt":
+                            segments = task_result.get("segments", [])
+                            for i, seg in enumerate(segments, 1):
+                                start = self._format_srt_time(seg.get("start", 0))
+                                end = self._format_srt_time(seg.get("end", 0))
+                                text = seg.get("text", "").strip()
+                                f.write(f"{i}\n{start} --> {end}\n{text}\n\n")
+                        else:
+                            f.write(file_result.transcript)
+                    
+                    file_result.output_path = output_path
+                    async with self._processing_lock:
+                        job.completed_files += 1
+                        logger.info(f"[{job_id}] Completed {filename} ({job.completed_files}/{job.total_files})")
+                    return output_path
+                    
+                except Exception as e:
+                    file_result.status = FileStatus.FAILED
+                    file_result.error = str(e)
+                    file_result.progress = 0.0
+                    async with self._processing_lock:
+                        job.failed_files += 1
+                        logger.error(f"[{job_id}] Failed {filename}: {e}")
+                    return None
+                
+                finally:
+                    # Clean up temp file
+                    try:
+                        if os.path.exists(file_path):
+                            os.unlink(file_path)
+                    except Exception:
+                        pass
+
+        # Dispatch all files
+        tasks = [
+            _process_single_file(filename, file_path)
+            for filename, file_path in file_paths.items()
+        ]
+        
+        results = await asyncio.gather(*tasks)
+        output_files = [r for r in results if r]
         
         # Create ZIP of all outputs
         if output_files:
             zip_path = os.path.join(self.output_dir, f"{job_id}_results.zip")
             with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
-                for file_path in output_files:
-                    zf.write(file_path, os.path.basename(file_path))
+                for f_path in output_files:
+                    zf.write(f_path, os.path.basename(f_path))
             
             job.output_zip_path = zip_path
             logger.info(f"[{job_id}] Created ZIP: {zip_path}")

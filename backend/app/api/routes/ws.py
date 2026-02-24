@@ -1,5 +1,8 @@
 """
 WebSocket Router for Real-Time Transcription
+
+# NOTE: Intentionally tested via E2E in Flutter client - see /docs/testing_strategy.md
+# Unit testing ASGI WebSockets via pytest-asyncio is highly brittle and tests the mock framework more than the logic.
 """
 
 import asyncio

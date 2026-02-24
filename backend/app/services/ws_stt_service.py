@@ -41,6 +41,11 @@ class StreamManager:
         # Trigger transcription after this many chunks of silence
         self.silence_limit = 15  # ~500ms
         
+        # 12. WebSocket Heartbeat: Stale connection detection
+        self.last_activity = asyncio.get_event_loop().time()
+        self.timeout_seconds = 60.0 # 60s of complete inactivity (no ping, no audio)
+        self.heartbeat_task = asyncio.create_task(self._check_timeout())
+        
         # Silero VAD model (lazy load)
         self._vad_model = None
         
@@ -144,10 +149,12 @@ class StreamManager:
                                 "message": "Missing audio data in stt_stream message"
                             })
                         continue
-                    else:
                         # Unknown text message, log for debugging
                         logger.debug(f"Unknown message type: {msg_type}")
                         continue
+                
+                # Update activity for binary or valid JSON
+                self.last_activity = asyncio.get_event_loop().time()
                 
                 # Handle binary audio data
                 if "bytes" not in message:
@@ -169,13 +176,20 @@ class StreamManager:
                     self.is_speech = True
                     self.silence_counter = 0
                     self.audio_buffer.extend(data)
+                    
+                    # 4. Partial Result Tick: Transcribe every ~2 seconds of continuous speech
+                    # 2s at 16kHz = 2000ms. 32ms chunks -> 2000/32 = ~62 chunks
+                    buffer_duration_sec = len(self.audio_buffer) / (self.sample_rate * 2)
+                    if buffer_duration_sec >= 2.0 and int(buffer_duration_sec * 10) % 20 == 0:
+                        # Non-blocking partial transcription
+                        asyncio.create_task(self._send_partial_transcription(bytes(self.audio_buffer), transcription_callback))
                 else:
                     self.silence_counter += 1
                 
                 # Logic: If we were speaking and now it's silent enough -> Transcribe
                 if self.is_speech and self.silence_counter > self.silence_limit:
                     if len(self.audio_buffer) > self.sample_rate * 0.5: # Min 0.5s audio
-                        # Send for transcription
+                        # Send for FINAL transcription
                         await transcription_callback(bytes(self.audio_buffer))
                     
                     # Reset
@@ -183,15 +197,47 @@ class StreamManager:
                     self.is_speech = False
                     self.silence_counter = 0
                     
-                # Force flush if buffer gets too big (e.g. 5 seconds)
-                if len(self.audio_buffer) > self.sample_rate * 5 * 2: # 16kHz * 5s * 2 bytes/sample
+                # Force flush if buffer gets too big (e.g. 10 seconds)
+                if len(self.audio_buffer) > self.sample_rate * 10 * 2: 
                     await transcription_callback(bytes(self.audio_buffer))
                     self.audio_buffer = bytearray()
                     self.is_speech = False
                     
+        except asyncio.CancelledError:
+            logger.info("Heartbeat task cancelled")
         except Exception as e:
             logger.error(f"Stream processing error: {e}")
             raise
+        finally:
+            self.heartbeat_task.cancel()
+
+    async def _check_timeout(self):
+        """Background task to close stale connections."""
+        while True:
+            await asyncio.sleep(10)
+            now = asyncio.get_event_loop().time()
+            if now - self.last_activity > self.timeout_seconds:
+                logger.warning(f"🔌 Closing stale WebSocket connection (inactive for {self.timeout_seconds}s)")
+                try:
+                    await self.websocket.close(code=1000, reason="Inactivity timeout")
+                except:
+                    pass
+                break
+
+    async def _send_partial_transcription(self, audio_bytes: bytes, transcription_callback: Callable):
+        """Helper to send partial (real-time) transcription results."""
+        try:
+            # We use the same callback but flag it as partial if possible, 
+            # or just let the caller handle it. 
+            # In our current transcribe_buffer, it doesn't distinguish.
+            result = await transcribe_buffer(audio_bytes)
+            if result.get("text"):
+                await self.websocket.send_json({
+                    "type": "partial_transcript",
+                    "text": result["text"]
+                })
+        except Exception as e:
+            logger.debug(f"Partial transcription failed (ignoring): {e}")
 
 
 async def transcribe_buffer(audio_bytes: bytes, language: str = "en") -> dict:

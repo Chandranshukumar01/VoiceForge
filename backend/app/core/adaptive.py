@@ -18,26 +18,28 @@ class AdaptiveModelManager:
         # Detect GPU memory
         gpu_mem = 0
         if torch.cuda.is_available():
-            gpu_mem = torch.cuda.get_device_properties(0).total_memory / (1024**3)
+            try:
+                gpu_mem = torch.cuda.get_device_properties(0).total_memory / (1024**3)
+            except: gpu_mem = 0
 
         # Detect System RAM
         ram = psutil.virtual_memory().total / (1024**3)
 
-        if gpu_mem > 8:
-            return "high_end"  # RTX 3070+
-        elif gpu_mem > 4:
-            return "mid_range"  # GTX 1660, RTX 3060
-        elif ram > 16:
-            return "cpu_optimized"  # No GPU, but plenty of RAM
+        if gpu_mem >= 8 or ram >= 24:
+            return "high_end"      # 24GB+ RAM or 8GB+ VRAM
+        elif gpu_mem >= 4 or ram >= 16:
+            return "mid_range"     # 16GB RAM or 4GB+ VRAM
+        elif ram >= 12:
+            return "cpu_optimized" # 12GB RAM
         else:
-            return "edge"  # 8GB RAM, minimal GPU
+            return "edge"          # <= 8GB RAM
 
     def get_stt_model_name(self):
         profiles = {
             "high_end": "large-v3-turbo",
             "mid_range": "medium",
-            "cpu_optimized": "large-v3-turbo",
-            "edge": "tiny"
+            "cpu_optimized": "medium",
+            "edge": "base" # Upgraded from tiny
         }
         return profiles[self.hardware_profile]
 
@@ -47,16 +49,16 @@ class AdaptiveModelManager:
             "high_end": "kokoro-v1.0",
             "mid_range": "kokoro-v1.0",
             "cpu_optimized": "kokoro-v1.0",
-            "edge": "piper-tts"
+            "edge": "kokoro-v1.0" # Kokoro is light enough for Edge
         }
         return profiles[self.hardware_profile]
 
     def get_llm_model_name(self):
         profiles = {
             "high_end": "llama3.2:3b",
-            "mid_range": "llama3.2:1b",
-            "cpu_optimized": "llama3.2:1b",
-            "edge": "tinyllama"
+            "mid_range": "llama3.2:3b",    # 16GB can handle 3B
+            "cpu_optimized": "llama3.2:3b", # 12GB+ can handle 3B
+            "edge": "llama3.2:1b"          # Upgraded from tinyllama
         }
         return profiles[self.hardware_profile]
 

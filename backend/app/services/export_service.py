@@ -139,9 +139,27 @@ class ExportService:
         
         # Content
         pdf.set_font("helvetica", size=11)
-        text = transcript.get("text", "")
-        # fpdf2 handles utf-8 much better now
-        pdf.multi_cell(0, 8, text)
+        
+        segments = transcript.get("segments") or []
+        if segments:
+            for seg in segments:
+                speaker = seg.get("speaker", "Unknown")
+                text = seg.get("text", "").strip()
+                if not text: continue
+                
+                # Highlight speaker
+                pdf.set_font("helvetica", "B", 10)
+                pdf.set_text_color(100, 100, 100)
+                pdf.cell(0, 6, f"[{speaker}]", new_x="LMARGIN", new_y="NEXT")
+                
+                # Segment text
+                pdf.set_font("helvetica", size=11)
+                pdf.set_text_color(0, 0, 0)
+                pdf.multi_cell(0, 8, text)
+                pdf.ln(2)
+        else:
+            text = transcript.get("text", "")
+            pdf.multi_cell(0, 8, text)
         
         # NLP Analysis if available
         sentiment = transcript.get("sentiment")

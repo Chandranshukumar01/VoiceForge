@@ -95,8 +95,33 @@ class STTService:
             logger.error(f"❌ Failed to load Whisper model: {e}")
             raise RuntimeError(f"STT model initialization failed: {e}")
 
-    async def transcribe(self, audio_path: str, language: str = None, quality_mode: bool = False, isolate_vocals: bool = False) -> Dict[str, Any]:
+    async def transcribe(self, audio_path: str, language: str = None, quality_mode: bool = False, isolate_vocals: bool = False, denoise: bool = True) -> Dict[str, Any]:
         start_time = time.time()
+        temp_files_to_clean = []
+
+        if denoise:
+            try:
+                import librosa
+                import noisereduce as nr
+                import soundfile as sf
+                import tempfile
+                
+                logger.info(f"🧹 Applying noisereduce preprocessing tracking on {audio_path}")
+                # Load audio
+                y, sr = librosa.load(audio_path, sr=None)
+                
+                # Apply spectral gating to reduce background noise
+                reduced_noise = nr.reduce_noise(y=y, sr=sr, stationary=True)
+                
+                # Save cleaned audio to temp file
+                fd, temp_path = tempfile.mkstemp(suffix=".wav")
+                os.close(fd)
+                sf.write(temp_path, reduced_noise, sr)
+                
+                audio_path = temp_path
+                temp_files_to_clean.append(temp_path)
+            except Exception as e:
+                logger.warning(f"⚠️ Failed to apply noisereduce, proceeding with raw audio: {e}")
 
         if isolate_vocals:
             from app.services.audio_service import get_audio_service
@@ -105,43 +130,97 @@ class STTService:
             if "vocals" in stems:
                 logger.info(f"🎤 Using isolated vocals for transcription: {stems['vocals']}")
                 audio_path = stems['vocals']
+                temp_files_to_clean.append(stems['vocals'])
+
+        # 4. Audio Normalization (LUFS targeting -20 dBFS)
+        try:
+            from pydub import AudioSegment, effects
+            import tempfile
+            
+            logger.info("🔊 Normalizing audio volume (LUFS -20 dBFS)")
+            audio = AudioSegment.from_file(audio_path)
+            # Target -20 dBFS for consistent Whisper performance
+            normalized = effects.normalize(audio, headroom=1.0)
+            
+            fd, norm_path = tempfile.mkstemp(suffix=".wav")
+            os.close(fd)
+            normalized.export(norm_path, format="wav")
+            
+            audio_path = norm_path
+            temp_files_to_clean.append(norm_path)
+        except Exception as e:
+            logger.warning(f"⚠️ Audio normalization failed: {e}")
 
         self._load_model()
         
-        # batch_size=8 for ~3x speedup vs single-item (Section 9.3)
-        segments, info = self._model.transcribe(
-            audio_path,
-            language=language,
-            beam_size=5 if quality_mode else 1,
-            word_timestamps=True,
-            vad_filter=True,
-            batch_size=8,
-        )
-        
-        processed_segments = []
-        full_text = []
-        
-        for segment in segments:
-            full_text.append(segment.text.strip())
-            processed_segments.append({
-                "start": segment.start,
-                "end": segment.end,
-                "text": segment.text.strip(),
-                "confidence": segment.avg_logprob,
-                "words": [{"word": w.word, "start": w.start, "end": w.end, "probability": w.probability} for w in (segment.words or [])]
-            })
+        try:
+            # batch_size=8 for ~3x speedup vs single-item (Section 9.3)
+            segments, info = self._model.transcribe(
+                audio_path,
+                language=language,
+                beam_size=5 if quality_mode else 1,
+                word_timestamps=True,
+                vad_filter=True,
+                batch_size=8,
+            )
             
-        duration = info.duration
-        proc_time = time.time() - start_time
-        
-        return {
-            "text": " ".join(full_text),
-            "segments": processed_segments,
-            "language": info.language,
-            "duration": duration,
-            "processing_time": proc_time,
-            "rtfx": duration / proc_time if proc_time > 0 else 0
-        }
+            processed_segments = []
+            full_text = []
+            last_text = None
+            repetition_count = 0
+            
+            for segment in segments:
+                text = segment.text.strip()
+                
+                # 1. Hallucination Filter: Confidence (avg_logprob)
+                if segment.avg_logprob < -1.0:
+                    logger.warning(f"🚫 Dropping low-confidence segment ({segment.avg_logprob:.2f}): {text}")
+                    continue
+                
+                # 2. Hallucination Filter: Compression Ratio (repeated patterns)
+                if segment.compression_ratio > 2.4:
+                    logger.warning(f"🚫 Dropping high-compression segment ({segment.compression_ratio:.2f}): {text}")
+                    continue
+                
+                # 3. Repetition Filter: Collapse consecutive identical segments
+                if text == last_text:
+                    repetition_count += 1
+                    if repetition_count >= 2: # Keep max 2 identical segments
+                        continue
+                else:
+                    repetition_count = 0
+                
+                last_text = text
+                full_text.append(text)
+                processed_segments.append({
+                    "start": segment.start,
+                    "end": segment.end,
+                    "text": text,
+                    "confidence": segment.avg_logprob,
+                    "compression_ratio": segment.compression_ratio,
+                    "words": [{"word": w.word, "start": w.start, "end": w.end, "probability": w.probability} for w in (segment.words or [])]
+                })
+                
+            duration = info.duration
+            proc_time = time.time() - start_time
+            
+            return {
+                "text": " ".join(full_text),
+                "segments": processed_segments,
+                "language": info.language,
+                "language_confidence": info.language_probability,
+                "duration": duration,
+                "processing_time": proc_time,
+                "rtfx": duration / proc_time if proc_time > 0 else 0
+            }
+        finally:
+            # Cleanup temporary denoise or separated vocal files
+            for temp_file in temp_files_to_clean:
+                try:
+                    if os.path.exists(temp_file):
+                        os.remove(temp_file)
+                except Exception as e:
+                    logger.warning(f"Failed to cleanup temp file {temp_file}: {e}")
 
 def get_stt_service() -> STTService:
     return STTService()

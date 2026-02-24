@@ -14,13 +14,23 @@ logger = logging.getLogger(__name__)
 
 class VoiceRAGService:
     def __init__(self):
-        # SOTA lightweight embedding model (all-MiniLM-L6-v2)
-        self.encoder = SentenceTransformer("all-MiniLM-L6-v2")
-        logger.info("🧠 VoiceRAG encoder loaded: all-MiniLM-L6-v2")
+        self.encoder = None
+        self.model_name = "BAAI/bge-small-en-v1.5"
+        logger.info(f"🧠 VoiceRAG Service initialized (Lazy load enabled: {self.model_name})")
+
+    def _load_encoder(self):
+        if self.encoder is None:
+            from sentence_transformers import SentenceTransformer
+            logger.info(f"🔥 Loading SOTA RAG encoder: {self.model_name}")
+            self.encoder = SentenceTransformer(self.model_name)
+            logger.info("✅ RAG encoder loaded")
 
     async def query_transcripts(self, db: Session, query_text: str, user_id: str = None) -> Dict[str, Any]:
         """Search past transcripts and generate contextual response"""
-        # 1. Generate embedding
+        # 1. Lazy load
+        self._load_encoder()
+        
+        # 2. Generate embedding
         query_vec = self.encoder.encode(query_text)
         query_embedding = query_vec.tolist() if hasattr(query_vec, 'tolist') else list(query_vec)
 

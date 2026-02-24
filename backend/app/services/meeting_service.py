@@ -20,8 +20,14 @@ class MeetingService:
         """
         Full meeting intelligence pipeline.
         """
+        import asyncio
         # 1. Diarization & Transcription
-        diarization_result = self.diarization.process_audio(audio_path, num_speakers=num_speakers)
+        # Use asyncio.to_thread because process_audio is a heavy CPU-bound task
+        diarization_result = await asyncio.to_thread(
+            self.diarization.process_audio, 
+            audio_path, 
+            num_speakers=num_speakers
+        )
         segments = diarization_result["segments"]
         full_text = " ".join([s["text"] for s in segments])
         

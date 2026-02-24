@@ -18,6 +18,11 @@ from .s2s import router as s2s_router
 from .sign_bridge import router as sign_bridge_router
 from .legal import router as legal_router
 from .hardware import router as hardware_router
+from .notify import router as notify_router
+from .sync import router as sync_router
+from .presence import router as presence_router
+from .settings import router as settings_router
+from .downloads import router as downloads_router
 
 __all__ = [
     "stt_router",
@@ -36,4 +41,9 @@ __all__ = [
     "sign_bridge_router",
     "legal_router",
     "hardware_router",
+    "notify_router",
+    "sync_router",
+    "presence_router",
+    "settings_router",
+    "downloads_router",
 ]

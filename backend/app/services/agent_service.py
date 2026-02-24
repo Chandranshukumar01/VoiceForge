@@ -27,29 +27,49 @@ Rules:
 
     async def chat(self, user_input: str, history: List[Dict[str, str]] = None) -> AsyncGenerator[str, None]:
         """Stream response from local Ollama LLM"""
+        import asyncio
+        import time
+
         messages = [{"role": "system", "content": self.system_prompt}]
         if history:
             messages.extend(history)
         messages.append({"role": "user", "content": user_input})
 
-        try:
-            client = ollama.AsyncClient(host=self.settings.ollama_base_url)
-            # Ensure model is pulled
-            # await client.pull(self.model)
+        max_retries = 3
+        timeout = 30 # seconds
+        
+        for attempt in range(max_retries):
+            try:
+                client = ollama.AsyncClient(host=self.settings.ollama_base_url)
+                
+                # Wrap the entire streaming response in a timeout
+                # Note: streaming responses need more careful timeout handling
+                # We'll use wait_for on the generator itself if possible, or chunk by chunk
+                
+                stream = await asyncio.wait_for(
+                    client.chat(
+                        model=self.model,
+                        messages=messages,
+                        stream=True
+                    ),
+                    timeout=timeout
+                )
 
-            stream = await client.chat(
-                model=self.model,
-                messages=messages,
-                stream=True
-            )
+                async for chunk in stream:
+                    if 'message' in chunk and 'content' in chunk['message']:
+                        yield chunk['message']['content']
+                
+                return # Success, exit retry loop
 
-            async for chunk in stream:
-                if 'message' in chunk and 'content' in chunk['message']:
-                    yield chunk['message']['content']
-
-        except Exception as e:
-            logger.error(f"Ollama chat failed: {e}")
-            yield f"I'm sorry, I'm having trouble connecting to my brain (Ollama at {self.settings.ollama_base_url}). Please ensure Ollama is running and model '{self.model}' is pulled."
+            except (asyncio.TimeoutError, Exception) as e:
+                logger.warning(f"⚠️ Ollama chat attempt {attempt+1} failed: {e}")
+                if attempt < max_retries - 1:
+                    wait_time = 2 ** attempt
+                    logger.info(f"🔄 Retrying in {wait_time}s...")
+                    await asyncio.sleep(wait_time)
+                else:
+                    logger.error(f"❌ All {max_retries} attempts failed for Ollama.")
+                    yield f"I'm sorry, I'm having trouble connecting to my brain (Ollama). I tried {max_retries} times but timed out. Please ensure Ollama is running and model '{self.model}' is pulled."
 
     async def analyze_context(self, transcript: str, context: str = "") -> Dict[str, Any]:
         """Agent analyzes transcript and suggests actions"""

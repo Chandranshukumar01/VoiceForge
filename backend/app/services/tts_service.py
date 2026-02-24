@@ -10,6 +10,8 @@ import time
 import io
 import os
 import asyncio
+import json
+import re
 import numpy as np
 import soundfile as sf
 from typing import Optional, List, Dict, Any
@@ -45,6 +47,10 @@ class TTSService:
             logger.info(f"🔊 TTS Service initialized - Model: {self.tier_config.tts_model}")
         else:
             logger.warning("🔊 TTS Service disabled in current tier")
+            
+        # 12. P3: Pronunciation Lexicon
+        self.lexicon_path = os.path.join(os.getcwd(), "tts_lexicon.json")
+        self.lexicon = self._load_lexicon()
 
     def _load_kokoro(self):
         if self._pipeline is None:
@@ -55,6 +61,31 @@ class TTSService:
             except Exception as e:
                 logger.error(f"Failed to load Kokoro TTS: {e}")
                 self._pipeline = False # Mark as failed
+
+    def _load_lexicon(self) -> Dict[str, str]:
+        """Load custom pronunciation mapping from disk"""
+        if os.path.exists(self.lexicon_path):
+            try:
+                with open(self.lexicon_path, 'r') as f:
+                    return json.load(f)
+            except Exception as e:
+                logger.error(f"Failed to load TTS lexicon: {e}")
+        return {}
+
+    def _apply_lexicon(self, text: str) -> str:
+        """Replace words with custom pronunciations from lexicon"""
+        if not self.lexicon:
+            return text
+        
+        processed_text = text
+        for word, replacement in self.lexicon.items():
+            # Whole word replacement only
+            pattern = re.compile(rf"\b{re.escape(word)}\b", re.IGNORECASE)
+            processed_text = pattern.sub(replacement, processed_text)
+        
+        if processed_text != text:
+            logger.info(f"📖 Lexicon applied: '{text[:20]}...' -> '{processed_text[:20]}...'")
+        return processed_text
 
     async def get_voices(self, language_code: str = None) -> Dict[str, Any]:
         """Unified voice listing from Kokoro and EdgeTTS"""
@@ -103,6 +134,9 @@ class TTSService:
             voice = voice or "af_bella"
             lang = "en-US"
 
+        # Apply Pronunciation Lexicon
+        text = self._apply_lexicon(text)
+
         # Routing Logic
         if voice.startswith("af_") or voice.startswith("am_"):
             # Use Kokoro
@@ -130,14 +164,21 @@ class TTSService:
             "language": lang,
             "encoding": encoding,
             "sample_rate": 24000,
-            "duration_estimate": len(text) / 15, # heuristic
+            "duration": len(audio_bytes) / (24000 * 2), # 24kHz 16-bit mono = 48000 bytes/sec
             "processing_time": time.time() - start_time
         }
 
     async def _synthesize_edge(self, text: str, voice: str, speed: float) -> Dict[str, Any]:
         import edge_tts
         rate_str = f"+{int((speed-1)*100)}%" if speed >= 1 else f"-{int((1-speed)*100)}%"
-        communicate = edge_tts.Communicate(text, voice, rate=rate_str)
+        
+        # Check if text is SSML
+        is_ssml = text.strip().startswith("<speak")
+        
+        if is_ssml:
+            communicate = edge_tts.Communicate(text, voice, rate=rate_str)
+        else:
+            communicate = edge_tts.Communicate(text, voice, rate=rate_str)
 
         audio_buffer = io.BytesIO()
         async for chunk in communicate.stream():
@@ -145,12 +186,16 @@ class TTSService:
                 audio_buffer.write(chunk["data"])
 
         audio_bytes = audio_buffer.getvalue()
+        # Edge MP3s usually have variable bitrate, but we can estimate or just return duration: 0 for now
+        # Actually, let's use a standard bitrate or just measure if we were to decode, 
+        # but for MP3 it's tricky without a decoder. We'll return estimated duration for MP3.
         return {
             "audio_content": base64.b64encode(audio_bytes).decode("utf-8"),
             "audio_size": len(audio_bytes),
             "voice_used": voice,
             "encoding": "MP3",
-            "processing_time": 0 # simplified
+            "duration": len(text) / 15, # MP3 estimate fallback
+            "processing_time": 0 
         }
 
 def get_tts_service() -> TTSService:

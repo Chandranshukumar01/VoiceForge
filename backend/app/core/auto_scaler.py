@@ -180,8 +180,18 @@ class WorkerPoolController:
         score = self._calculate_scaling_score()
         
         # Check cooldowns
-        can_scale_up = (now - self._last_scale_up).total_seconds() >= self.policy.scale_up_cooldown
-        can_scale_down = (now - self._last_scale_down).total_seconds() >= self.policy.scale_down_cooldown
+        if isinstance(self._last_scale_up, datetime):
+            seconds_since_up = (now - self._last_scale_up).total_seconds()
+        else:
+            seconds_since_up = time.time() - self._last_scale_up
+            
+        if isinstance(self._last_scale_down, datetime):
+            seconds_since_down = (now - self._last_scale_down).total_seconds()
+        else:
+            seconds_since_down = time.time() - self._last_scale_down
+
+        can_scale_up = seconds_since_up >= self.policy.scale_up_cooldown
+        can_scale_down = seconds_since_down >= self.policy.scale_down_cooldown
         
         current_workers = self.metrics.current_workers
         

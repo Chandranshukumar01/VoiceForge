@@ -22,3 +22,5 @@ class TranslationResult:
     source_lang: str
     target_lang: str
     confidence: float
+    quality_score: float = 1.0
+    retried: bool = False

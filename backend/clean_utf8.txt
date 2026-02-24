@@ -1,0 +1,158 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.0.2, pluggy-1.6.0 -- C:\Users\Extra\AppData\Local\Programs\Python\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: E:\MMm\VoiceForge-recent\backend
+configfile: pytest.ini
+plugins: anyio-4.12.1, hydra-core-1.3.2, asyncio-1.3.0, cov-7.0.0, mock-3.15.1
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 35 items
+
+tests/unit/test_translation_engine.py::test_translation_engine_load_model ERROR [  2%]
+tests/unit/test_translation_engine.py::test_translation_engine_translate ERROR [  5%]
+tests/unit/test_translation_engine.py::test_translation_engine_unsupported ERROR [  8%]
+tests/integration/test_latency_duty.py::test_heavy_duty_latency_batcher FAILED [ 11%]
+tests/integration/test_latency_duty.py::test_autoscaler_duty_cycle FAILED [ 14%]
+tests/unit/test_batching_engine.py::test_inference_request_defaults PASSED [ 17%]
+tests/unit/test_batching_engine.py::test_kv_cache_manager PASSED         [ 20%]
+tests/unit/test_batching_engine.py::test_continuous_batching_engine_submit PASSED [ 22%]
+tests/unit/test_batching_engine.py::test_continuous_batching_engine_loop FAILED [ 25%]
+tests/unit/test_batching_engine.py::test_adaptive_batcher PASSED         [ 28%]
+tests/unit/test_batching_engine.py::test_adaptive_batcher_queue_depth PASSED [ 31%]
+tests/unit/test_batching_engine.py::test_batcher_factory FAILED          [ 34%]
+tests/unit/test_auto_scaler.py::test_worker_pool_controller_start PASSED [ 37%]
+tests/unit/test_auto_scaler.py::test_scaling_score_calculation PASSED    [ 40%]
+tests/unit/test_auto_scaler.py::test_scale_up_down PASSED                [ 42%]
+tests/unit/test_auto_scaler.py::test_auto_scaler_manager_all PASSED      [ 45%]
+tests/unit/test_emotion_fusion.py::test_emotion_fusion_visual PASSED     [ 48%]
+tests/unit/test_emotion_fusion.py::test_emotion_fusion_audio PASSED      [ 51%]
+tests/unit/test_emotion_fusion.py::test_emotion_fusion_text PASSED       [ 54%]
+tests/unit/test_emotion_fusion.py::test_emotion_fusion_discrepancy PASSED [ 57%]
+tests/unit/test_emotion_fusion.py::test_get_emotion_service PASSED       [ 60%]
+tests/unit/test_adaptive_quantization.py::test_hardware_profiler_high_end PASSED [ 62%]
+tests/unit/test_adaptive_quantization.py::test_hardware_profiler_cpu_optimized PASSED [ 65%]
+tests/unit/test_adaptive_quantization.py::test_adaptive_manager_profiles PASSED [ 68%]
+tests/unit/test_adaptive_quantization.py::test_adaptive_manager_cpu_profiles PASSED [ 71%]
+tests/unit/test_adaptive_quantization.py::test_adaptive_manager_edge_profiles PASSED [ 74%]
+tests/unit/test_adaptive_quantization.py::test_load_model_standard PASSED [ 77%]
+tests/unit/test_adaptive_quantization.py::test_load_model_gguf PASSED    [ 80%]
+tests/unit/test_adaptive_quantization.py::test_load_model_awq PASSED     [ 82%]
+tests/unit/test_adaptive_quantization.py::test_load_model_gptq PASSED    [ 85%]
+tests/unit/test_adaptive_quantization.py::test_quantizer_recommendation PASSED [ 88%]
+tests/unit/test_adaptive_quantization.py::test_quantizer_estimate PASSED [ 91%]
+tests/unit/test_adaptive_quantization.py::test_get_stats PASSED          [ 94%]
+tests/unit/test_adaptive_quantization.py::test_quantizer_methods PASSED  [ 97%]
+tests/unit/test_adaptive_quantization.py::test_get_model_memory_usage PASSED [100%]
+
+=================================== ERRORS ====================================
+____________ ERROR at setup of test_translation_engine_load_model _____________
+tests\unit\test_translation_engine.py:9: in mock_argos
+    with patch("argostranslate.package") as mock_pkg:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1467: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1437: in get_original
+    raise AttributeError(
+E   AttributeError: <module 'argostranslate' from 'C:\\Users\\Extra\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\argostranslate\\__init__.py'> does not have the attribute 'package'
+_____________ ERROR at setup of test_translation_engine_translate _____________
+tests\unit\test_translation_engine.py:9: in mock_argos
+    with patch("argostranslate.package") as mock_pkg:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1467: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1437: in get_original
+    raise AttributeError(
+E   AttributeError: <module 'argostranslate' from 'C:\\Users\\Extra\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\argostranslate\\__init__.py'> does not have the attribute 'package'
+____________ ERROR at setup of test_translation_engine_unsupported ____________
+tests\unit\test_translation_engine.py:9: in mock_argos
+    with patch("argostranslate.package") as mock_pkg:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1467: in __enter__
+    original, local = self.get_original()
+                      ^^^^^^^^^^^^^^^^^^^
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\unittest\mock.py:1437: in get_original
+    raise AttributeError(
+E   AttributeError: <module 'argostranslate' from 'C:\\Users\\Extra\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\argostranslate\\__init__.py'> does not have the attribute 'package'
+================================== FAILURES ===================================
+_______________________ test_heavy_duty_latency_batcher _______________________
+tests\integration\test_latency_duty.py:51: in test_heavy_duty_latency_batcher
+    fut = await engine.submit(req)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+app\core\batching_engine.py:165: in submit
+    await self.request_queue.put((priority, request))
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\asyncio\queues.py:135: in put
+    return self.put_nowait(item)
+           ^^^^^^^^^^^^^^^^^^^^^
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\asyncio\queues.py:144: in put_nowait
+    self._put(item)
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\asyncio\queues.py:228: in _put
+    heappush(self._queue, item)
+E   TypeError: '<' not supported between instances of 'InferenceRequest' and 'InferenceRequest'
+---------------------------- Captured stderr call -----------------------------
+2026-02-23 23:16:29,226 - app.core.batching_engine - INFO - \U0001f680 Continuous Batching Engine initialized (max_batch=32)\n2026-02-23 23:16:29,226 - app.core.batching_engine - INFO - Continuous batching processor started
+------------------------------ Captured log call ------------------------------
+INFO     app.core.batching_engine:batching_engine.py:136 \U0001f680 Continuous Batching Engine initialized (max_batch=32)\nINFO     app.core.batching_engine:batching_engine.py:142 Continuous batching processor started
+_________________________ test_autoscaler_duty_cycle __________________________
+tests\integration\test_latency_duty.py:123: in test_autoscaler_duty_cycle
+    await pool._evaluate_scaling()
+app\core\auto_scaler.py:183: in _evaluate_scaling
+    can_scale_up = (now - self._last_scale_up).total_seconds() >= self.policy.scale_up_cooldown
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: unsupported operand type(s) for -: 'datetime.datetime' and 'float'
+---------------------------- Captured stderr call -----------------------------
+2026-02-23 23:16:29,241 - app.core.auto_scaler - INFO - \u2705 Worker pool 'test_duty' started with 1 workers\n2026-02-23 23:16:29,242 - app.core.auto_scaler - INFO - \u2b06\ufe0f  Scaled up 'test_duty': 1 -> 2 workers\n2026-02-23 23:16:30,242 - app.core.auto_scaler - ERROR - Monitor loop error: unsupported operand type(s) for -: 'datetime.datetime' and 'float'
+------------------------------ Captured log call ------------------------------
+INFO     app.core.auto_scaler:auto_scaler.py:102 \u2705 Worker pool 'test_duty' started with 1 workers\nINFO     app.core.auto_scaler:auto_scaler.py:198 \u2b06\ufe0f  Scaled up 'test_duty': 1 -> 2 workers\nERROR    app.core.auto_scaler:auto_scaler.py:134 Monitor loop error: unsupported operand type(s) for -: 'datetime.datetime' and 'float'
+____________________ test_continuous_batching_engine_loop _____________________
+tests\unit\test_batching_engine.py:56: in test_continuous_batching_engine_loop
+    await engine.submit(req2)
+app\core\batching_engine.py:165: in submit
+    await self.request_queue.put((priority, request))
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\asyncio\queues.py:135: in put
+    return self.put_nowait(item)
+           ^^^^^^^^^^^^^^^^^^^^^
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\asyncio\queues.py:144: in put_nowait
+    self._put(item)
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\asyncio\queues.py:228: in _put
+    heappush(self._queue, item)
+E   TypeError: '<' not supported between instances of 'InferenceRequest' and 'InferenceRequest'
+---------------------------- Captured stderr call -----------------------------
+2026-02-23 23:16:30,263 - app.core.batching_engine - INFO - \U0001f680 Continuous Batching Engine initialized (max_batch=2)\n2026-02-23 23:16:30,263 - app.core.batching_engine - INFO - Continuous batching processor started
+------------------------------ Captured log call ------------------------------
+INFO     app.core.batching_engine:batching_engine.py:136 \U0001f680 Continuous Batching Engine initialized (max_batch=2)\nINFO     app.core.batching_engine:batching_engine.py:142 Continuous batching processor started
+____________________________ test_batcher_factory _____________________________
+tests\unit\test_batching_engine.py:86: in test_batcher_factory
+    engine = factory.create_engine(model, "whisper")
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+app\core\batching_engine.py:353: in create_engine
+    return ContinuousBatchingEngine(model, **config)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   TypeError: ContinuousBatchingEngine.__init__() got an unexpected keyword argument 'max_wait_ms'
+============================== warnings summary ===============================
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\site-packages\starlette\formparsers.py:12
+  C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\site-packages\starlette\formparsers.py:12: PendingDeprecationWarning: Please use `import python_multipart` instead.
+    import multipart
+
+app\db\session.py:21
+  E:\MMm\VoiceForge-recent\backend\app\db\session.py:21: MovedIn20Warning: The ``declarative_base()`` function is now available as sqlalchemy.orm.declarative_base(). (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    Base = declarative_base()
+
+C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\site-packages\pythonjsonlogger\jsonlogger.py:11
+  C:\Users\Extra\AppData\Local\Programs\Python\Python312\Lib\site-packages\pythonjsonlogger\jsonlogger.py:11: DeprecationWarning: pythonjsonlogger.jsonlogger has been moved to pythonjsonlogger.json
+    warnings.warn(
+
+tests/unit/test_batching_engine.py::test_continuous_batching_engine_loop
+  E:\MMm\VoiceForge-recent\backend\app\core\batching_engine.py:215: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+    with torch.cuda.amp.autocast(enabled=torch.cuda.is_available()):
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/integration/test_latency_duty.py::test_heavy_duty_latency_batcher - TypeError: '<' not supported between instances of 'InferenceRequest' and 'InferenceRequest'
+FAILED tests/integration/test_latency_duty.py::test_autoscaler_duty_cycle - TypeError: unsupported operand type(s) for -: 'datetime.datetime' and 'float'
+FAILED tests/unit/test_batching_engine.py::test_continuous_batching_engine_loop - TypeError: '<' not supported between instances of 'InferenceRequest' and 'InferenceRequest'
+FAILED tests/unit/test_batching_engine.py::test_batcher_factory - TypeError: ContinuousBatchingEngine.__init__() got an unexpected keyword argument 'max_wait_ms'
+ERROR tests/unit/test_translation_engine.py::test_translation_engine_load_model - AttributeError: <module 'argostranslate' from 'C:\\Users\\Extra\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\argostranslate\\__init__.py'> does not have the attribute 'package'
+ERROR tests/unit/test_translation_engine.py::test_translation_engine_translate - AttributeError: <module 'argostranslate' from 'C:\\Users\\Extra\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\argostranslate\\__init__.py'> does not have the attribute 'package'
+ERROR tests/unit/test_translation_engine.py::test_translation_engine_unsupported - AttributeError: <module 'argostranslate' from 'C:\\Users\\Extra\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\argostranslate\\__init__.py'> does not have the attribute 'package'
+============= 4 failed, 28 passed, 4 warnings, 3 errors in 5.26s ==============

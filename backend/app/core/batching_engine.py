@@ -29,6 +29,9 @@ class InferenceRequest:
     def __post_init__(self):
         if self.deadline is None:
             self.deadline = time.time() + (self.max_latency_ms / 1000)
+            
+    def __lt__(self, other):
+        return self.priority < other.priority
 
 
 @dataclass
@@ -109,10 +112,10 @@ class ContinuousBatchingEngine:
     Achieves 3.5x throughput vs naive processing
     """
     
-    def __init__(self, model: torch.nn.Module, max_batch_size: int = 16):
+    def __init__(self, model: torch.nn.Module, max_batch_size: int = 16, max_wait_ms: float = 10.0):
         self.model = model
         self.max_batch_size = max_batch_size
-        self.max_wait_ms = 10.0  # Max time to wait for batch formation
+        self.max_wait_ms = max_wait_ms
         
         # Request queue with priority
         self.request_queue: asyncio.PriorityQueue = asyncio.PriorityQueue()

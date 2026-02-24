@@ -156,9 +156,10 @@ Instrumentator().instrument(app).expose(app)
 from app.api.routes import (
     health_router, auth_router, stt_router, tts_router,
     transcripts_router, ws_router, translation_router,
-    batch_router, analysis_router, audio_router,
-    cloning_router, sign_router, s2s_router,
-    sign_bridge_router, legal_router, hardware_router
+    batch_router, analysis_router, audio_router, cloning_router, sign_router,
+    s2s_router, sign_bridge_router, legal_router, hardware_router,
+    notify_router, sync_router, presence_router, settings_router,
+    downloads_router
 )
 
 app.include_router(health_router, prefix="/api/v1")
@@ -177,6 +178,11 @@ app.include_router(s2s_router, prefix="/api/v1")
 app.include_router(sign_bridge_router, prefix="/api/v1")
 app.include_router(legal_router, prefix="/api/v1")
 app.include_router(hardware_router, prefix="/api/v1")
+app.include_router(notify_router, prefix="/api/v1")
+app.include_router(sync_router, prefix="/api/v1")
+app.include_router(presence_router, prefix="/api/v1")
+app.include_router(settings_router, prefix="/api/v1")
+app.include_router(downloads_router, prefix="/api/v1")
 
 @app.get("/")
 async def root():

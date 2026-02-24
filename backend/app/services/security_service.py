@@ -27,49 +27,99 @@ class SecurityService:
             logger.info("🔥 Loading ECAPA-TDNN (Biometrics)...")
             self._biometric_model = EncoderClassifier.from_hparams(
                 source="speechbrain/spkrec-ecapa-voxceleb",
-                run_opts={"device": self.device}
+                run_opts={"device": self.device},
+                savedir=os.path.join(os.path.expanduser("~"), ".cache", "speechbrain")
             )
             logger.info("✅ Biometrics model loaded")
 
+    def _load_deepfake_model(self):
+        """Lazy load AASIST for deepfake detection"""
+        if "aasist" not in self._deepfake_models and EncoderClassifier:
+            logger.info("🔥 Loading AASIST (Deepfake Detection)...")
+            # Note: AASIST model for spoof detection
+            self._deepfake_models["aasist"] = EncoderClassifier.from_hparams(
+                source="speechbrain/asvspoof-aasist", 
+                run_opts={"device": self.device},
+                savedir=os.path.join(os.path.expanduser("~"), ".cache", "speechbrain")
+            )
+            logger.info("✅ AASIST model loaded")
+
     async def verify_speaker(self, audio_path: str, enrollment_embedding: List[float]) -> Dict[str, Any]:
-        """1:1 speaker verification using cosine similarity"""
+        """1:1 speaker verification using real audio and cosine similarity"""
+        import torchaudio
         self._load_biometrics()
         if not self._biometric_model:
             return {"error": "Biometrics model not available", "verified": False}
 
-        # 1. Generate embedding for test audio
-        test_embedding = self._biometric_model.encode_batch(torch.randn(1, 16000)) # Placeholder for real audio loading
+        try:
+            # 1. Load and prepare audio
+            signal, fs = torchaudio.load(audio_path)
+            # Resample to 16kHz if needed
+            if fs != 16000:
+                resampler = torchaudio.transforms.Resample(fs, 16000)
+                signal = resampler(signal)
+            
+            # 2. Generate embedding
+            with torch.no_grad():
+                test_embedding = self._biometric_model.encode_batch(signal.to(self.device))
+            
+            # 3. Compute similarity
+            target = torch.tensor(enrollment_embedding).to(self.device)
+            similarity = F.cosine_similarity(test_embedding[0], target, dim=0).item()
 
-        # 2. Compute similarity
-        target = torch.tensor(enrollment_embedding)
-        similarity = F.cosine_similarity(test_embedding[0], target, dim=0).item()
+            threshold = 0.25 # Tailored for ECAPA-TDNN
 
-        threshold = 0.25 # Optimized for ECAPA-TDNN
-
-        return {
-            "verified": similarity > threshold,
-            "confidence": similarity,
-            "threshold": threshold,
-            "status": "success"
-        }
+            return {
+                "verified": similarity > threshold,
+                "confidence": round(float(similarity), 4),
+                "threshold": threshold,
+                "status": "success"
+            }
+        except Exception as e:
+            logger.error(f"Speaker verification failed: {e}")
+            return {"error": str(e), "verified": False}
 
     async def detect_deepfake(self, audio_path: str) -> Dict[str, Any]:
-        """Ensemble deepfake detection (AASIST + RawNet3)"""
-        # Placeholder for complex ensemble logic
-        # In a real portfolio, we'd load AASIST from research weights
-        logger.info(f"🛡️ Running deepfake ensemble analysis on {audio_path}")
+        """Real deepfake detection using AASIST SOTA model"""
+        import torchaudio
+        self._load_deepfake_model()
+        
+        if "aasist" not in self._deepfake_models:
+             return {"error": "Deepfake model not available", "is_fake": False}
 
-        # Mocking SOTA ensemble output
-        aasist_score = 0.98
-        rawnet3_score = 0.97
-        ensemble_score = (aasist_score + rawnet3_score) / 2
+        try:
+            # 1. Load and prepare audio
+            signal, fs = torchaudio.load(audio_path)
+            if fs != 16000:
+                resampler = torchaudio.transforms.Resample(fs, 16000)
+                signal = resampler(signal)
 
-        return {
-            "is_fake": ensemble_score < 0.3, # Score > 0.7 usually means real in some models
-            "confidence": ensemble_score,
-            "models": ["AASIST", "RawNet3"],
-            "analysis": "Ensemble verification indicates high probability of authentic human speech."
-        }
+            # 2. Run inference
+            with torch.no_grad():
+                # AASIST returns a score where lower usually means more likely to be a spoof
+                # for speechbrain/asvspoof-aasist: index 0 = bonafide (real), index 1 = spoof (fake)
+                out_prob, score, index, text_lab = self._deepfake_models["aasist"].classify_batch(signal.to(self.device))
+                # classify_batch returns (out_prob, score, index, text_lab) in some versions
+                # or (out_prob, index, text_lab) in others. SpeechBrain 1.0+ often uses 4-tuple.
+                
+                # Extract bonafide probability (index 0)
+                # out_prob usually has shape [batch, 1, classes] or [batch, classes]
+                probs = torch.exp(out_prob).flatten()
+                real_prob = probs[0].item() 
+            
+            is_fake = real_prob < 0.5
+            confidence = real_prob if not is_fake else (1.0 - real_prob)
+
+            return {
+                "is_fake": is_fake,
+                "confidence": round(float(confidence), 4),
+                "model": "AASIST",
+                "status": "success",
+                "analysis": "SOTA AASIST analysis indicates legitimate human speech." if not is_fake else "Anomalous patterns detected; high probability of synthetic origin."
+            }
+        except Exception as e:
+            logger.error(f"Deepfake detection failed: {e}")
+            return {"error": str(e), "is_fake": False}
 
     def scan_text(self, text: str) -> Dict[str, Any]:
         """Scan text for security threats (PII, Prompt Injection)"""

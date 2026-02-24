@@ -22,18 +22,25 @@ logger = logging.getLogger(__name__)
 _DEFAULT_DEV_KEY = "VOICEFORGE_DEV_KEY_REPLACE_ME_NOW="  # Placeholder - NOT a valid key
 
 def _get_encryption_key() -> bytes:
-    """Get the encryption key from environment or generate a dev default."""
+    """Get the encryption key from environment or generate a consistent dev default."""
     key_str = os.getenv("ENCRYPTION_KEY")
     
     if key_str:
         return key_str.encode()
     
     # Generate a consistent dev key (NOT SECURE - dev only)
-    logger.warning("⚠️  ENCRYPTION_KEY not set! Using insecure dev key. DO NOT USE IN PRODUCTION.")
-    # Create a valid Fernet key from a predictable seed for dev
-    return Fernet.generate_key()  # This generates a random key each run - bad for dev persistence
-    # For dev consistency, use a fixed key (still insecure):
-    # return base64.urlsafe_b64encode(b"32_byte_dev_key_for_testing_1234")
+    # Using the current project path as a seed for dev consistency
+    import hashlib
+    project_path = os.getcwd()
+    seed = f"voiceforge_dev_seed_{project_path}".encode()
+    stable_hash = hashlib.sha256(seed).digest()
+    dev_key = base64.urlsafe_b64encode(stable_hash)
+    
+    logger.critical("🚨 CRITICAL: ENCRYPTION_KEY not set! Using a stable but INSECURE dev key.")
+    logger.critical("🚨 Data encrypted with this key will be LOST if you move the project or change the seed.")
+    logger.critical("🚨 Set ENCRYPTION_KEY in your .env file for production security!")
+    
+    return dev_key
 
 # Cache the Fernet instance
 _fernet: Optional[Fernet] = None

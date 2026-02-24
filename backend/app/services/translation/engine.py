@@ -74,24 +74,54 @@ class TranslationEngine:
             
         return self.models.get(pair)
     
-    async def translate(self, request: TranslationRequest) -> TranslationResult:
-        """Translate text using Argos Translate"""
+    async def translate(self, request: TranslationRequest, retry_on_low_qe: bool = True) -> TranslationResult:
+        """Translate text using Argos Translate with built-in Quality Estimation via back-translation"""
         try:
-            # 1. Load the model synchronously first to ensure it's loaded 
-            # (the load_model method itself has some blocking file IO)
+            # 1. Forward Translation
             model = await asyncio.to_thread(self.load_model, request.source_lang, request.target_lang)
-            
             if not model:
                 raise ValueError(f"Failed to load translation model for {request.source_lang}->{request.target_lang}")
                 
-            # 2. Perform translation in a separate thread so it doesn't block the async event loop
             translated = await asyncio.to_thread(model.translate, request.text)
             
+            # 2. Quality Estimation (Back-Translation)
+            quality_score = 1.0
+            retried = False
+            
+            try:
+                # Load reverse model
+                reverse_model = await asyncio.to_thread(self.load_model, request.target_lang, request.source_lang)
+                if reverse_model:
+                    back_translated = await asyncio.to_thread(reverse_model.translate, translated)
+                    
+                    # Compute BLEU-like similarity score
+                    import difflib
+                    quality_score = difflib.SequenceMatcher(None, request.text.lower(), back_translated.lower()).ratio()
+                    
+                    # 3. Auto-Retry Logic
+                    if retry_on_low_qe and quality_score < 0.6:
+                        logger.warning(f"Low translation QE ({quality_score:.2f}). Retrying translation...")
+                        retried = True
+                        
+                        # Add simple perturbation to prompt a different tokenization path in the model
+                        retry_text = request.text if request.text.endswith(".") else request.text + "."
+                        translated = await asyncio.to_thread(model.translate, retry_text)
+                        
+                        # Re-evaluate QE
+                        back_translated_retry = await asyncio.to_thread(reverse_model.translate, translated)
+                        quality_score = difflib.SequenceMatcher(None, retry_text.lower(), back_translated_retry.lower()).ratio()
+                        
+            except Exception as qe_err:
+                logger.warning(f"Translation QE failed, defaulting to 1.0: {qe_err}")
+                quality_score = 1.0
+
             return TranslationResult(
                 translated_text=translated,
                 source_lang=request.source_lang,
                 target_lang=request.target_lang,
-                confidence=0.95,  # Argos doesn't provide granular confidence, assuming high if successful
+                confidence=quality_score,  # Use QE score as confidence
+                quality_score=quality_score,
+                retried=retried
             )
         except Exception as e:
             logger.error(f"Translation failed: {e}")

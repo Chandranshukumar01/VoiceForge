@@ -51,7 +51,7 @@ class SpeechBridgeService:
                 tmp_path = f.name
 
             try:
-                stt_result = self.stt_service.transcribe(
+                stt_result = await self.stt_service.transcribe(
                     tmp_path,
                     language=source_lang,
                     quality_mode=False

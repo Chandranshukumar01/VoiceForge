@@ -6,6 +6,24 @@ from typing import Optional, Dict, Any
 from pythonjsonlogger import jsonlogger
 import sys
 from datetime import datetime, timezone
+from prometheus_client import Counter, Histogram
+
+# Prometheus Metrics
+INFERENCE_LATENCY = Histogram(
+    'voiceforge_inference_latency_seconds',
+    'Model inference latency in seconds',
+    ['model']
+)
+SECURITY_EVENTS = Counter(
+    'voiceforge_security_events_total',
+    'Total security events',
+    ['type', 'severity']
+)
+SYSTEM_ERRORS = Counter(
+    'voiceforge_system_errors_total',
+    'Total system errors',
+    ['module']
+)
 
 # Context variables for correlation
 correlation_id_var: ContextVar[Optional[str]] = ContextVar('correlation_id', default=None)
@@ -101,6 +119,9 @@ class ObservabilityManager:
         metadata: Dict = None
     ):
         """Log model inference for monitoring"""
+        # Record Prometheus Metric
+        INFERENCE_LATENCY.labels(model=model_name).observe(latency_ms / 1000.0)
+
         self.logger.info({
             'event': 'model_inference',
             'model': model_name,
@@ -117,6 +138,9 @@ class ObservabilityManager:
         action_taken: str = "logged"
     ):
         """Log security events"""
+        # Record Prometheus Metric
+        SECURITY_EVENTS.labels(type=event_type, severity=severity).inc()
+
         log_fn = self.logger.warning if severity == "WARNING" else self.logger.error
         log_fn({
             'event': 'security',
@@ -124,6 +148,16 @@ class ObservabilityManager:
             'severity': severity,
             'details': details,
             'action': action_taken,
+            'correlation_id': correlation_id_var.get()
+        })
+
+    def log_error(self, module: str, error: str):
+        """Log system errors"""
+        SYSTEM_ERRORS.labels(module=module).inc()
+        self.logger.error({
+            'event': 'system_error',
+            'module': module,
+            'error': error,
             'correlation_id': correlation_id_var.get()
         })
 
