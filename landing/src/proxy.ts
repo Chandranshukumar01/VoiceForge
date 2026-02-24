@@ -13,7 +13,7 @@ const redis = process.env.KV_REST_API_URL
     ? new Redis({ url: process.env.KV_REST_API_URL, token: process.env.KV_REST_API_TOKEN || '' })
     : null;
 
-export default async function proxy(request: NextRequest) {
+export default async function middleware(request: NextRequest) {
     const start = Date.now();
     const geo = geolocation(request);
 
@@ -95,9 +95,9 @@ export default async function proxy(request: NextRequest) {
     const csp = [
         "default-src 'self'",
         // Use nonce + strict-dynamic: scripts with nonce can load other scripts
-        // This allows our inline scripts to work while maintaining security
-        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' blob:${isDevelopment ? " 'unsafe-eval'" : ''}`,
-        `style-src 'self' 'nonce-${nonce}' 'unsafe-inline'`, // Keep unsafe-inline for Tailwind/component styles
+        // Ensure broad enough CSP so chunked components and WebLLM don't crash
+        `script-src 'self' 'nonce-${nonce}' 'unsafe-inline' 'unsafe-eval' https: blob:`,
+        `style-src 'self' 'nonce-${nonce}' 'unsafe-inline' https:`,
         "img-src 'self' data: https: blob:",
         "font-src 'self' https://cdn.jsdelivr.net",
         "connect-src 'self' https://*.hf.space https://api.github.com https://*.huggingface.co https://raw.githack.com https://raw.githubusercontent.com https://cdn.jsdelivr.net",

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
+import { headers } from "next/headers";
 import "./globals.css";
 import { LoadingExperience } from "./components/loading-experience";
 import { EasterEggs } from "./components/easter-eggs";
@@ -78,17 +79,18 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  // Nonce will be set by proxy.ts via header, but we don't block on it
-  // Scripts work without nonce, CSP 'strict-dynamic' handles it
+  const headersList = await headers();
+  const nonce = headersList.get("x-nonce") ?? "";
+
   return (
     <html lang="en" suppressHydrationWarning className="dark">
       <head>
-        <ThemeScript />
+        <ThemeScript nonce={nonce} />
         <JsonLd />
       </head>
       <body
