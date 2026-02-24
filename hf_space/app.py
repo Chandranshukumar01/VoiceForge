@@ -169,7 +169,7 @@ VOICEFORGE_CSS = """
 
 # Build Gradio interface
 def create_demo():
-    with gr.Blocks(title="VoiceForge Demo") as demo:
+    with gr.Blocks(title="VoiceForge Demo", theme=VOICEFORGE_THEME, css=VOICEFORGE_CSS) as demo:
         gr.Markdown("""
 <div align="center">
 
@@ -288,4 +288,4 @@ The following features are **not available** in this demo due to resource constr
 
 if __name__ == "__main__":
     demo = create_demo()
-    demo.launch(server_name="0.0.0.0", server_port=7860, theme=VOICEFORGE_THEME, css=VOICEFORGE_CSS)
+    demo.launch(server_name="0.0.0.0", server_port=7860)
