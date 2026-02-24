@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
-import { headers } from "next/headers";
 import "./globals.css";
 import { LoadingExperience } from "./components/loading-experience";
 import { EasterEggs } from "./components/easter-eggs";
@@ -79,18 +78,15 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const headersList = await headers();
-  const nonce = headersList.get("x-nonce") ?? "";
-
   return (
     <html lang="en" suppressHydrationWarning className="dark">
       <head>
-        <ThemeScript nonce={nonce} />
+        <ThemeScript />
         <JsonLd />
       </head>
       <body
