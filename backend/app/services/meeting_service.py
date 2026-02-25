@@ -24,13 +24,13 @@ class MeetingService:
         # 1. Diarization & Transcription
         # Use asyncio.to_thread because process_audio is a heavy CPU-bound task
         diarization_result = await asyncio.to_thread(
-            self.diarization.process_audio, 
-            audio_path, 
+            self.diarization.process_audio,
+            audio_path,
             num_speakers=num_speakers
         )
         segments = diarization_result["segments"]
         full_text = " ".join([s["text"] for s in segments])
-        
+
         # 2. Action-Item-Driven Summarization via Agent (HyperLLM-V1 style)
         prompt = f"""Analyze this meeting transcript and provide:
 1. A concise summary.
@@ -41,11 +41,11 @@ class MeetingService:
 Transcript:
 {full_text}
 """
-        
+
         analysis_text = ""
         async for chunk in self.agent.chat(prompt):
             analysis_text += chunk
-            
+
         return {
             "metadata": diarization_result.get("metadata", {}),
             "analysis": analysis_text,

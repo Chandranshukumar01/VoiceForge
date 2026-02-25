@@ -26,7 +26,7 @@ class BatchJob:
     completed_at: Optional[datetime] = None
     result: Optional['BatchResult'] = None
     metadata: Dict = None
-    
+
     def __post_init__(self):
         if self.metadata is None:
             self.metadata = {}

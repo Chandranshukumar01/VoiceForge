@@ -11,6 +11,8 @@ from app.models.transcript import Transcript
 
 logger = logging.getLogger(__name__)
 
+
+
 @huey.task()
 def process_transcription_task(audio_path: str, user_id: str = None, language: str = None):
     """
@@ -56,6 +58,8 @@ def process_transcription_task(audio_path: str, user_id: str = None, language: s
     finally:
         db.close()
 
+
+
 @huey.task()
 def transcribe_file_path(file_path: str, language: str = None, output_format: str = "txt") -> dict:
     """
@@ -77,6 +81,8 @@ def transcribe_file_path(file_path: str, language: str = None, output_format: st
     except Exception as e:
         logger.error(f"Huey Task failed: {e}")
         raise e
+
+
 
 @huey.task()
 def process_diarization_task(audio_path: str, user_id: str = None, num_speakers: int = None, language: str = None):
@@ -107,6 +113,8 @@ def process_diarization_task(audio_path: str, user_id: str = None, num_speakers:
         db.rollback()
     finally:
         db.close()
+
+
 @huey.periodic_task(crontab(minute='0', hour='*/6'))
 def cleanup_temp_files():
     """Cleanup temp files every 6 hours"""

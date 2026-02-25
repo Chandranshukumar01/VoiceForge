@@ -13,7 +13,7 @@ class NLPService:
     SOTA NLP Service
     Upgraded from TextBlob/Sumy to RoBERTa, KeyBERT, and BART
     """
-    
+
     def __init__(self):
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self._sentiment_pipe = None
@@ -21,7 +21,7 @@ class NLPService:
         self._summary_pipe = None
         self._ensure_nltk_resources()
         logger.info(f"🧠 NLP Service initialized on {self.device}")
-    
+
     def _ensure_nltk_resources(self):
         """Download necessary NLTK data if missing"""
         resources = ["punkt", "averaged_perceptron_tagger", "brown", "punkt_tab", "stopwords"]
@@ -83,11 +83,11 @@ class NLPService:
         """Analyze sentiment using RoBERTa"""
         if not text:
             return {"label": "neutral", "score": 0.0}
-            
+
         self._load_sentiment()
         if not self._sentiment_pipe:
             return {"label": "unknown", "score": 0.0, "error": "Model not loaded"}
-            
+
         try:
             # RoBERTa returns labels like 'positive', 'neutral', 'negative'
             result = self._sentiment_pipe(text[:512])[0]
@@ -101,24 +101,24 @@ class NLPService:
         except Exception as e:
             logger.error(f"Sentiment analysis failed: {e}")
             return {"label": "error", "score": 0.0}
-    
+
     def extract_keywords(self, text: str, max_keywords: int = 10) -> List[Dict[str, Any]]:
         """Extract keywords using KeyBERT (SOTA)"""
         if not text:
             return []
-            
+
         self._load_keywords()
         if not self._kw_model:
             # Fallback to simple frequency
             return self._fallback_keywords(text, max_keywords)
-            
+
         try:
             # Use KeyBERT for better multi-word embeddings
             keywords = self._kw_model.extract_keywords(
-                text, 
-                keyphrase_ngram_range=(1, 2), 
+                text,
+                keyphrase_ngram_range=(1, 2),
                 stop_words='english',
-                use_mmr=True, 
+                use_mmr=True,
                 diversity=0.7,
                 top_n=max_keywords
             )
@@ -137,7 +137,7 @@ class NLPService:
         """Enhanced action item extraction with patterns"""
         if not text:
             return []
-            
+
         action_patterns = [
             r"(?i)(?:I|we|you|he|she|they) (?:will|shall|must|should|need to|have to|going to) (.*?)[\.,]",
             r"(?i)(?:let's|lets) (.*?)[\.,]",
@@ -146,10 +146,10 @@ class NLPService:
             r"(?i)(?:make sure|ensure) (?:to|that)? (.*?)[\.,]",
             r"(?i)(?:don't forget|remember) to (.*?)[\.,]",
         ]
-        
+
         action_items = []
         sentences = nltk.sent_tokenize(text)
-        
+
         for sentence in sentences:
             for pattern in action_patterns:
                 matches = re.findall(pattern, sentence)
@@ -157,15 +157,15 @@ class NLPService:
                     item = match.strip()
                     if len(item) > 5:
                         action_items.append(item)
-                        break 
-        
+                        break
+
         return list(set(action_items))
 
     def segment_topics(self, text: str) -> List[Dict[str, Any]]:
         """Divide long transcript into thematic segments using TextTiling"""
         if not text or len(text) < 500:
             return [{"text": text, "label": "Main Topic"}]
-            
+
         try:
             from nltk.tokenize.texttiling import TextTilingTokenizer
             # TextTiling requires paragraphs separated by double newlines or similar
@@ -175,10 +175,10 @@ class NLPService:
                 sentences = nltk.sent_tokenize(text)
                 paragraphs = [" ".join(sentences[i:i+5]) for i in range(0, len(sentences), 5)]
                 processed_text = "\n\n".join(paragraphs)
-            
+
             tt = TextTilingTokenizer()
             sections = tt.tokenize(processed_text)
-            
+
             segmented = []
             for i, section in enumerate(sections):
                 # Clean up the simulated newlines
@@ -187,7 +187,7 @@ class NLPService:
                 shorter_text = clean_section[:1000]
                 keywords = self.extract_keywords(shorter_text, max_keywords=3)
                 label = ", ".join([kw["text"] for kw in keywords]) if keywords else f"Section {i+1}"
-                
+
                 segmented.append({
                     "id": i,
                     "label": label.title(),
@@ -203,17 +203,17 @@ class NLPService:
         """Generate abstractive summary using BART (SOTA)"""
         if not text or len(text) < 50:
             return text
-            
+
         self._load_summary()
         if not self._summary_pipe:
             return text[:200] + "..."
-            
+
         try:
             # BART abstractive summarization
             summary = self._summary_pipe(
                 text[:1024], # BART limit
-                max_length=max_length, 
-                min_length=min_length, 
+                max_length=max_length,
+                min_length=min_length,
                 do_sample=False
             )
             return summary[0]['summary_text']

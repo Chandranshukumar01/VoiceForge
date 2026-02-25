@@ -37,15 +37,15 @@ Rules:
 
         max_retries = 3
         timeout = 30 # seconds
-        
+
         for attempt in range(max_retries):
             try:
                 client = ollama.AsyncClient(host=self.settings.ollama_base_url)
-                
+
                 # Wrap the entire streaming response in a timeout
                 # Note: streaming responses need more careful timeout handling
                 # We'll use wait_for on the generator itself if possible, or chunk by chunk
-                
+
                 stream = await asyncio.wait_for(
                     client.chat(
                         model=self.model,
@@ -58,7 +58,7 @@ Rules:
                 async for chunk in stream:
                     if 'message' in chunk and 'content' in chunk['message']:
                         yield chunk['message']['content']
-                
+
                 return # Success, exit retry loop
 
             except (asyncio.TimeoutError, Exception) as e:

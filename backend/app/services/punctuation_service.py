@@ -26,7 +26,7 @@ class PunctuationService:
                 logger.info("🔥 Loading DeepMultilingualPunctuation transformer...")
                 self._model = PunctuationModel()
                 logger.info("✅ Punctuation model loaded")
-            
+
             # Use the model
             text = self._model.restore_punctuation(text)
         except Exception as e:

@@ -1,0 +1,41 @@
+name: Model Baking CI
+
+on:
+  push:
+    branches: [ "main", "hf-deploy" ]
+  workflow_dispatch:
+
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install huggingface_hub
+          
+      - name: Bake Models
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/bake_models.py
+        
+      - name: Cache baked models
+        uses: actions/cache@v4
+        with:
+          path: models/
+          key: ${{ runner.os }}-models-${{ hashFiles('scripts/bake_models.py') }}
+          
+      - name: Sync to Hugging Face
+        if: github.ref == 'refs/heads/hf-deploy'
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          git remote add hf https://chandranshukumar01:${{ secrets.HF_TOKEN }}@huggingface.co/spaces/Chandranshukumar01/VoiceForge
+          git push hf main:main --force

@@ -53,7 +53,7 @@ curl -X POST "http://localhost:8000/api/v1/stt/transcribe" \
 }
 ```
 
-### Text-to-Speech
+### Text-to-Speech (SSD Enabled)
 
 **POST** `/api/v1/tts/synthesize` 
 
@@ -63,9 +63,24 @@ curl -X POST "http://localhost:8000/api/v1/tts/synthesize" \
   -d '{
     "text": "Hello world",
     "voice": "af_bella",
-    "speed": 1.0
+    "speed": 1.0,
+    "use_ssd": true
   }' \
   --output output.mp3
+```
+
+### Singing Voice Synthesis (SVS)
+
+**POST** `/api/v1/singing/synthesize`
+
+```bash
+curl -X POST "http://localhost:8000/api/v1/singing/synthesize" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "lyrics": "Singing in the rain",
+    "voice_hash": "user_voice_123",
+    "midi_data": {"pitch": [220, 230, 220]}
+  }'
 ```
 
 ### Voice Agent (Jarvis)

@@ -11,7 +11,8 @@
 
 ### Input Protection
 
-- **Prompt Injection Detection:** Blocks malicious inputs
+- **Prompt Guard v2 (SOTA):** Triple-layer defense including Regex filtering, ML-based detection (PromptGuard-86M), and LLM verification.
+- **Collective Privacy:** DP-RAG system uses differential privacy noise and PII sanitization to prevent data leakage during collective learning.
 - **HTML Sanitization:** Prevents XSS attacks
 - **Rate Limiting:** 100 req/min authenticated, 10 req/min anonymous
 - **File Validation:** Only audio formats allowed

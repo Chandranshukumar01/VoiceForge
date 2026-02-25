@@ -21,7 +21,7 @@ class SecureKeyStorage:
             self.storage_path = Path.home() / ".voiceforge" / "api_keys.json"
         else:
             self.storage_path = Path(storage_path)
-            
+
         self.storage_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_encryption_key()
 
@@ -36,13 +36,13 @@ class SecureKeyStorage:
                 key = Fernet.generate_key()
                 with open(key_path, "wb") as f:
                     f.write(key)
-                
+
                 # Try to secure permissions (works best on Unix, but might not do much on Windows)
                 try:
                     key_path.chmod(0o600)
                 except Exception:
                     pass
-                
+
                 self.fernet = Fernet(key)
         except Exception as e:
             logger.error(f"Failed to initialize master encryption key: {e}")
@@ -82,7 +82,7 @@ class SecureKeyStorage:
         env_key = os.getenv(f"{provider.upper()}_API_KEY")
         if env_key:
             return env_key
-            
+
         # 2. Check secure storage
         data = self._read_storage()
         encrypted_key = data.get(provider)

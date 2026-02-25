@@ -159,7 +159,8 @@ from app.api.routes import (
     batch_router, analysis_router, audio_router, cloning_router, sign_router,
     s2s_router, sign_bridge_router, legal_router, hardware_router,
     notify_router, sync_router, presence_router, settings_router,
-    downloads_router
+    notify_router, sync_router, presence_router, settings_router,
+    downloads_router, singing_router
 )
 
 app.include_router(health_router, prefix="/api/v1")
@@ -173,6 +174,7 @@ app.include_router(batch_router, prefix="/api/v1")
 app.include_router(analysis_router, prefix="/api/v1")
 app.include_router(audio_router, prefix="/api/v1")
 app.include_router(cloning_router, prefix="/api/v1")
+app.include_router(singing_router, prefix="/api/v1")
 app.include_router(sign_router, prefix="/api/v1")
 app.include_router(s2s_router, prefix="/api/v1")
 app.include_router(sign_bridge_router, prefix="/api/v1")
@@ -195,4 +197,4 @@ async def root():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host=settings.api_host, port=settings.api_port, reload=settings.debug)
+    uvicorn.run("app.main:app", host=settings.api_host, port=settings.api_port, reload=settings.debug)  # Use 2 spaces

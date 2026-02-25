@@ -4,14 +4,14 @@ Improves STT accuracy for specialized domains
 """
 
 import logging
-from typing import List, Dict, Any
+import json
+import os
+from pathlib import Path
+from typing import List, Dict
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-import json
-import os
-from pathlib import Path
 
 class VocabularyService:
     def __init__(self):
@@ -40,13 +40,13 @@ class VocabularyService:
     def add_words(self, user_id: str, words: List[str]):
         if user_id not in self.vocab_db:
             self.vocab_db[user_id] = []
-        
+
         # Add only unique words
         new_words = [w for w in words if w not in self.vocab_db[user_id]]
         if new_words:
             self.vocab_db[user_id].extend(new_words)
             self._save_db()
-        
+
         return {"count": len(self.vocab_db[user_id])}
 
     def get_prompt(self, user_id: str) -> str:
@@ -54,6 +54,7 @@ class VocabularyService:
         return ", ".join(self.vocab_db.get(str(user_id), []))
 
 _vocab_service = None
+
 
 def get_vocab_service() -> VocabularyService:
     global _vocab_service

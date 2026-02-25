@@ -16,7 +16,7 @@ class BatchingEngine:
     """
     3.5x throughput improvement through continuous batching
     """
-    
+
     def __init__(self, process_func: Callable, max_batch_size: int = 32, max_latency_ms: float = 100):
         self.queue = BatchQueue(max_size=1000)
         self.processor = BatchProcessor(process_func, max_batch_size)
@@ -24,13 +24,13 @@ class BatchingEngine:
         self.max_latency_ms = max_latency_ms
         self._running = False
         self._worker_task: Optional[asyncio.Task] = None
-    
+
     async def start(self):
         """Start batching engine"""
         self._running = True
         self._worker_task = asyncio.create_task(self._batch_worker())
         logger.info("🚀 Batching engine started")
-    
+
     async def stop(self):
         """Stop batching engine"""
         self._running = False
@@ -41,23 +41,23 @@ class BatchingEngine:
             except asyncio.CancelledError:
                 pass
         logger.info("⏹️ Batching engine stopped")
-    
+
     async def submit(self, item: Any) -> Any:
         """Submit item for batch processing"""
         future = asyncio.Future()
-        
+
         # Wrap item with future for result retrieval
         wrapped_item = {
             'item': item,
             'future': future,
         }
-        
+
         success = await self.queue.put(wrapped_item)
         if not success:
             future.set_exception(Exception("Queue full"))
-        
+
         return await future
-    
+
     async def _batch_worker(self):
         """Worker loop for batch processing"""
         while self._running:
@@ -67,16 +67,16 @@ class BatchingEngine:
                     batch_size=self.max_batch_size,
                     timeout=self.max_latency_ms / 1000
                 )
-                
+
                 if batch:
                     # Extract items and futures
                     items = [b['item'] for b in batch]
                     futures = [b['future'] for b in batch]
-                    
+
                     try:
                         # Process batch
                         results = await self.processor.process(items)
-                        
+
                         # Set results on futures
                         for future, result in zip(futures, results):
                             if not future.done():
@@ -86,11 +86,11 @@ class BatchingEngine:
                         for future in futures:
                             if not future.done():
                                 future.set_exception(e)
-                
+
             except Exception as e:
                 logger.error(f"Batch worker error: {e}")
                 await asyncio.sleep(0.1)
-    
+
     def get_stats(self) -> Dict[str, Any]:
         """Get batching statistics"""
         return {

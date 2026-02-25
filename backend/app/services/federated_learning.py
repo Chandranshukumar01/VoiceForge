@@ -105,7 +105,7 @@ class LWWMap:
 class CRDTFederatedLearning:
     """
     Federated learning using CRDTs for conflict-free model improvement.
-    
+
     Architecture:
     - Each node trains locally and produces gradient deltas
     - Deltas are stored in a GSet (immutable, grow-only)
@@ -118,7 +118,7 @@ class CRDTFederatedLearning:
         self.node_id = node_id or hashlib.sha256(
             str(time.time()).encode()
         ).hexdigest()[:12]
-        
+
         self.storage_dir = Path(storage_dir or Path.home() / ".voiceforge" / "federated")
         self.storage_dir.mkdir(parents=True, exist_ok=True)
 
@@ -156,7 +156,7 @@ class CRDTFederatedLearning:
                      delta_values: List[float], epoch: int = 0) -> ModelDelta:
         """Submit a local training delta"""
         delta_hash = hashlib.sha256(
-            json.dumps({"model": model_id, "layer": layer_name, 
+            json.dumps({"model": model_id, "layer": layer_name,
                         "values": delta_values[:10], "node": self.node_id}).encode()
         ).hexdigest()[:16]
 
@@ -172,7 +172,7 @@ class CRDTFederatedLearning:
 
         self.delta_set.add(delta_hash)
         self.deltas[delta_hash] = delta
-        
+
         # Update model version
         current_version = self.model_meta.get(f"{model_id}:version") or 0
         self.model_meta.set(f"{model_id}:version", current_version + 1, self.node_id)
@@ -189,7 +189,7 @@ class CRDTFederatedLearning:
 
         # Find new deltas we don't have
         new_hashes = remote_delta_set.elements() - self.delta_set.elements()
-        
+
         # Merge CRDTs (conflict-free by definition)
         self.delta_set.merge(remote_delta_set)
         self.model_meta.merge(remote_meta)

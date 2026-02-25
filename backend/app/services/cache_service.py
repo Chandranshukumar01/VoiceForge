@@ -15,7 +15,7 @@ class CacheService:
         self.default_ttl = 3600 # 1 hour
         self.redis = None
         self.disk_cache = None
-        
+
         # 1. Initialize DiskCache (L1 - Local Persistent)
         try:
             import diskcache
@@ -52,13 +52,13 @@ class CacheService:
                 return self.disk_cache.get(key)
             except Exception as e:
                 logger.error(f"DiskCache get failed: {e}")
-        
+
         return None
 
     def set(self, key: str, value: bytes, ttl: int = None):
         """Set raw bytes in both Cache tiers"""
         ttl_val = ttl or self.default_ttl
-        
+
         # Write to DiskCache (L1)
         if self.disk_cache:
             try:

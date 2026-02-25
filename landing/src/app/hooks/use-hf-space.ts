@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Client } from '@gradio/client';
 import { hashBlob } from '@/lib/hash';
+import { useTransparency, TransparentAlerts } from '../components/TransparencyNotifications';
 
 const HF_SPACE_URL = process.env.NEXT_PUBLIC_HF_SPACE_URL || 'http://localhost:7860';
 
@@ -28,6 +29,7 @@ export function useHFSpace() {
   });
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { notify } = useTransparency();
 
   useEffect(() => {
     setStatus(prev => ({
@@ -94,6 +96,12 @@ export function useHFSpace() {
 
         if (cacheCheck.ok && cacheCheck.headers.get('X-Cache') === 'HIT') {
           const cachedResult = await cacheCheck.json();
+          notify({
+            type: 'info',
+            title: '⚡ Edge Cache HIT',
+            message: 'Identical request found on Vercel Edge. Returning results instantly (0ms latency).',
+            duration: 3000
+          });
           onProgress?.('complete');
           return cachedResult as VoiceProcessingResult;
         }
@@ -158,6 +166,12 @@ export function useHFSpace() {
             const { url } = await blobUploadRes.json();
             finalTtsBlobUrl = url;
             debugInfo += ' | TTS Persisted to Edge Blob';
+            notify({
+              type: 'info',
+              title: '💾 Audio Cached',
+              message: 'Generated TTS audio has been persisted to Vercel Blob for faster future retrieval.',
+              duration: 3000
+            });
           }
         } catch (e) {
           console.warn("Failed to persist TTS to Vercel Blob:", e);
@@ -188,6 +202,13 @@ export function useHFSpace() {
       console.error(err);
       const errorMessage = err instanceof Error ? err.message : 'Failed to connect to Hugging Face Space. It might be waking up.';
       setError(errorMessage);
+
+      if (errorMessage.includes('timeout') || errorMessage.includes('404')) {
+        notify(TransparentAlerts.cloudAsleep);
+      } else {
+        notify(TransparentAlerts.apiFallback);
+      }
+
       return null;
     } finally {
       setIsProcessing(false);

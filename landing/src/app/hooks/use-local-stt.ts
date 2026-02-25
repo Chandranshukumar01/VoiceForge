@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react';
 import { env } from '@huggingface/transformers';
+import { useTransparency } from '../components/TransparencyNotifications';
 
 // Disable local models loading to force downloading Xenova's ONNX models
 env.allowLocalModels = false;
@@ -11,6 +12,7 @@ export function useLocalSTT() {
     const [isReady, setIsReady] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
     const [progress, setProgress] = useState(0);
+    const { notify } = useTransparency();
 
     // We use any because Pipeline types can be complex and we don't want to break build
     const pipelineRef = useRef<any>(null);
@@ -22,6 +24,13 @@ export function useLocalSTT() {
             const { pipeline } = await import('@huggingface/transformers');
 
             // Load whisper-tiny.en which is around 39MB (much smaller than base)
+            notify({
+                type: 'info',
+                title: '📥 Loading Browser ML',
+                message: 'Downloading Whisper Tiny ONNX model (39MB) to your browser cache for offline transcription.',
+                duration: 5000
+            });
+
             pipelineRef.current = await pipeline(
                 'automatic-speech-recognition',
                 'Xenova/whisper-tiny.en',
@@ -36,6 +45,12 @@ export function useLocalSTT() {
                 }
             );
             setIsReady(true);
+            notify({
+                type: 'info',
+                title: '✅ Browser ML Ready',
+                message: 'Whisper Tiny is now resident in your browser. All future STT tasks will run locally with 0ms network latency.',
+                duration: 5000
+            });
         } catch (e) {
             console.error("Failed to load local STT model:", e);
         }

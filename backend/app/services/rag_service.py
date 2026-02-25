@@ -29,7 +29,7 @@ class VoiceRAGService:
         """Search past transcripts and generate contextual response"""
         # 1. Lazy load
         self._load_encoder()
-        
+
         # 2. Generate embedding
         query_vec = self.encoder.encode(query_text)
         query_embedding = query_vec.tolist() if hasattr(query_vec, 'tolist') else list(query_vec)

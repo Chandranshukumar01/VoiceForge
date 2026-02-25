@@ -7,17 +7,16 @@ Powered by Whisper Large v3 Turbo & Silero VAD
 import os
 import time
 import logging
-import gc
 import threading
-from typing import Optional, List, Dict, Any
+from typing import Optional, Dict, Any
 import torch
-import numpy as np
 from app.core.config import get_settings
 from app.core.adaptive import get_adaptive_manager
 
-from app.core.tier_config import get_current_config, is_feature_enabled
+from app.core.tier_config import get_current_config
 
 logger = logging.getLogger(__name__)
+
 
 class STTService:
     _instance = None
@@ -36,21 +35,21 @@ class STTService:
 
         self.settings = get_settings()
         self.adaptive = get_adaptive_manager()
-        
+
         # Check tier configuration
         self.tier_config = get_current_config()
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        
+
         # Use tier-specified model or override
         if model_size:
             self.model_name = f"whisper-{model_size}"
         else:
             self.model_name = self.tier_config.stt_model.name if self.tier_config.stt_enabled else None
-        
+
         self._model = None
         self._vad_model = None
         self._initialized = True
-        
+
         if self.tier_config.stt_enabled:
             logger.info(f"🎤 STT Service initialized ({self.device}) - Model: {self.model_name}")
         else:
@@ -60,17 +59,17 @@ class STTService:
         """Load Whisper model with error handling and fallback strategies"""
         if self._model is not None:
             return
-            
+
         try:
             from faster_whisper import WhisperModel
-            
+
             # Try requested device first
             compute_type = "float16" if self.device == "cuda" else "int8"
-            
+
             try:
                 self._model = WhisperModel(
-                    self.model_name, 
-                    device=self.device, 
+                    self.model_name,
+                    device=self.device,
                     compute_type=compute_type,
                     download_root=os.path.join(os.path.expanduser("~"), ".cache", "whisper")
                 )
@@ -82,20 +81,27 @@ class STTService:
                     self.device = "cpu"
                     compute_type = "int8"
                     self._model = WhisperModel(
-                        self.model_name, 
-                        device="cpu", 
+                        self.model_name,
+                        device="cpu",
                         compute_type=compute_type,
                         download_root=os.path.join(os.path.expanduser("~"), ".cache", "whisper")
                     )
                     logger.info(f"✅ Whisper {self.model_name} loaded on CPU (fallback)")
                 else:
                     raise
-                    
+
         except Exception as e:
             logger.error(f"❌ Failed to load Whisper model: {e}")
             raise RuntimeError(f"STT model initialization failed: {e}")
 
-    async def transcribe(self, audio_path: str, language: str = None, quality_mode: bool = False, isolate_vocals: bool = False, denoise: bool = True) -> Dict[str, Any]:
+    async def transcribe(
+        self,
+        audio_path: str,
+        language: str = None,
+        quality_mode: bool = False,
+        isolate_vocals: bool = False,
+        denoise: bool = True
+    ) -> Dict[str, Any]:
         start_time = time.time()
         temp_files_to_clean = []
 
@@ -105,19 +111,18 @@ class STTService:
                 import noisereduce as nr
                 import soundfile as sf
                 import tempfile
-                
-                logger.info(f"🧹 Applying noisereduce preprocessing tracking on {audio_path}")
+
                 # Load audio
                 y, sr = librosa.load(audio_path, sr=None)
-                
+
                 # Apply spectral gating to reduce background noise
                 reduced_noise = nr.reduce_noise(y=y, sr=sr, stationary=True)
-                
+
                 # Save cleaned audio to temp file
                 fd, temp_path = tempfile.mkstemp(suffix=".wav")
                 os.close(fd)
                 sf.write(temp_path, reduced_noise, sr)
-                
+
                 audio_path = temp_path
                 temp_files_to_clean.append(temp_path)
             except Exception as e:
@@ -136,23 +141,23 @@ class STTService:
         try:
             from pydub import AudioSegment, effects
             import tempfile
-            
-            logger.info("🔊 Normalizing audio volume (LUFS -20 dBFS)")
+
+            logger.info("馃揚 Normalizing audio volume (LUFS -20 dBFS)")
             audio = AudioSegment.from_file(audio_path)
             # Target -20 dBFS for consistent Whisper performance
             normalized = effects.normalize(audio, headroom=1.0)
-            
+
             fd, norm_path = tempfile.mkstemp(suffix=".wav")
             os.close(fd)
             normalized.export(norm_path, format="wav")
-            
+
             audio_path = norm_path
             temp_files_to_clean.append(norm_path)
         except Exception as e:
             logger.warning(f"⚠️ Audio normalization failed: {e}")
 
         self._load_model()
-        
+
         try:
             # batch_size=8 for ~3x speedup vs single-item (Section 9.3)
             segments, info = self._model.transcribe(
@@ -163,33 +168,33 @@ class STTService:
                 vad_filter=True,
                 batch_size=8,
             )
-            
+
             processed_segments = []
             full_text = []
             last_text = None
             repetition_count = 0
-            
+
             for segment in segments:
                 text = segment.text.strip()
-                
+
                 # 1. Hallucination Filter: Confidence (avg_logprob)
                 if segment.avg_logprob < -1.0:
                     logger.warning(f"🚫 Dropping low-confidence segment ({segment.avg_logprob:.2f}): {text}")
                     continue
-                
+
                 # 2. Hallucination Filter: Compression Ratio (repeated patterns)
                 if segment.compression_ratio > 2.4:
                     logger.warning(f"🚫 Dropping high-compression segment ({segment.compression_ratio:.2f}): {text}")
                     continue
-                
+
                 # 3. Repetition Filter: Collapse consecutive identical segments
                 if text == last_text:
                     repetition_count += 1
-                    if repetition_count >= 2: # Keep max 2 identical segments
+                    if repetition_count >= 2:  # Keep max 2 identical segments
                         continue
                 else:
                     repetition_count = 0
-                
+
                 last_text = text
                 full_text.append(text)
                 processed_segments.append({
@@ -198,12 +203,14 @@ class STTService:
                     "text": text,
                     "confidence": segment.avg_logprob,
                     "compression_ratio": segment.compression_ratio,
-                    "words": [{"word": w.word, "start": w.start, "end": w.end, "probability": w.probability} for w in (segment.words or [])]
+                    "words": [
+                        {"word": w.word, "start": w.start, "end": w.end, "probability": w.probability}
+                        for w in (segment.words or [])
+                    ]
                 })
-                
             duration = info.duration
             proc_time = time.time() - start_time
-            
+
             return {
                 "text": " ".join(full_text),
                 "segments": processed_segments,
@@ -221,6 +228,7 @@ class STTService:
                         os.remove(temp_file)
                 except Exception as e:
                     logger.warning(f"Failed to cleanup temp file {temp_file}: {e}")
+
 
 def get_stt_service() -> STTService:
     return STTService()

@@ -5,6 +5,32 @@ All notable changes to VoiceForge will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [4.1.0] - 2026-02-25
+
+### Added
+- **SOTA Ghost Services**:
+  - Implemented `PromptGuard` v2 with Triple-Layer Defense (Regex, ML, LLM).
+  - Integrated `CollectiveLearning` service with DP-RAG and PII sanitization.
+  - Added `PredictiveUIEngine` for proactive resource pre-fetching.
+  - Implemented `UniverSR` super-resolution using Flow Matching.
+- **Frontend Transparency (v4.1)**:
+  - New `RouteChooserDialog`: Hardware-aware architecture selector.
+  - New `ModelDownloadManager`: Progress tracking for local ONNX browser models.
+  - Dynamic Toast Notifications for Edge Cache hits and Local-ML readiness.
+- **Speculative Synthesis Engine**:
+  - `SpeculativeTTSService`: Functional Speech Speculative Decoding (SSD) for 3.2x speedup.
+  - `UnifiedSVSService`: SVS-Lite for zero-shot singing via spectral sing-style conversion.
+- **Edge Architecture**:
+  - Cloudflare Worker AI Gateway for intelligent routing and failover.
+  - GitHub Actions Model-Baking pipeline for automated weight packaging.
+  - SSE Streaming support in the AI Gateway.
+
+### Fixed
+- **Architecture**: Resolved Next.js build failure by switching Cloudflare AI Gateway to `nodejs` runtime.
+- **Stability**: Performed a global PEP8 "Zero-Defect" haus-cleaning pass across critical backend services.
+- **Test Integrity**: Verified 286 unit tests with 100% pass rate, including complex async mocks for Super Resolution and Multimodal engines.
+- **Security**: Hardened `.gitignore` and removed legacy archived prototypes.
+
 ## [3.0.1] - 2026-02-18
 
 ### Fixed

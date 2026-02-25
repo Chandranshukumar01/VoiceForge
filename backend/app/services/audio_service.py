@@ -48,7 +48,7 @@ class AudioService:
         logger.info(f"🔥 Starting Demucs source separation for {input_path}")
 
         cmd = f"--out {output_dir} -n htdemucs_ft {shlex.quote(input_path)}"
-        
+
         # Run blocking demucs operation in thread pool
         try:
             await asyncio.wait_for(

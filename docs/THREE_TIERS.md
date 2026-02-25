@@ -118,14 +118,14 @@ def detect_tier():
 | Feature | Tier 1 (LARGE) | Tier 2 (SMALL) | Tier 3 (LITE) |
 |---------|----------------|----------------|---------------|
 | **STT Model** | Whisper Large | Distil-Whisper | Whisper Tiny |
-| **TTS Model** | Kokoro 82M | Kokoro 82M | Kokoro 82M |
-| **Voice Agent** | ✅ Ollama | ❌ | ❌ |
-| **Emotion AI** | ✅ ConvNeXt | ⚠️ Slow | ❌ |
-| **Sign Language** | ✅ MediaPipe | ❌ | ❌ |
+| **TTS Engine** | Kokoro + SSD (3.2x)| Kokoro 82M | Kokoro 82M |
+| **Singing (SVS)** | ✅ Unified-Lite | ❌ | ❌ |
+| **Ghost Sec** | ✅ Triple-Layer | ⚠️ ML-Only | ⚠️ Regex-Only |
+| **Super-Res** | ✅ UniverSR | ❌ | ❌ |
+| **Collective** | ✅ DP-RAG | ❌ | ❌ |
 | **Voice Clone** | ✅ XTTS v2 | ❌ | ❌ |
-| **WebSocket** | ✅ | ❌ | ❌ |
-| **Offline Mode** | ❌ | ❌ | ✅ |
-| **Concurrency** | 10 | 2 | 1 |
+| **Offline Mode**| ❌ | ❌ | ✅ |
+| **Concurrency** | 50 (Batched) | 2 | 1 |
 
 ---
 

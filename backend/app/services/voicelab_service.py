@@ -10,7 +10,7 @@ import uuid
 import time
 import random
 from pathlib import Path
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, asdict
 from typing import Dict, Any, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
@@ -50,7 +50,7 @@ class ParameterInsight:
 class VoiceLabService:
     """
     A/B testing service for voice cloning quality optimization.
-    
+
     Flow:
     1. User provides reference audio + text
     2. System generates 2 variants with different settings
@@ -185,8 +185,8 @@ class VoiceLabService:
                 param_wins[key][val] = (wins + (1 if is_win else 0), total + 1)
 
             # Parameter wins
-            for param_name in set(list(winner_variant.parameters.keys()) +
-                                  list(loser_variant.parameters.keys())):
+            for param_name in set(list(winner_variant.parameters.keys())
+                                  + list(loser_variant.parameters.keys())):
                 if param_name not in param_wins:
                     param_wins[param_name] = {}
                 for variant, is_win in [(winner_variant, True), (loser_variant, False)]:
@@ -225,6 +225,8 @@ class VoiceLabService:
 
 
 _voicelab = None
+
+
 
 def get_voicelab_service() -> VoiceLabService:
     global _voicelab

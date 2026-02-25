@@ -35,7 +35,7 @@ class LegalService:
                 logger.info("✅ Presidio analyzer initialized")
             except Exception as e:
                 logger.error(f"❌ Failed to initialize Presidio: {e}")
-        
+
         # Fallback regex patterns for PII
         self.pii_patterns = {
             "email": r"[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+",
@@ -68,7 +68,7 @@ class LegalService:
                 return text
             except Exception as e:
                 logger.warning(f"Presidio redaction failed, using regex fallback: {e}")
-        
+
         # Fallback to regex-based redaction
         redacted = text
         for pii_type, pattern in self.pii_patterns.items():
@@ -93,7 +93,7 @@ class LegalService:
         """Scan for potential compliance risks using Presidio or regex fallback"""
         issues = []
         pii_found = []
-        
+
         # Try Presidio first if available
         if self.analyzer:
             try:
@@ -102,7 +102,7 @@ class LegalService:
                     pii_found.append(result.entity_type)
             except Exception as e:
                 logger.warning(f"Presidio compliance check failed, using regex fallback: {e}")
-        
+
         # Fallback to regex patterns
         if not pii_found:
             for pii_type, pattern in self.pii_patterns.items():
@@ -114,13 +114,13 @@ class LegalService:
         # Legal Obligations = 0.05 each
         # Base risk if clean = 0.05
         risk_score = 0.05
-        
+
         pii_types = set(pii_found)
         risk_score += (len(pii_types) * 0.3)
-        
+
         obligations = re.findall(self.legal_entities["obligation"], text, re.IGNORECASE)
         risk_score += (len(obligations) * 0.05)
-        
+
         # Cap at 1.0
         risk_score = min(1.0, round(risk_score, 2))
 

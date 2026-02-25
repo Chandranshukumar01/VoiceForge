@@ -20,12 +20,12 @@ class SpeechBridgeService:
     """
     Orchestrates Speech-to-Speech translation using local/hybrid services.
     """
-    
+
     def __init__(self):
         self.stt_service = get_stt_service()
         self.translation_service = get_translation_service()
         self.tts_service = get_tts_service()
-        
+
     async def process_speech_to_speech(
         self,
         audio_bytes: bytes,
@@ -38,7 +38,7 @@ class SpeechBridgeService:
         """
         start_time = time.time()
         timings = {}
-        
+
         try:
             # 1. STT: Transcribe Audio
             t0 = time.time()
@@ -62,7 +62,7 @@ class SpeechBridgeService:
 
             source_text = stt_result.get("text", "").strip()
             timings["stt_ms"] = int((time.time() - t0) * 1000)
-            
+
             if not source_text:
                 return {
                     "error": "No speech detected",
@@ -75,7 +75,7 @@ class SpeechBridgeService:
             t1 = time.time()
             src_code = source_lang.split("-")[0].lower()
             tgt_code = target_lang.split("-")[0].lower()
-            
+
             # Simple mapping if needed, but service handles standard codes
             trans_result = self.translation_service.translate_with_pivot(
                 text=source_text,
@@ -93,12 +93,12 @@ class SpeechBridgeService:
                 language=target_lang,
                 speaking_rate=1.0
             )
-            
+
             tts_result = await self.tts_service.synthesize(tts_request)
             timings["tts_ms"] = int((time.time() - t2) * 1000)
-            
+
             total_time = time.time() - start_time
-            
+
             return {
                 "source_text": source_text,
                 "translated_text": translated_text,
@@ -111,7 +111,7 @@ class SpeechBridgeService:
                     "total_ms": int(total_time * 1000)
                 }
             }
-            
+
         except Exception as e:
             logger.error(f"Speech-to-Speech failed: {e}")
             raise e

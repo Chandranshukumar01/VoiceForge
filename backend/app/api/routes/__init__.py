@@ -6,6 +6,7 @@ from .stt import router as stt_router
 from .tts import router as tts_router
 from .health import router as health_router
 from .transcripts import router as transcripts_router
+from .singing import router as singing_router
 
 from .translation import router as translation_router
 from .batch import router as batch_router
@@ -46,4 +47,5 @@ __all__ = [
     "presence_router",
     "settings_router",
     "downloads_router",
+    "singing_router",
 ]

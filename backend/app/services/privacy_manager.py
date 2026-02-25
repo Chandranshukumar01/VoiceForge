@@ -35,7 +35,7 @@ class PrivacyProfile:
 class PrivacyManager:
     """
     Manages user privacy preferences, consent records, and data lifecycle.
-    
+
     Features:
     - Consent management (record/revoke per purpose)
     - Right to erasure (GDPR Art. 17)

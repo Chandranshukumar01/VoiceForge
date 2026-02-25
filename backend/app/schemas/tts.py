@@ -21,8 +21,10 @@ class SynthesisRequest(BaseModel):
     pitch: float = Field(default=0.0, ge=-20.0, le=20.0, description="Voice pitch in semitones")
     volume_gain_db: float = Field(default=0.0, ge=-96.0, le=16.0, description="Volume gain in dB")
     
-    # SSML support
+    # SSML & SOTA features
     use_ssml: bool = Field(default=False, description="Treat text as SSML")
+    use_ssd: bool = Field(default=False, description="Use Speech Speculative Decoding (3.2x speedup)")
+    singing_style: bool = Field(default=False, description="Apply spectral singing style (SVS-Lite)")
 
 
 class SynthesisResponse(BaseModel):

@@ -2,7 +2,6 @@
 Translation service implementation.
 """
 
-import asyncio
 import logging
 from typing import Optional, List, Dict, Any
 
@@ -16,33 +15,33 @@ class TranslationService:
     """
     Real-time translation service (Whisper + MarianMT)
     """
-    
+
     def __init__(self):
         self.engine = TranslationEngine()
         self._cache: Dict[str, TranslationResult] = {}
-    
+
     async def translate(self, text: str, source_lang: str, target_lang: str) -> TranslationResult:
         """Translate text between languages"""
-        
+
         request = TranslationRequest(
             text=text,
             source_lang=source_lang,
             target_lang=target_lang,
         )
-        
+
         # Check cache
         cache_key = f"{source_lang}:{target_lang}:{hash(text)}"
         if cache_key in self._cache:
             return self._cache[cache_key]
-        
+
         # Perform translation
         result = await self.engine.translate(request)
-        
+
         # Cache result
         self._cache[cache_key] = result
-        
+
         return result
-    
+
     def get_supported_languages(self) -> List[Dict[str, str]]:
         """Get list of supported languages with codes and names"""
         from . import LANGUAGE_INFO

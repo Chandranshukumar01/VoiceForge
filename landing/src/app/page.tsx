@@ -21,6 +21,7 @@ import { RevealLines, RevealChars } from './components/reveal-text';
 import { SoundWave, CircularSoundWave, AudioVisualizer } from './components/sound-wave';
 import { ErrorBoundary } from './components/error-boundary';
 import { RouteChooserDialog } from './components/RouteChooserDialog';
+import { ModelDownloadManager } from './components/ModelDownloadManager';
 import { ApiStatus } from './components/api-status';
 import { motion } from 'framer-motion';
 
@@ -82,6 +83,7 @@ function LoadingFallback() {
 
 function HomePageContent() {
   const [isRouteDialog, setIsRouteDialog] = useState(false);
+  const [showDownload, setShowDownload] = useState(false);
 
   return (
     <>
@@ -281,6 +283,13 @@ function HomePageContent() {
           </div>
         </footer>
         <RouteChooserDialog isOpen={isRouteDialog} onClose={() => setIsRouteDialog(false)} />
+        {showDownload && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm" onClick={() => setShowDownload(false)}>
+            <div onClick={e => e.stopPropagation()}>
+              <ModelDownloadManager onComplete={() => setShowDownload(false)} />
+            </div>
+          </div>
+        )}
       </main>
     </>
   );

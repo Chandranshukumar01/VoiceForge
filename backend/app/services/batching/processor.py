@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 class BatchProcessor:
     """Process batches of requests efficiently"""
-    
+
     def __init__(self, process_func: Callable[[List[Any]], List[Any]], max_batch_size: int = 32):
         self.process_func = process_func
         self.max_batch_size = max_batch_size
@@ -22,27 +22,27 @@ class BatchProcessor:
             'avg_batch_size': 0,
             'avg_latency_ms': 0,
         }
-    
+
     async def process(self, items: List[Any], webhook_url: str = None, job_id: str = None) -> List[Any]:
         """Process a batch of items and optionally notify a webhook"""
         if not items:
             return []
-        
+
         start_time = time.time()
-        
+
         try:
             results = await self.process_func(items)
-            
+
             # Update stats
             self.stats['batches_processed'] += 1
             self.stats['items_processed'] += len(items)
-            
+
             # Moving average
             n = self.stats['batches_processed']
             self.stats['avg_batch_size'] = (
                 (self.stats['avg_batch_size'] * (n - 1) + len(items)) / n
             )
-            
+
             latency_ms = (time.time() - start_time) * 1000
             self.stats['avg_latency_ms'] = (
                 (self.stats['avg_latency_ms'] * (n - 1) + latency_ms) / n
@@ -51,9 +51,9 @@ class BatchProcessor:
             # Webhook Notification (P2 enhancement)
             if webhook_url:
                 asyncio.create_task(self._send_webhook(webhook_url, results, job_id))
-            
+
             return results
-            
+
         except Exception as e:
             logger.error(f"Batch processing error: {e}")
             raise

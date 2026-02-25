@@ -6,11 +6,9 @@ Backend counterpart manages signaling and peer registry.
 """
 
 import logging
-import json
-import asyncio
 import time
 from dataclasses import dataclass, asdict
-from typing import Dict, Any, List, Optional, Set
+from typing import Dict, Any, List
 from fastapi import WebSocket
 
 logger = logging.getLogger(__name__)
@@ -38,7 +36,7 @@ class WebRTCSignalingServer:
         self.connections: Dict[str, WebSocket] = {}
         self.pending_offers: Dict[str, Dict[str, Any]] = {}
 
-    async def register_peer(self, ws: WebSocket, peer_id: str, 
+    async def register_peer(self, ws: WebSocket, peer_id: str,
                             capabilities: List[str], models: List[str]):
         self.connections[peer_id] = ws
         self.peers[peer_id] = PeerInfo(
@@ -60,7 +58,7 @@ class WebRTCSignalingServer:
         self.connections.pop(peer_id, None)
         if peer_id in self.peers:
             self.peers[peer_id].is_online = False
-        
+
         await self._broadcast({
             "type": "peer_left",
             "peer_id": peer_id,
@@ -133,6 +131,8 @@ class WebRTCSignalingServer:
 
 
 _signaling_server = None
+
+
 
 def get_signaling_server() -> WebRTCSignalingServer:
     global _signaling_server

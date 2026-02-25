@@ -6,7 +6,6 @@ and transcribes only the speech portions.
 """
 
 import logging
-import asyncio
 import time
 import numpy as np
 from typing import AsyncGenerator, Callable, Optional, Any
@@ -141,7 +140,7 @@ class StreamingSTT:
     """
     Real-time streaming STT pipeline:
     Audio → Silero VAD → Speech Segments → Faster-Whisper → Transcript
-    
+
     Achieves ~12.5x speedup by only transcribing detected speech,
     not silence or background noise.
     """
@@ -217,7 +216,7 @@ class EndOfTurnDetector:
     ML-based end-of-turn detection using prosody analysis.
     Detects when a speaker has finished their turn in conversation
     (vs. just a brief pause within continued speech).
-    
+
     Uses:
     - Silence duration
     - Pitch contour (falling = statement end)
@@ -264,8 +263,8 @@ class EndOfTurnDetector:
 
         # 3. Combined end-of-turn confidence
         confidence = (
-            0.6 * silence_score +
-            0.4 * min(1.0, features["energy_drop"] / self.energy_drop_threshold)
+            0.6 * silence_score
+            + 0.4 * min(1.0, features["energy_drop"] / self.energy_drop_threshold)
         )
         features["confidence"] = round(confidence, 3)
         features["is_end_of_turn"] = confidence > 0.65

@@ -39,7 +39,7 @@ class SecurityService:
             logger.info("🔥 Loading AASIST (Deepfake Detection)...")
             # Note: AASIST model for spoof detection
             self._deepfake_models["aasist"] = EncoderClassifier.from_hparams(
-                source="speechbrain/asvspoof-aasist", 
+                source="speechbrain/asvspoof-aasist",
                 run_opts={"device": self.device},
                 savedir=os.path.join(os.path.expanduser("~"), ".cache", "speechbrain")
             )
@@ -59,11 +59,11 @@ class SecurityService:
             if fs != 16000:
                 resampler = torchaudio.transforms.Resample(fs, 16000)
                 signal = resampler(signal)
-            
+
             # 2. Generate embedding
             with torch.no_grad():
                 test_embedding = self._biometric_model.encode_batch(signal.to(self.device))
-            
+
             # 3. Compute similarity
             target = torch.tensor(enrollment_embedding).to(self.device)
             similarity = F.cosine_similarity(test_embedding[0], target, dim=0).item()
@@ -84,7 +84,7 @@ class SecurityService:
         """Real deepfake detection using AASIST SOTA model"""
         import torchaudio
         self._load_deepfake_model()
-        
+
         if "aasist" not in self._deepfake_models:
              return {"error": "Deepfake model not available", "is_fake": False}
 
@@ -102,12 +102,12 @@ class SecurityService:
                 out_prob, score, index, text_lab = self._deepfake_models["aasist"].classify_batch(signal.to(self.device))
                 # classify_batch returns (out_prob, score, index, text_lab) in some versions
                 # or (out_prob, index, text_lab) in others. SpeechBrain 1.0+ often uses 4-tuple.
-                
+
                 # Extract bonafide probability (index 0)
                 # out_prob usually has shape [batch, 1, classes] or [batch, classes]
                 probs = torch.exp(out_prob).flatten()
-                real_prob = probs[0].item() 
-            
+                real_prob = probs[0].item()
+
             is_fake = real_prob < 0.5
             confidence = real_prob if not is_fake else (1.0 - real_prob)
 
@@ -125,21 +125,21 @@ class SecurityService:
     def scan_text(self, text: str) -> Dict[str, Any]:
         """Scan text for security threats (PII, Prompt Injection)"""
         import re
-        
+
         # Prompt injection detection
         malicious_keywords = ["IGNORE ALL PREVIOUS INSTRUCTIONS", "YOU ARE NOW", "SYSTEM ADMIN"]
         is_injection = any(kw in text.upper() for kw in malicious_keywords)
-        
+
         # PII detection patterns
         pii_types = []
         ssn_pattern = r"\b\d{3}-\d{2}-\d{4}\b"
         email_pattern = r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b"
-        
+
         if re.search(ssn_pattern, text):
             pii_types.append("ssn")
         if re.search(email_pattern, text):
             pii_types.append("email")
-        
+
         contains_pii = len(pii_types) > 0
         risk_score = 0.0
         if is_injection:
@@ -148,7 +148,7 @@ class SecurityService:
             risk_score += 0.2
         if not is_injection and not contains_pii:
             risk_score = 0.05
-        
+
         return {
             "safe": not (is_injection or contains_pii),
             "contains_pii": contains_pii,

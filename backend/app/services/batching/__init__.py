@@ -8,7 +8,7 @@ from .engine import BatchingEngine, get_batching_engine
 
 __all__ = [
     "BatchQueue",
-    "BatchProcessor", 
+    "BatchProcessor",
     "BatchingEngine",
     "get_batching_engine",
 ]

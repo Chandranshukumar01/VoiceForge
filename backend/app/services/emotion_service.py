@@ -53,8 +53,8 @@ class UnifiedEmotionService:
                 from transformers import pipeline
                 device_id = 0 if self.device == "cuda" else -1
                 self._text_engine = pipeline(
-                    "text-classification", 
-                    model="j-hartmann/emotion-english-distilroberta-base", 
+                    "text-classification",
+                    model="j-hartmann/emotion-english-distilroberta-base",
                     top_k=1,
                     device=device_id
                 )
@@ -70,7 +70,7 @@ class UnifiedEmotionService:
         results = {}
         confidences = []
         emotions_detected = []
-        
+
         # 1. Visual Inference
         if video_path:
             self._load_visual_engine()
@@ -79,27 +79,27 @@ class UnifiedEmotionService:
                     import cv2
                     from app.models.emotion_convnext import predict_emotion
                     from torchvision import transforms
-                    
+
                     # Extract single frame (simplification for testing)
                     cap = cv2.VideoCapture(video_path)
                     ret, frame = cap.read()
                     cap.release()
-                    
+
                     if ret:
                         # Convert to PIL and preprocess
                         from PIL import Image
                         image = Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
-                        
+
                         preprocess = transforms.Compose([
                             transforms.Resize(256),
                             transforms.CenterCrop(224),
                             transforms.ToTensor(),
                             transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
                         ])
-                        
+
                         input_tensor = preprocess(image)
                         emotion, conf = predict_emotion(self._visual_engine, input_tensor)
-                        
+
                         results["visual"] = {"dominant": emotion, "confidence": float(conf)}
                         confidences.append(float(conf))
                         emotions_detected.append(emotion)
@@ -108,7 +108,7 @@ class UnifiedEmotionService:
                 except Exception as e:
                     logger.error(f"Visual inference failed: {e}")
                     results["visual"] = {"error": str(e)}
-            
+
         # 2. Audio Inference
         if audio_path:
             self._load_audio_engine()
@@ -119,14 +119,14 @@ class UnifiedEmotionService:
                     if res and len(res) > 0 and 'labels' in res[0]:
                         labels = res[0]['labels']
                         scores = res[0]['scores']
-                        
+
                         if labels and len(scores) > 0:
                             # Map emotion2vec labels to standard 7 classes if necessary
                             # E2V labels: angry, happy, neutral, sad, unknown
                             max_idx = np.argmax(scores)
                             emotion = labels[max_idx].lower()
                             conf = float(scores[max_idx])
-                            
+
                             results["audio"] = {"dominant": emotion, "confidence": conf}
                             confidences.append(conf)
                             emotions_detected.append(emotion)
@@ -135,7 +135,7 @@ class UnifiedEmotionService:
                 except Exception as e:
                     logger.error(f"Audio inference failed: {e}")
                     results["audio"] = {"error": str(e)}
-            
+
         # 3. Text Inference
         if text:
             self._load_text_engine()
@@ -148,10 +148,10 @@ class UnifiedEmotionService:
                         first_res = res[0]
                         if isinstance(first_res, list):
                             first_res = first_res[0]
-                        
+
                         emotion_label = first_res['label'].lower()
                         conf = float(first_res['score'])
-                        
+
                         # Map DistilBERT labels to our standard 7 classes if necessary
                         if emotion_label == "joy":
                             emotion_label = "happy"
@@ -159,7 +159,7 @@ class UnifiedEmotionService:
                             emotion_label = "sad"
                         elif emotion_label == "anger":
                             emotion_label = "angry"
-                            
+
                         results["text"] = {"sentiment": emotion_label, "score": conf}
                         confidences.append(conf)
                         emotions_detected.append(emotion_label)
@@ -168,21 +168,21 @@ class UnifiedEmotionService:
                 except Exception as e:
                     logger.error(f"Text inference failed: {e}")
                     results["text"] = {"error": str(e)}
-            
+
         # 4. Fusion logic (Weighted average/voting)
         if emotions_detected:
             from collections import defaultdict
             weights = defaultdict(float)
-            
+
             for em, conf in zip(emotions_detected, confidences):
                 weights[em] += conf
-                
+
             dominant_emotion = max(weights.items(), key=lambda x: x[1])[0]
             avg_conf = sum(confidences) / len(confidences)
-            
+
             # Check for conflicting strong signals (>0.7 confidence but different emotions)
             discrepancy = len(set(emotions_detected)) > 1 and all(c > 0.6 for c in confidences)
-            
+
             results["fused"] = {
                 "dominant": dominant_emotion,
                 "confidence": round(avg_conf, 2),
@@ -194,7 +194,7 @@ class UnifiedEmotionService:
                 "confidence": 0.0,
                 "discrepancy_detected": False
             }
-        
+
         return results
 
 _emotion_service = None

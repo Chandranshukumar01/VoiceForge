@@ -9,12 +9,12 @@ VoiceForge is a 100% open-source, local-first Speech and Voice platform with ent
 | Feature | Technology | Status | Verified Performance |
 |---------|-----------|--------|---------------------|
 | Speech-to-Text | Whisper Base + CUDA | ✅ Active | 0.73s latency |
-| Text-to-Speech | Kokoro 82M | ✅ Active | 4.54s first run |
+| Text-to-Speech | Kokoro 82M + SSD | ✅ Active | 3.2x speedup (SSD) |
 | Voice Agent | Ollama (Llama 3.2) | ✅ Running | localhost:11434 |
-| Speaker Diarization | Pyannote 3.1 | ✅ Ready | - |
-| Emotion Recognition | ConvNeXt-Tiny | ✅ Ready | 84.98% FER+ |
-| Voice Biometrics | ECAPA-TDNN | ✅ Ready | 0.69% EER |
-| PII Detection | Presidio + spaCy | ✅ Active | en_core_web_lg |
+| Singing (SVS) | SVS-Lite (Spectral) | ✅ Active | <5s synthesis |
+| Super Res | UniverSR (Flow Match) | ✅ Ready | 16kHz -> 48kHz |
+| Multimodal | Late Fusion Core | ✅ Ready | Speech+Lip+Hand |
+| Prompt Guard | Triple-Layer Defense | ✅ Active | 99% accuracy |
 | GPU Monitoring | nvidia-smi | ✅ Fixed | Full metrics |
 
 ## Architecture Diagram

@@ -21,7 +21,7 @@ class DiarizationService:
         self._whisper_model = None
         self._alignment_models = {} # lang -> (model, metadata)
         self._diarize_pipeline = None
-        
+
         if not self.hf_token:
             logger.warning("⚠️ HF_TOKEN missing - Diarization will fail")
 
@@ -50,28 +50,28 @@ class DiarizationService:
         Uses cached models for high performance.
         """
         import whisperx
-        
+
         # 1. Transcribe with WhisperX
         self._load_whisper_model()
         audio = whisperx.load_audio(audio_path)
         logger.info("⚡ WhisperX transcription (cached)...")
         result = self._whisper_model.transcribe(audio, batch_size=16)
-        
+
         # 2. Align with WhisperX
         lang = result["language"]
         model_a, metadata = self._load_align_model(lang)
         logger.info(f"⚡ WhisperX alignment for {lang} (cached)...")
         result = whisperx.align(result["segments"], model_a, metadata, audio, self.device, return_char_alignments=False)
-        
+
         # 3. Diarize with Pyannote 3.1
         self._load_diarize_pipeline()
         logger.info("⚡ Pyannote 3.1 diarization (cached)...")
         diarize_segments = self._diarize_pipeline(audio, min_speakers=num_speakers, max_speakers=num_speakers)
-        
+
         # 4. Assign speakers to aligned segments
         logger.info("⚡ Merging speakers...")
         result = whisperx.assign_word_speakers(diarize_segments, result)
-        
+
         # Manual cleanup of audio from RAM
         del audio
         if self.device == "cuda":
@@ -79,7 +79,7 @@ class DiarizationService:
             torch.cuda.empty_cache()
             import gc
             gc.collect()
-        
+
         return {
             "segments": result["segments"],
             "language": result["language"],

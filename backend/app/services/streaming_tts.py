@@ -13,7 +13,7 @@ import logging
 import re
 import asyncio
 import time
-from typing import AsyncGenerator, List, Dict, Any, Optional
+from typing import AsyncGenerator, List, Optional
 from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ class SSMLSegment:
 class SSMLParser:
     """
     Parse SSML-like tags for Kokoro TTS prosody control.
-    
+
     Supported tags:
     - <prosody pitch="high" rate="slow" volume="loud">text</prosody>
     - <emphasis level="strong">text</emphasis>
@@ -46,32 +46,33 @@ class SSMLParser:
     - <say-as interpret-as="spell-out">ABC</say-as>
     """
 
-    PITCH_MAP = {"x-low": 0.5, "low": 0.7, "medium": 1.0, "high": 1.3, "x-high": 1.6}
-    RATE_MAP = {"x-slow": 0.5, "slow": 0.7, "medium": 1.0, "fast": 1.3, "x-fast": 1.6}
-    VOLUME_MAP = {"silent": 0.0, "x-soft": 0.3, "soft": 0.6, "medium": 1.0, "loud": 1.3, "x-loud": 1.6}
+    VOLUME_MAP = {
+        "silent": 0.0, "x-soft": 0.3, "soft": 0.6,
+        "medium": 1.0, "loud": 1.3, "x-loud": 1.6
+    }
 
     @staticmethod
     def parse(ssml_text: str) -> List[SSMLSegment]:
         """Parse SSML text into segments with prosody modifiers"""
         segments: List[SSMLSegment] = []
-        
+
         # Strip outer <speak> tags if present
         ssml_text = re.sub(r'</?speak>', '', ssml_text).strip()
 
         # Process break tags
         parts = re.split(r'<break\s+time=["\'](\d+)ms["\']\s*/>', ssml_text)
-        
+
         i = 0
         while i < len(parts):
             text_part = parts[i].strip()
-            
+
             if text_part:
                 # Check for prosody/emphasis/whisper tags in this part
                 inner_segments = SSMLParser._parse_inline_tags(text_part)
                 segments.extend(inner_segments)
-            
+
             i += 1
-            
+
             # Next part is the break duration (if it exists)
             if i < len(parts):
                 try:
@@ -133,17 +134,23 @@ class SSMLParser:
                 segments.append(SSMLSegment(text=before))
             attrs = match.group(1)
             segment = SSMLSegment(text=match.group(2))
-            
+
             # Parse attributes
             for attr_match in re.finditer(r'(\w+)=["\']([^"\']+)["\']', attrs):
                 attr_name, attr_val = attr_match.group(1), attr_match.group(2)
                 if attr_name == "pitch":
-                    segment.pitch = SSMLParser.PITCH_MAP.get(attr_val, float(attr_val.rstrip('%')) / 100 if '%' in attr_val else 1.0)
+                    segment.pitch = SSMLParser.PITCH_MAP.get(
+                        attr_val,
+                        float(attr_val.rstrip('%')) / 100 if '%' in attr_val else 1.0
+                    )
                 elif attr_name == "rate":
-                    segment.rate = SSMLParser.RATE_MAP.get(attr_val, float(attr_val.rstrip('%')) / 100 if '%' in attr_val else 1.0)
+                    segment.rate = SSMLParser.RATE_MAP.get(
+                        attr_val,
+                        float(attr_val.rstrip('%')) / 100 if '%' in attr_val else 1.0
+                    )
                 elif attr_name == "volume":
                     segment.volume = SSMLParser.VOLUME_MAP.get(attr_val, 1.0)
-            
+
             segments.append(segment)
             remaining = remaining[match.end():]
 
@@ -219,7 +226,7 @@ class PriorityTextChunker:
 class StreamingTTS:
     """
     Streaming TTS pipeline with filler-word masking.
-    
+
     Flow:
     1. LLM generates text (prompted to start with filler word)
     2. PriorityTextChunker splits into filler + content
@@ -281,10 +288,10 @@ class StreamingTTS:
                 # Synthesize this chunk
                 audio_bytes = await self._synthesize_chunk(chunk.text, voice)
                 latency = (time.time() - start) * 1000
-                
+
                 if chunk.is_filler:
                     logger.debug(f"[TTS] Filler '{chunk.text}' synthesized in {latency:.0f}ms")
-                
+
                 if audio_bytes:
                     yield audio_bytes
 

@@ -14,13 +14,14 @@ import json
 import re
 import numpy as np
 import soundfile as sf
-from typing import Optional, List, Dict, Any
+from typing import Dict, Any
 from app.core.config import get_settings
 from app.core.adaptive import get_adaptive_manager
 
 from app.core.tier_config import get_current_config
 
 logger = logging.getLogger(__name__)
+
 
 class TTSService:
     _instance = None
@@ -37,17 +38,17 @@ class TTSService:
             return
         self.settings = get_settings()
         self.adaptive = get_adaptive_manager()
-        
+
         # Check tier configuration
         self.tier_config = get_current_config()
         self._pipeline = None
         self._initialized = True
-        
+
         if self.tier_config.tts_enabled:
             logger.info(f"🔊 TTS Service initialized - Model: {self.tier_config.tts_model}")
         else:
             logger.warning("🔊 TTS Service disabled in current tier")
-            
+
         # 12. P3: Pronunciation Lexicon
         self.lexicon_path = os.path.join(os.getcwd(), "tts_lexicon.json")
         self.lexicon = self._load_lexicon()
@@ -76,13 +77,13 @@ class TTSService:
         """Replace words with custom pronunciations from lexicon"""
         if not self.lexicon:
             return text
-        
+
         processed_text = text
         for word, replacement in self.lexicon.items():
             # Whole word replacement only
             pattern = re.compile(rf"\b{re.escape(word)}\b", re.IGNORECASE)
             processed_text = pattern.sub(replacement, processed_text)
-        
+
         if processed_text != text:
             logger.info(f"📖 Lexicon applied: '{text[:20]}...' -> '{processed_text[:20]}...'")
         return processed_text
@@ -91,10 +92,14 @@ class TTSService:
         """Unified voice listing from Kokoro and EdgeTTS"""
         # Kokoro Voices
         kokoro_voices = [
-            {"name": "af_bella", "display_name": "Bella (Local)", "gender": "Female", "provider": "Kokoro", "language": "en-US"},
-            {"name": "af_sarah", "display_name": "Sarah (Local)", "gender": "Female", "provider": "Kokoro", "language": "en-US"},
-            {"name": "am_adam", "display_name": "Adam (Local)", "gender": "Male", "provider": "Kokoro", "language": "en-US"},
-            {"name": "am_michael", "display_name": "Michael (Local)", "gender": "Male", "provider": "Kokoro", "language": "en-US"},
+            {"name": "af_bella", "display_name": "Bella (Local)", "gender": "Female",
+             "provider": "Kokoro", "language": "en-US"},
+            {"name": "af_sarah", "display_name": "Sarah (Local)", "gender": "Female",
+             "provider": "Kokoro", "language": "en-US"},
+            {"name": "am_adam", "display_name": "Adam (Local)", "gender": "Male",
+             "provider": "Kokoro", "language": "en-US"},
+            {"name": "am_michael", "display_name": "Michael (Local)", "gender": "Male",
+             "provider": "Kokoro", "language": "en-US"},
         ]
 
         # Add EdgeTTS voices if needed or available
@@ -117,12 +122,12 @@ class TTSService:
         combined = kokoro_voices + edge_formatted
         if language_code:
             combined = [v for v in combined if v["language"].startswith(language_code.split("-")[0])]
-            
+
         return {"voices": combined, "total": len(combined)}
 
     async def synthesize(self, request_or_text: Any, voice: str = None, speed: float = 1.0) -> Dict[str, Any]:
         start_time = time.time()
-        
+
         # Parse inputs
         if hasattr(request_or_text, "text"):
             text = request_or_text.text
@@ -164,17 +169,19 @@ class TTSService:
             "language": lang,
             "encoding": encoding,
             "sample_rate": 24000,
-            "duration": len(audio_bytes) / (24000 * 2), # 24kHz 16-bit mono = 48000 bytes/sec
+            "duration": len(audio_bytes) / (24000 * 2),  # 24kHz 16-bit mono = 48000 bytes/sec
             "processing_time": time.time() - start_time
         }
 
     async def _synthesize_edge(self, text: str, voice: str, speed: float) -> Dict[str, Any]:
         import edge_tts
-        rate_str = f"+{int((speed-1)*100)}%" if speed >= 1 else f"-{int((1-speed)*100)}%"
-        
+        diff = speed - 1
+        abs_diff = abs(diff)
+        rate_str = f"+{int(diff * 100)}%" if diff >= 0 else f"-{int(abs_diff * 100)}%"
+
         # Check if text is SSML
         is_ssml = text.strip().startswith("<speak")
-        
+
         if is_ssml:
             communicate = edge_tts.Communicate(text, voice, rate=rate_str)
         else:
@@ -187,15 +194,15 @@ class TTSService:
 
         audio_bytes = audio_buffer.getvalue()
         # Edge MP3s usually have variable bitrate, but we can estimate or just return duration: 0 for now
-        # Actually, let's use a standard bitrate or just measure if we were to decode, 
+        # Actually, let's use a standard bitrate or just measure if we were to decode,
         # but for MP3 it's tricky without a decoder. We'll return estimated duration for MP3.
         return {
             "audio_content": base64.b64encode(audio_bytes).decode("utf-8"),
             "audio_size": len(audio_bytes),
             "voice_used": voice,
             "encoding": "MP3",
-            "duration": len(text) / 15, # MP3 estimate fallback
-            "processing_time": 0 
+            "duration": len(text) / 15,  # MP3 estimate fallback
+            "processing_time": 0
         }
 
 def get_tts_service() -> TTSService:

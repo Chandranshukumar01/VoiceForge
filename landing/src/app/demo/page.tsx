@@ -8,6 +8,9 @@ import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { useHFSpace } from '../hooks/use-hf-space';
 import { useLocalSTT } from '../hooks/use-local-stt';
 import { logger } from '@/lib/logger-client';
+import { useTransparency, TransparentAlerts } from '../components/TransparencyNotifications';
+import { ModelDownloadManager } from '../components/ModelDownloadManager';
+import { RouteChooserDialog } from '../components/RouteChooserDialog';
 
 // Loading fallback for Suspense
 function DemoLoading() {
@@ -25,6 +28,9 @@ function DemoLoading() {
 function DemoContent() {
   const [stage, setStage] = useState<'idle' | 'recording' | 'processing' | 'results'>('idle');
   const [useLocalMode, setUseLocalMode] = useState(false);
+  const [showRouteChooser, setShowRouteChooser] = useState(false);
+  const [showDownloadManager, setShowDownloadManager] = useState(false);
+  const { notify } = useTransparency();
   const [processingStep, setProcessingStep] = useState(0);
   const [result, setResult] = useState<{
     transcription: string;
@@ -125,6 +131,15 @@ function DemoContent() {
       handleProcessVoice();
     }
   }, [audioBlob, stage]);
+
+  // Check for architecture preference on load
+  useEffect(() => {
+    const pref = localStorage.getItem('vf_architecture_preference');
+    if (pref === 'local' || pref === 'hybrid') {
+      setUseLocalMode(true);
+      if (!isLocalReady) initModel();
+    }
+  }, [isLocalReady, initModel]);
 
   const handleProcessVoice = async () => {
     if (!audioBlob) return;
@@ -248,6 +263,23 @@ function DemoContent() {
                   Start Recording
                 </button>
               )}
+
+              <div className="mt-8 flex justify-center gap-4">
+                <button
+                  onClick={() => setShowRouteChooser(true)}
+                  className="text-xs text-slate-500 hover:text-blue-400 transition-colors underline underline-offset-4"
+                >
+                  Change Hardware Architecture
+                </button>
+                {useLocalMode && (
+                  <button
+                    onClick={() => setShowDownloadManager(true)}
+                    className="text-xs text-slate-500 hover:text-purple-400 transition-colors underline underline-offset-4"
+                  >
+                    Manage Local Models
+                  </button>
+                )}
+              </div>
 
               {recorderError && (
                 <div className="text-red-400 mt-4 text-sm">{recorderError}</div>
@@ -380,6 +412,20 @@ function DemoContent() {
             </div>
           )}
         </div>
+
+        {/* Global Components */}
+        <RouteChooserDialog
+          isOpen={showRouteChooser}
+          onClose={() => setShowRouteChooser(false)}
+        />
+
+        {showDownloadManager && (
+          <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm" onClick={() => setShowDownloadManager(false)}>
+            <div onClick={e => e.stopPropagation()}>
+              <ModelDownloadManager onComplete={() => setShowDownloadManager(false)} />
+            </div>
+          </div>
+        )}
 
         {/* Info */}
         <div className="mt-8 text-center text-slate-500 text-sm">

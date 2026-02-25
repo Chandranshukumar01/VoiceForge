@@ -15,7 +15,7 @@ class TranslationRequest:
     context: Optional[str] = None
 
 
-@dataclass  
+@dataclass
 class TranslationResult:
     """Translation result data"""
     translated_text: str
