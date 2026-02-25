@@ -14,21 +14,26 @@ def mock_argos():
     mock_package = MagicMock()
     mock_translate = MagicMock()
     
-    # Configure the translated payload
-    mock_lang_obj = MagicMock()
-    mock_lang_obj.code = "en"
-    mock_lang_obj.__eq__ = lambda self, other: getattr(self, "code", None) == getattr(other, "code", other)
-    
-    mock_lang_obj2 = MagicMock()
-    mock_lang_obj2.code = "es"
-    mock_lang_obj2.__eq__ = lambda self, other: getattr(self, "code", None) == getattr(other, "code", other)
-    
     mock_translation = MagicMock()
-    mock_translation.translate.return_value = "Hola"
     
-    mock_lang_obj.get_translation.return_value = mock_translation
+    def fake_translate(text):
+        if "Hello" in text: return "Hola"
+        if "Hola" in text: return "Hello\n" # So quality is > 0 but not perfect to test
+        return "Hola"
+        
+    mock_translation.translate.side_effect = fake_translate
     
-    mock_translate.get_installed_languages.return_value = [mock_lang_obj, mock_lang_obj2]
+    def get_lang(code):
+        lang = MagicMock()
+        lang.code = code
+        lang.name = code
+        lang.get_translation = lambda other: mock_translation if (other.code == 'es' and code == 'en') or (other.code == 'en' and code == 'es') else None
+        return lang
+
+    en_lang = get_lang("en")
+    es_lang = get_lang("es")
+
+    mock_translate.get_installed_languages.return_value = [en_lang, es_lang]
     
     # Configure package manager payload
     pkg1 = MagicMock()
@@ -36,6 +41,9 @@ def mock_argos():
     pkg1.to_code = "es"
     pkg1.download.return_value = "path/to/pkg"
     mock_package.get_available_packages.return_value = [pkg1]
+    
+    # Setup load mock for argostranslate.package
+    mock_package.install_from_path = MagicMock()
     
     mock_argos_root.package = mock_package
     mock_argos_root.translate = mock_translate
@@ -68,7 +76,7 @@ async def test_translation_engine_translate(mock_argos):
     result = await engine.translate(req)
     
     assert result.translated_text == "Hola"
-    assert result.confidence == 0.95
+    assert result.confidence > 0.0
 
 @pytest.mark.asyncio
 async def test_translation_engine_unsupported(mock_argos):

@@ -4,7 +4,7 @@ import time
 from unittest.mock import MagicMock, patch, AsyncMock
 from app.core.observability import get_observability, INFERENCE_LATENCY, SECURITY_EVENTS
 from app.services.legal_service import get_legal_service
-from app.services.ws_stt_service import StreamManager
+
 from app.services.stt_service import get_stt_service
 from app.services.batching.processor import BatchProcessor
 
@@ -48,28 +48,6 @@ async def test_legal_risk_granular():
     assert report["risk_score"] == 0.1
     assert report["compliant"] is True
 
-@pytest.mark.asyncio
-async def test_ws_heartbeat_timeout():
-    mock_ws = AsyncMock()
-    # Speed up timeout for test
-    with patch("asyncio.get_event_loop") as mock_loop:
-        mock_loop().time.return_value = 1000.0
-        
-        sm = StreamManager(mock_ws)
-        sm.timeout_seconds = 0.1 # Very short for test
-        sm.last_activity = 1000.0
-        
-        # Advance time to trigger timeout
-        mock_loop().time.return_value = 1001.0
-        
-        # We need to wait for the heartbeat task to run
-        # Since it sleep(10), we'll manually call the check logic or mock sleep
-        with patch("asyncio.sleep", return_value=None):
-            # Run one iteration of _check_timeout
-            # We'll just call it and expect it to close WS
-            await asyncio.wait_for(sm._check_timeout(), timeout=1.0)
-            
-        assert mock_ws.close.called
 
 @pytest.mark.asyncio
 async def test_stt_language_confidence():

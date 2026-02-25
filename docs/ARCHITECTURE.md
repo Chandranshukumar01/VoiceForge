@@ -22,7 +22,7 @@ VoiceForge is a 100% open-source, local-first Speech and Voice platform with ent
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                        Client Layer                          │
-│  (React Frontend / Streamlit / Flutter Mobile)                │
+│  (React Frontend / Next.js Landing / Gradio Demo)                │
 └──────────────────────┬──────────────────────────────────────┘
                        │ HTTP / WebSocket
 ┌──────────────────────▼──────────────────────────────────────┐

@@ -81,36 +81,6 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ---
 
-### Tier 3: LITE (Mobile / Low-end)
-
-**Requirements**: <8GB RAM, mobile devices
-
-**Target Use Case**: Android/iOS mobile app, offline-first experience
-
-**Features Enabled**:
-- ✅ **STT**: Whisper Tiny (0.5GB)
-- ✅ **TTS**: Kokoro 82M
-- ❌ **Everything else**: Disabled
-- ✅ **Offline Caching**: Hive database
-- ✅ **Concurrency**: 1 concurrent request
-
-**Status**: Flutter code complete (7 files), needs device testing
-
-**Dependencies**:
-- Riverpod (state management)
-- Dio (HTTP client)
-- record (audio recording)
-- audioplayers (TTS playback)
-- Hive (offline cache)
-
-**Setup**:
-```bash
-cd mobile
-flutter pub get
-flutter build apk --release
-adb install build/app/outputs/flutter-apk/app-release.apk
-```
-
 ---
 
 ## Hardware Auto-Detection

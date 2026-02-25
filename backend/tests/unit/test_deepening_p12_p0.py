@@ -13,7 +13,8 @@ async def test_punctuation_ml_recovery():
     # Reset model to force reload
     service._model = None
     
-    with patch("deepmultilingualpunctuation.PunctuationModel") as mock_model_class:
+    with patch.dict("sys.modules", {"deepmultilingualpunctuation": MagicMock()}), \
+         patch("deepmultilingualpunctuation.PunctuationModel") as mock_model_class:
         mock_model = MagicMock()
         mock_model.restore_punctuation.return_value = "Hello world!"
         mock_model_class.return_value = mock_model

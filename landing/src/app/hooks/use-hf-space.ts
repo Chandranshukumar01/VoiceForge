@@ -4,10 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Client } from '@gradio/client';
 import { hashBlob } from '@/lib/hash';
 
-const DEFAULT_HF_SPACE_URL = 'https://chandranshukumar01-voiceforge.hf.space';
-const HF_SPACE_URL = typeof process.env.NEXT_PUBLIC_HF_SPACE_URL === 'string' && process.env.NEXT_PUBLIC_HF_SPACE_URL
-  ? process.env.NEXT_PUBLIC_HF_SPACE_URL
-  : DEFAULT_HF_SPACE_URL;
+const HF_SPACE_URL = process.env.NEXT_PUBLIC_HF_SPACE_URL || 'http://localhost:7860';
 
 interface HFSpaceStatus {
   online: boolean;

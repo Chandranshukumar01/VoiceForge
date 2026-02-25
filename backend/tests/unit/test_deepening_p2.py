@@ -5,6 +5,9 @@ from app.services.batch_service import get_batch_service
 from app.services.security_service import get_security_service
 from app.services.clone_service import get_clone_service
 
+import sys
+sys.modules['soundfile'] = MagicMock(__spec__=MagicMock())
+
 @pytest.mark.asyncio
 async def test_batch_parallelism():
     batch_service = get_batch_service()

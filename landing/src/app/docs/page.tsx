@@ -92,7 +92,7 @@ npm run dev`}</CodeBlock>
                         { title: "Local Backend", desc: "FastAPI + PyTorch. Full AI inference on your GPU. 142+ API endpoints.", icon: Server, color: "cyan" },
                         { title: "Hugging Face Space", desc: "Free CPU demo. Gradio UI with TTS + STT for public testing.", icon: Globe, color: "green" },
                         { title: "Vercel Landing", desc: "Next.js 16 + React 19. Browser ML via Transformers.js + WebLLM.", icon: Zap, color: "purple" },
-                        { title: "Mobile (Flutter)", desc: "Cross-platform app with ONNX on-device inference.", icon: Cpu, color: "amber" },
+                        { title: "Browser ML", desc: "Client-side Whisper + WebLLM via WebGPU and Transformers.js.", icon: Cpu, color: "amber" },
                     ].map((tier) => (
                         <div key={tier.title} className="p-4 rounded-xl bg-slate-900/60 border border-slate-800">
                             <div className="flex items-center gap-2 mb-2">
@@ -133,7 +133,6 @@ npm run dev`}</CodeBlock>
                         { method: "POST", path: "/api/v1/cloning/clone", desc: "Clone voice with reference audio" },
                         { method: "POST", path: "/api/v1/analysis/emotion", desc: "Detect emotion from audio" },
                         { method: "POST", path: "/api/v1/translation/translate", desc: "Translate text offline" },
-                        { method: "WS", path: "/api/v1/ws/stt", desc: "Real-time streaming STT" },
                         { method: "POST", path: "/api/v1/settings/api-keys", desc: "Add encrypted API key" },
                         { method: "GET", path: "/api/v1/health", desc: "System health + tier info" },
                     ].map((ep) => (

@@ -9,8 +9,7 @@ All notable changes to VoiceForge will be documented in this file.
 System recovered from 60% to **100% operational** status:
 
 #### Added
-- **Flutter Mobile App**: Full iOS/Android implementation with Riverpod state management
-- **Landing Page**: Professional marketing site built with Next.js and Tailwind CSS
+- **Landing Page**: Professional marketing site built with Next.js
 - **Ollama Integration**: Voice Agent with llama3.2:3b (2GB model) running locally
 - **Presidio PII Detection**: Microsoft Presidio + spaCy en_core_web_lg for data protection
 - **GPU Metrics Fix**: nvidia-smi parsing for full hardware monitoring on Windows

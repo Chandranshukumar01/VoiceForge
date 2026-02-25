@@ -17,7 +17,22 @@ async def test_cache_p3_eviction():
     mock_settings = MagicMock()
     mock_settings.redis_url = "redis://invalid_host:1234"
     
-    with patch("app.services.cache_service.get_settings", return_value=mock_settings):
+    class FakeDiskCache:
+        def __init__(self, *args, **kwargs):
+            self.data = dict()
+        def set(self, k, v, expire=None, *args, **kwargs):
+            self.data[k] = v
+        def get(self, k, default=None):
+            return self.data.get(k, default)
+        def delete(self, k):
+            if k in self.data:
+                del self.data[k]
+                
+    mock_diskcache = MagicMock()
+    mock_diskcache.Cache = FakeDiskCache
+    
+    with patch("app.services.cache_service.get_settings", return_value=mock_settings), \
+         patch.dict("sys.modules", {"diskcache": mock_diskcache}):
         cache = get_cache_service()
         # Verify it falls back to DiskCache
         assert cache.redis is None

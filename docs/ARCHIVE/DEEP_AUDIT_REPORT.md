@@ -187,7 +187,7 @@
 2. ✅ **Auto-scaling worker pools** - `auto_scaler.py` with hybrid scaling strategy
 3. ✅ **Distributed tracing** - OpenTelemetry with Jaeger/Tempo export
 4. ✅ **Multi-region deployment** - `deploy/multi-region/` with primary/secondary
-5. ✅ **Mobile Flutter app advanced features** - WebSocket streaming, notifications, offline queue
+5. ✅ **Browser ML features** - WebGPU inference, Transformers.js, offline STT
 6. ✅ **Audio super-resolution (BAE-Net)** - `super_resolution.py` 16→48kHz upsampling
 
 ---

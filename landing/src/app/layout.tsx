@@ -12,6 +12,7 @@ import { WebNNAccelerator } from "./components/webnn-accelerator";
 import { ThemeScript } from "./components/theme-script";
 import { SkipLink } from "./components/skip-link";
 import { JsonLd } from "./components/json-ld";
+import { TransparencyProvider } from "./components/TransparencyNotifications";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -94,14 +95,16 @@ export default function RootLayout({
       >
         <SkipLink />
         <LoadingExperience>
-          <WebNNAccelerator />
-          <InteractiveCursor />
-          <ConfettiContainer />
-          <ScrollProgress />
-          <DarkModeToggle />
-          {children}
-          <EasterEggs />
-          <ClientOverlays />
+          <TransparencyProvider>
+            <WebNNAccelerator />
+            <InteractiveCursor />
+            <ConfettiContainer />
+            <ScrollProgress />
+            <DarkModeToggle />
+            {children}
+            <EasterEggs />
+            <ClientOverlays />
+          </TransparencyProvider>
         </LoadingExperience>
       </body>
     </html>

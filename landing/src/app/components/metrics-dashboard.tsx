@@ -44,7 +44,7 @@ export function MetricsDashboard() {
     let loadingTimeout: NodeJS.Timeout | null = null;
     let rafId: number | null = null;
     let hfAbortController: AbortController | null = null;
-    
+
     // Check WebGPU with better error handling
     const checkWebGPU = async () => {
       try {
@@ -128,18 +128,19 @@ export function MetricsDashboard() {
     // Check HF Space latency - use no-cors HEAD request with AbortController
     const checkHFLatency = async () => {
       if (!isMounted) return;
-      
+
       // Cancel previous request if still pending
       if (hfAbortController) {
         hfAbortController.abort();
       }
-      
+
       hfAbortController = new AbortController();
-      
+
       try {
         const start = performance.now();
         // Use no-cors mode which doesn't require preflight
-        await fetch('https://lordofgaming-voiceforge-demo.hf.space/', {
+        const hfSpaceUrl = process.env.NEXT_PUBLIC_HF_SPACE_URL || 'http://localhost:7860';
+        await fetch(hfSpaceUrl, {
           method: 'HEAD',
           mode: 'no-cors',
           cache: 'no-store',
@@ -166,13 +167,13 @@ export function MetricsDashboard() {
     // FPS measurement - start immediately
     let frameCount = 0;
     let lastTime = performance.now();
-    
+
     const updateFPS = () => {
       if (!isMounted) return;
-      
+
       const now = performance.now();
       frameCount++;
-      
+
       if (now - lastTime >= 1000) {
         if (isMounted) {
           setMetrics(m => ({ ...m, fps: frameCount }));
@@ -180,12 +181,12 @@ export function MetricsDashboard() {
         frameCount = 0;
         lastTime = now;
       }
-      
+
       if (isMounted) {
         rafId = requestAnimationFrame(updateFPS);
       }
     };
-    
+
     // Start FPS measurement immediately
     rafId = requestAnimationFrame(updateFPS);
 
@@ -224,7 +225,7 @@ export function MetricsDashboard() {
             }
           }
         });
-        eventObserver.observe({ entryTypes: ['event'] as any, buffered: true });
+        eventObserver.observe({ type: 'event', buffered: true });
       } catch (error) {
         logger.warn('Event Timing API not supported', { error, component: 'MetricsDashboard' });
       }
@@ -237,22 +238,22 @@ export function MetricsDashboard() {
 
     return () => {
       isMounted = false;
-      
+
       // Clear all intervals
       if (hfInterval) clearInterval(hfInterval);
       if (memoryInterval) clearInterval(memoryInterval);
-      
+
       // Clear timeout
       if (loadingTimeout) clearTimeout(loadingTimeout);
-      
+
       // Cancel animation frame
       if (rafId !== null) cancelAnimationFrame(rafId);
-      
+
       // Abort pending fetch requests
       if (hfAbortController) {
         hfAbortController.abort();
       }
-      
+
       // Disconnect observers
       if (clsObserver) {
         clsObserver.disconnect();
@@ -260,14 +261,14 @@ export function MetricsDashboard() {
       if (eventObserver) {
         eventObserver.disconnect();
       }
-      
+
       // Remove event listener
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
   if (!visible) return (
-    <button 
+    <button
       onClick={() => setVisible(true)}
       className="fixed bottom-4 right-4 z-50 w-8 h-8 bg-slate-800 rounded-full flex items-center justify-center text-slate-400 hover:text-white text-xs"
     >
@@ -283,7 +284,7 @@ export function MetricsDashboard() {
     >
       <div className="flex justify-between items-center mb-3">
         <span className="text-slate-400">VoiceForge Metrics</span>
-        <button 
+        <button
           onClick={() => setVisible(false)}
           className="text-slate-500 hover:text-white"
         >
@@ -302,14 +303,14 @@ export function MetricsDashboard() {
     >
       <div className="flex justify-between items-center mb-3">
         <span className="text-slate-400">VoiceForge Metrics</span>
-        <button 
+        <button
           onClick={() => setVisible(false)}
           className="text-slate-500 hover:text-white"
         >
           ×
         </button>
       </div>
-      
+
       <MetricRow label="FPS" value={metrics.fps} color={metrics.fps > 55 ? 'green' : metrics.fps > 30 ? 'yellow' : 'red'} />
       <MetricRow label="WebGPU" value={metrics.webgpu ? 'Active' : 'Off'} color={metrics.webgpu ? 'green' : 'yellow'} />
       <MetricRow label="WebNN" value={metrics.webnn ? 'Active' : 'Off'} color={metrics.webnn ? 'green' : 'yellow'} />
@@ -319,7 +320,7 @@ export function MetricsDashboard() {
       <MetricRow label="CLS" value={metrics.cls.toFixed(3)} color={metrics.cls < 0.1 ? 'green' : metrics.cls < 0.25 ? 'yellow' : 'red'} />
       <MetricRow label="HF Latency" value={`${metrics.hfLatency}ms`} color={metrics.hfLatency < 100 ? 'green' : metrics.hfLatency < 300 ? 'yellow' : 'red'} />
       <MetricRow label="Memory" value={`${metrics.memory}MB`} color={metrics.memory > 500 ? 'yellow' : 'green'} />
-      
+
       <div className="mt-3 pt-3 border-t border-slate-800 text-slate-500">
         Press ` to toggle
       </div>
@@ -334,7 +335,7 @@ function MetricRow({ label, value, color }: { label: string, value: string | num
     red: 'text-red-400',
     blue: 'text-blue-400',
   };
-  
+
   return (
     <div className="flex justify-between py-1">
       <span className="text-slate-500">{label}</span>

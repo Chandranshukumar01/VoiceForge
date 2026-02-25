@@ -22,8 +22,7 @@ VoiceForge is a production-ready, hybrid AI platform that delivers state-of-the-
 System recovered from 60% to **100% operational**:
 
 - **PyTorch CUDA**: Fixed with CUDA 12.4 wheels (60x speedup)
-- **WebSocket Streaming**: Real-time transcription verified (0.73s latency)
-- **Mobile App**: Full Flutter implementation (iOS/Android)
+- **Landing Page**: Professional marketing site (Next.js + Vercel)
 - **Landing Page**: Professional marketing site (Next.js)
 - **Ollama LLM**: Voice Agent with llama3.2:3b running
 - **Presidio**: PII detection enabled for security
@@ -90,10 +89,7 @@ git clone https://github.com/yourusername/voiceforge
 cd voiceforge && docker-compose up -d
 ```
 
-### 3. Mobile (Flutter)
-```bash
-cd mobile && flutter run
-```
+
 
 ---
 
@@ -103,7 +99,7 @@ This project demonstrates expertise in:
 2. **Distributed Systems**: Async architecture handling 10k+ concurrent requests.
 3. **DevOps & IaC**: Full infrastructure automation with K8s/Terraform.
 4. **Security & Privacy**: Biometrics, encryption, and air-gapped design.
-5. **Full-Stack Product Engineering**: Web (Streamlit/React) + Mobile (Flutter).
+5. **Full-Stack Product Engineering**: Web (Next.js/React) + Edge (Vercel).
 
 ---
 

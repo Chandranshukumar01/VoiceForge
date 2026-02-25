@@ -85,7 +85,7 @@ class AudioProcessor {
 
   async init(onAudioData: (data: Float32Array) => void): Promise<void> {
     this.context = new AudioContext({ sampleRate: 16000, latencyHint: 'interactive' });
-    
+
     // Load AudioWorklet for zero-copy audio processing
     await this.context.audioWorklet.addModule(
       URL.createObjectURL(new Blob([`
@@ -102,23 +102,23 @@ class AudioProcessor {
       `], { type: 'application/javascript' }))
     );
 
-    this.stream = await navigator.mediaDevices.getUserMedia({ 
-      audio: { 
-        sampleRate: 16000, 
-        channelCount: 1, 
+    this.stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        sampleRate: 16000,
+        channelCount: 1,
         echoCancellation: true,
         noiseSuppression: true,
         autoGainControl: true
-      } 
+      }
     });
 
     const source = this.context.createMediaStreamSource(this.stream);
     this.workletNode = new AudioWorkletNode(this.context, 'audio-capture');
     this.workletNode.port.onmessage = (e) => onAudioData(e.data);
-    
+
     this.analyser = this.context.createAnalyser();
     this.analyser.fftSize = 256;
-    
+
     source.connect(this.workletNode);
     source.connect(this.analyser);
   }
@@ -176,33 +176,33 @@ const whisperInference = new WhisperInference();
 async function* uploadAudioChunks(blob: Blob, hfSpaceUrl: string, chunkSize = 64 * 1024): AsyncGenerator<number, any, unknown> {
   const totalChunks = Math.ceil(blob.size / chunkSize);
   const uploadId = crypto.randomUUID();
-  
+
   for (let i = 0; i < totalChunks; i++) {
     const start = i * chunkSize;
     const end = Math.min(start + chunkSize, blob.size);
     const chunk = blob.slice(start, end);
-    
+
     const formData = new FormData();
     formData.append('chunk', chunk);
     formData.append('uploadId', uploadId);
     formData.append('chunkIndex', i.toString());
     formData.append('totalChunks', totalChunks.toString());
-    
+
     await fetch(`${hfSpaceUrl}/api/upload-chunk`, {
       method: 'POST',
       body: formData,
     });
-    
+
     yield Math.round(((i + 1) / totalChunks) * 100);
   }
-  
+
   // Finalize upload
   const response = await fetch(`${hfSpaceUrl}/api/finalize-upload`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ uploadId, totalChunks }),
   });
-  
+
   return await response.json();
 }
 
@@ -279,10 +279,10 @@ const useWaveform = (analyser: AnalyserNode | null, isActive: boolean) => {
 // Memoized components for performance
 const MemoizedWaveform = memo(({ data }: { data: Uint8Array }) => {
   if (data.length === 0) return null;
-  
+
   const bars = 32;
   const step = Math.floor(data.length / bars);
-  
+
   return (
     <div className="flex items-center justify-center gap-1 h-24">
       {Array.from({ length: bars }).map((_, i) => {
@@ -308,7 +308,7 @@ MemoizedWaveform.displayName = 'MemoizedWaveform';
 export function VoiceInteractiveDemo() {
   const [state, setState] = useState<VoiceDemoState>(INITIAL_STATE);
   const [showSettings, setShowSettings] = useState(false);
-  
+
   const audioProcessorRef = useRef<AudioProcessor | null>(null);
   const vadRef = useRef<VADController | null>(null);
   const audioChunksRef = useRef<Float32Array[]>([]);
@@ -338,10 +338,10 @@ export function VoiceInteractiveDemo() {
   const startRecording = useCallback(async () => {
     try {
       setState(s => ({ ...s, stage: 'loading' }));
-      
+
       audioProcessorRef.current = new AudioProcessor();
       audioChunksRef.current = [];
-      
+
       await audioProcessorRef.current.init((data) => {
         audioChunksRef.current.push(data.slice());
       });
@@ -379,10 +379,10 @@ export function VoiceInteractiveDemo() {
       }, 1000);
 
     } catch (err) {
-      setState(s => ({ 
-        ...s, 
-        stage: 'idle', 
-        error: 'Microphone access denied. Please enable it in browser settings.' 
+      setState(s => ({
+        ...s,
+        stage: 'idle',
+        error: 'Microphone access denied. Please enable it in browser settings.'
       }));
     }
   }, [state.useClientSide]);
@@ -391,7 +391,7 @@ export function VoiceInteractiveDemo() {
     if (timerRef.current) clearInterval(timerRef.current);
     vadRef.current?.pause();
     audioProcessorRef.current?.stop();
-    
+
     setState(s => ({ ...s, stage: 'processing' }));
 
     try {
@@ -410,16 +410,16 @@ export function VoiceInteractiveDemo() {
         // Client-side Whisper inference with WebGPU
         transcript = await whisperInference.transcribe(combined);
         setState(s => ({ ...s, progress: 50 }));
-        
+
         // Mock emotion analysis (would use real model)
         await new Promise(r => setTimeout(r, 500));
         setState(s => ({ ...s, progress: 100 }));
       } else {
         // Server-side processing via HF Space
         const audioBlob = await float32ToWavBlob(combined, 16000);
-        
+
         // Try chunked upload
-        const hfSpaceUrl = 'https://lordofgaming-voiceforge-demo.hf.space';
+        const hfSpaceUrl = process.env.NEXT_PUBLIC_HF_SPACE_URL || 'http://localhost:7860';
         try {
           for await (const progress of uploadAudioChunks(audioBlob, hfSpaceUrl)) {
             setState(s => ({ ...s, progress: progress / 2 }));
@@ -428,18 +428,18 @@ export function VoiceInteractiveDemo() {
           // Fallback to regular upload
           const formData = new FormData();
           formData.append('audio', audioBlob, 'recording.wav');
-          
+
           const response = await fetch(`${hfSpaceUrl}/api/process`, {
             method: 'POST',
             body: formData,
           });
-          
+
           if (!response.ok) throw new Error('Processing failed');
           const result = await response.json();
-          
+
           transcript = result.transcription || '';
-          setState(s => ({ 
-            ...s, 
+          setState(s => ({
+            ...s,
             progress: 100,
             emotion: result.emotion || 'neutral',
             emotionScores: result.emotion_scores || {}
@@ -450,7 +450,7 @@ export function VoiceInteractiveDemo() {
       // Create URL for playback
       const finalBlob = await float32ToWavBlob(combined, 16000);
       const url = URL.createObjectURL(finalBlob);
-      
+
       // Cache result
       const cacheId = crypto.randomUUID();
       await audioCache.set(cacheId, finalBlob, { transcript, timestamp: Date.now() });
@@ -466,10 +466,10 @@ export function VoiceInteractiveDemo() {
       }));
 
     } catch (err) {
-      setState(s => ({ 
-        ...s, 
-        stage: 'idle', 
-        error: err instanceof Error ? err.message : 'Processing failed' 
+      setState(s => ({
+        ...s,
+        stage: 'idle',
+        error: err instanceof Error ? err.message : 'Processing failed'
       }));
     }
   }, [state.useClientSide, state.isWebGPUAvailable]);
@@ -501,14 +501,14 @@ export function VoiceInteractiveDemo() {
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
-          <Link 
-            href="/" 
+          <Link
+            href="/"
             className="flex items-center gap-2 text-slate-400 hover:text-white transition-colors"
           >
             <X className="w-5 h-5 rotate-180" />
             <span>Back to Home</span>
           </Link>
-          
+
           <div className="flex items-center gap-3">
             {state.isWebGPUAvailable && (
               <span className="px-2 py-1 bg-green-500/20 text-green-400 text-xs rounded-full flex items-center gap-1">
@@ -558,7 +558,7 @@ export function VoiceInteractiveDemo() {
 
         {/* Main Content Area */}
         <div className="bg-gradient-to-b from-slate-900 to-slate-900/50 rounded-3xl p-8 md:p-12 border border-slate-800/50">
-          
+
           {/* IDLE STATE */}
           {state.stage === 'idle' && (
             <motion.div
@@ -569,14 +569,14 @@ export function VoiceInteractiveDemo() {
               <div className="w-32 h-32 mx-auto mb-8 bg-gradient-to-br from-blue-500/20 to-purple-500/20 rounded-full flex items-center justify-center">
                 <Mic className="w-16 h-16 text-blue-400" />
               </div>
-              
+
               <h1 className="text-3xl md:text-4xl font-bold mb-4 bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
                 AI Voice Demo
               </h1>
-              
+
               <p className="text-slate-400 mb-8 max-w-md mx-auto">
-                Speak naturally and our AI will transcribe your voice, analyze emotions, 
-                and respond in real-time. {state.useClientSide && state.isWebGPUAvailable ? 
+                Speak naturally and our AI will transcribe your voice, analyze emotions,
+                and respond in real-time. {state.useClientSide && state.isWebGPUAvailable ?
                   'Powered by WebGPU for lightning-fast processing.' : 'Connected to Hugging Face Space.'}
               </p>
 
@@ -596,7 +596,7 @@ export function VoiceInteractiveDemo() {
               </button>
 
               <p className="mt-6 text-xs text-slate-500">
-                Max 30 seconds • Audio processed {state.useClientSide ? 'locally' : 'via HF Space'} • 
+                Max 30 seconds • Audio processed {state.useClientSide ? 'locally' : 'via HF Space'} •
                 No data stored
               </p>
             </motion.div>
@@ -623,7 +623,7 @@ export function VoiceInteractiveDemo() {
                   <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
                   <span className="text-red-400 text-sm font-mono">{formatTime(state.recordingTime)}</span>
                 </div>
-                
+
                 {/* Waveform visualization */}
                 <canvas
                   ref={canvasRef}
@@ -654,11 +654,11 @@ export function VoiceInteractiveDemo() {
                   {state.progress}%
                 </span>
               </div>
-              
+
               <h2 className="text-2xl font-bold mb-2">Processing...</h2>
               <p className="text-slate-400">
-                {state.useClientSide ? 
-                  'Transcribing with Whisper WebGPU...' : 
+                {state.useClientSide ?
+                  'Transcribing with Whisper WebGPU...' :
                   'Uploading to Hugging Face Space...'}
               </p>
 
@@ -672,9 +672,8 @@ export function VoiceInteractiveDemo() {
                       key={step}
                       className={`flex items-center gap-2 ${i > 0 ? 'ml-4' : ''}`}
                     >
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition-colors ${
-                        isActive ? 'bg-blue-500 text-white' : 'bg-slate-800 text-slate-500'
-                      }`}>
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition-colors ${isActive ? 'bg-blue-500 text-white' : 'bg-slate-800 text-slate-500'
+                        }`}>
                         {isActive ? '✓' : i + 1}
                       </div>
                       <span className={`text-xs ${isActive ? 'text-white' : 'text-slate-500'}`}>
@@ -711,7 +710,7 @@ export function VoiceInteractiveDemo() {
                   <Sparkles className="w-5 h-5 text-purple-400" />
                   <h3 className="font-semibold">Emotion Analysis</h3>
                 </div>
-                
+
                 <div className="flex items-center gap-3 mb-4">
                   <span className="text-3xl">
                     {state.emotion === 'happy' && '😊'}
@@ -770,7 +769,7 @@ export function VoiceInteractiveDemo() {
                   <RotateCcw className="w-4 h-4" />
                   Try Again
                 </button>
-                
+
                 {state.audioBlob && (
                   <a
                     href={URL.createObjectURL(state.audioBlob)}
@@ -790,8 +789,8 @@ export function VoiceInteractiveDemo() {
         <div className="mt-8 text-center text-slate-500 text-sm space-y-1">
           <p>Powered by {state.useClientSide ? 'Whisper WebGPU' : 'Whisper + Hugging Face Spaces'}</p>
           <p className="text-xs">
-            {state.useClientSide ? 
-              'Local processing • Zero latency • Private' : 
+            {state.useClientSide ?
+              'Local processing • Zero latency • Private' :
               '~0.73s latency • GPU Accelerated • Zero API Costs'}
           </p>
         </div>

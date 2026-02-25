@@ -71,7 +71,7 @@
 
 ### Phase 13: Mobile & Accessibility
 - [ ] **13.1 Mobile Companion App**
-  - [ ] React Native or Flutter wrapper
+  - [x] Browser ML wrapper (WebGPU + Transformers.js)
   - [ ] Offline transcription mode
 - [ ] **13.2 Accessibility Enhancements**
   - [ ] Screen reader optimization

@@ -1,25 +1,25 @@
 // Tier zone configurations
 export const TIER_CONFIG = {
-  LARGE: { 
-    position: [-8, 0, -5] as [number, number, number], 
-    title: 'Tier 1: GPU Powerhouse', 
+  LARGE: {
+    position: [-8, 0, -5] as [number, number, number],
+    title: 'Tier 1: GPU Powerhouse',
     color: '#10b981',
     icon: '🚀',
     subtitle: 'Local GPU Deployment'
   },
-  SMALL: { 
-    position: [0, 0, -10] as [number, number, number], 
-    title: 'Tier 2: HF Space Demo', 
+  SMALL: {
+    position: [0, 0, -10] as [number, number, number],
+    title: 'Tier 2: HF Space Demo',
     color: '#f59e0b',
     icon: '☁️',
     subtitle: 'Hugging Face Space Cloud'
   },
-  LITE: { 
-    position: [8, 0, -5] as [number, number, number], 
-    title: 'Tier 3: Mobile Edge', 
+  LITE: {
+    position: [8, 0, -5] as [number, number, number],
+    title: 'Tier 3: Browser ML',
     color: '#8b5cf6',
-    icon: '📱',
-    subtitle: 'Mobile Flutter App'
+    icon: '🧠',
+    subtitle: 'Client-Side AI Inference'
   },
 } as const;
 
@@ -39,9 +39,9 @@ export const TIER_FEATURES: Record<TierType, string[]> = {
     'Low latency cloud inference',
   ],
   LITE: [
-    'Flutter cross-platform app',
-    'Whisper Tiny optimized',
-    'Offline capable',
-    '< 50MB APK size',
+    'WebGPU + Transformers.js',
+    'Whisper Tiny in-browser',
+    'WebLLM local chat',
+    'Zero server dependency',
   ],
 };

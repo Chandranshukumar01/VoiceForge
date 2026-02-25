@@ -1,6 +1,8 @@
 import pytest
 from unittest.mock import patch, MagicMock
 from app.services.emotion_service import UnifiedEmotionService, get_emotion_service
+import sys
+sys.modules['soundfile'] = MagicMock(__spec__=MagicMock())
 
 @pytest.fixture
 def mock_visual_dependencies():
@@ -38,10 +40,10 @@ def mock_audio_dependencies():
 
 @pytest.fixture
 def mock_text_dependencies():
-    with patch("textblob.TextBlob") as mock_tb:
-        mock_blob = MagicMock()
-        mock_blob.sentiment.polarity = 0.8
-        mock_tb.return_value = mock_blob
+    with patch("transformers.pipeline") as mock_tb:
+        mock_pipe = MagicMock()
+        mock_pipe.return_value = [{"label": "happy", "score": 0.8}]
+        mock_tb.return_value = mock_pipe
         yield mock_tb
 
 @pytest.mark.asyncio

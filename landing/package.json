@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "analyze": "ANALYZE=true next build"
+    "analyze": "set ANALYZE=true && next build"
   },
   "nextBundleAnalysis": {
     "budget": 204800,

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { geolocation } from '@vercel/functions';
-import { randomUUID } from 'crypto';
+// Removed Node.js crypto import
 import { Redis } from '@upstash/redis';
 
 export const config = {
@@ -44,7 +44,7 @@ export default async function middleware(request: NextRequest) {
     }
 
     // Generate CSP nonce for this request (cryptographically secure)
-    const nonce = Buffer.from(randomUUID()).toString('base64');
+    const nonce = btoa(crypto.randomUUID());
 
     // Device + network capability detection
     const userAgent = request.headers.get('user-agent') || '';
@@ -94,10 +94,10 @@ export default async function middleware(request: NextRequest) {
     const isDevelopment = process.env.NODE_ENV === 'development';
     const csp = [
         "default-src 'self'",
-        // Use nonce + strict-dynamic: scripts with nonce can load other scripts
-        // Ensure broad enough CSP so chunked components and WebLLM don't crash
-        `script-src 'self' 'nonce-${nonce}' 'unsafe-inline' 'unsafe-eval' https: blob:`,
-        `style-src 'self' 'nonce-${nonce}' 'unsafe-inline' https:`,
+        // Use unsafe-inline for scripts and styles to support Next.js dev mode, Framer Motion, WebLLM, and Spline
+        // Removing nonce because browsers ignore unsafe-inline when a nonce is present.
+        `script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:`,
+        `style-src 'self' 'unsafe-inline' https:`,
         "img-src 'self' data: https: blob:",
         "font-src 'self' https://cdn.jsdelivr.net",
         "connect-src 'self' https://*.hf.space https://api.github.com https://*.huggingface.co https://raw.githack.com https://raw.githubusercontent.com https://cdn.jsdelivr.net",

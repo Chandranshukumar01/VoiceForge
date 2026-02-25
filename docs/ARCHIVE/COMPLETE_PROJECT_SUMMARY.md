@@ -14,7 +14,7 @@ VoiceForge is a **full-stack, cloud-native speech and emotion AI platform** that
 **Key Technical Achievement**: The system integrates a custom-trained **ConvNeXt Tiny** model for Emotion Recognition, which achieved **84.98% accuracy on the FER+ dataset** (SOTA status).
 Demonstrating enterprise-level software engineering, built from scratch, it showcases expertise in AI/ML integration, distributed systems, DevOps automation, and security hardening.
 
-**Tech Stack**: Python, FastAPI, Flutter, Kubernetes, Terraform, Redis, PostgreSQL  
+**Tech Stack**: Python, FastAPI, Next.js, Kubernetes, Terraform, Redis, PostgreSQL  
 **Infrastructure**: Docker, Helm, Grafana, Prometheus, GitHub Actions  
 **AI Models**: Whisper (STT), Edge TTS, Coqui (Voice Cloning), MediaPipe (Sign Language)
 
@@ -51,7 +51,7 @@ Demonstrating enterprise-level software engineering, built from scratch, it show
 | **Audio Studio** | Trim, merge, convert, batch processing | ✅ |
 | **Translation** | 100+ language pairs (MarianMT) | ✅ |
 | **Sign Language** | ASL recognition + avatar generation | ✅ |
-| **Mobile App** | Flutter (Android/iOS), offline mode, i18n | ✅ |
+| **Browser ML** | WebGPU + Transformers.js, offline STT | ✅ |
 | **Security** | Encryption, rate limiting, headers, pen tests | ✅ |
 | **DevOps** | Docker, K8s, Terraform, Helm, monitoring | ✅ |
 
@@ -104,7 +104,7 @@ voiceforge/
 │   │   └── security/    # OWASP scanner
 │   └── requirements.txt # 77 dependencies
 ├── frontend/            # Streamlit web app
-├── mobile/              # Flutter app (4 features)
+├── landing/             # Next.js marketing site
 ├── landing/             # Next.js marketing page
 ├── deploy/              # Infrastructure
 │   ├── k8s/            # 3 manifests
@@ -153,7 +153,7 @@ voiceforge/
 
 ### Frontend
 - **Streamlit**: Rapid web prototyping
-- **Flutter**: Cross-platform mobile (Riverpod state)
+- **Next.js**: Landing page + Browser ML (React 19, WebGPU)
 - **Next.js**: Marketing landing page
 
 ### DevOps
@@ -201,7 +201,7 @@ voiceforge/
 
 This project demonstrates:
 
-1. **Full-Stack Expertise**: Backend (Python), Frontend (Streamlit/Next.js), Mobile (Flutter)
+1. **Full-Stack Expertise**: Backend (Python), Frontend (Next.js/React), Edge (Vercel)
 2. **AI/ML Integration**: Local model deployment, GPU optimization, hybrid cloud
 3. **DevOps Mastery**: Docker, K8s, Helm, Terraform, GitOps
 4. **Security Focus**: Encryption, authentication, rate limiting, pen testing

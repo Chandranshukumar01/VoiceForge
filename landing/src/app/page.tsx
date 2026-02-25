@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import Link from 'next/link';
 import nextDynamic from 'next/dynamic';
 import { Github, ArrowRight, Mic, Volume2, Brain, Sparkles, Zap, Shield } from 'lucide-react';
@@ -20,6 +20,7 @@ import { MagneticText, MagneticButton2 } from './components/magnetic-text';
 import { RevealLines, RevealChars } from './components/reveal-text';
 import { SoundWave, CircularSoundWave, AudioVisualizer } from './components/sound-wave';
 import { ErrorBoundary } from './components/error-boundary';
+import { RouteChooserDialog } from './components/RouteChooserDialog';
 import { ApiStatus } from './components/api-status';
 import { motion } from 'framer-motion';
 
@@ -80,6 +81,8 @@ function LoadingFallback() {
 }
 
 function HomePageContent() {
+  const [isRouteDialog, setIsRouteDialog] = useState(false);
+
   return (
     <>
       <main id="main-content" tabIndex={-1} className="bg-slate-950 dark:bg-slate-950 bg-white text-white dark:text-white text-gray-900 overflow-x-hidden relative">
@@ -104,7 +107,7 @@ function HomePageContent() {
             <ApiStatus />
 
             <div className="flex flex-wrap justify-center gap-4">
-              <Link href="/demo">
+              <div onClick={() => setIsRouteDialog(true)} className="cursor-pointer inline-block">
                 <GradientButton
                   icon={<Mic className="w-5 h-5" />}
                   className="group"
@@ -116,7 +119,7 @@ function HomePageContent() {
                     </span>
                   </MagneticButton2>
                 </GradientButton>
-              </Link>
+              </div>
               <GradientButton
                 variant="secondary"
                 href="#features"
@@ -277,6 +280,7 @@ function HomePageContent() {
             </div>
           </div>
         </footer>
+        <RouteChooserDialog isOpen={isRouteDialog} onClose={() => setIsRouteDialog(false)} />
       </main>
     </>
   );

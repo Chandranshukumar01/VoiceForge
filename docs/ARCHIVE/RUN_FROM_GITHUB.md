@@ -60,13 +60,7 @@ docker-compose up --build
 
 ---
 
-## 5. Mobile App (Flutter)
-Ensure you have Flutter installed:
-```bash
-cd mobile
-flutter pub get
-flutter run
-```
+
 
 ---
 

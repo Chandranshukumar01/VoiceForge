@@ -6,13 +6,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 export function SplineHero() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  
+
   useEffect(() => {
     // Preload check
     const timer = setTimeout(() => {
       if (loading) setLoading(false); // Fallback after 5s
     }, 5000);
-    
+
     return () => clearTimeout(timer);
   }, [loading]);
 
@@ -20,7 +20,7 @@ export function SplineHero() {
     <div className="relative h-screen w-full bg-slate-950 overflow-hidden">
       <AnimatePresence>
         {loading && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="absolute inset-0 flex items-center justify-center bg-slate-950 z-50"
@@ -37,10 +37,10 @@ export function SplineHero() {
           </motion.div>
         )}
       </AnimatePresence>
-      
+
       <Suspense fallback={null}>
         <iframe
-          src="https://my.spline.design/voiceforge-hero-scene" 
+          src="https://my.spline.design/logo-2b1bcfb7"
           width="100%"
           height="100%"
           onLoad={() => setLoading(false)}
@@ -53,17 +53,17 @@ export function SplineHero() {
           style={{ border: 'none' }}
         />
       </Suspense>
-      
+
       {/* Fallback if Spline fails */}
       {error && (
         <div className="absolute inset-0 flex items-center justify-center bg-slate-950">
           <WebGPUFallbackScene />
         </div>
       )}
-      
+
       {/* Gradient overlay for text readability */}
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/50 to-transparent pointer-events-none" />
-      
+
       {/* Hero content */}
       <div className="absolute bottom-0 left-0 right-0 p-8 md:p-16">
         <motion.div
@@ -75,20 +75,20 @@ export function SplineHero() {
             VoiceForge <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-400">3D</span>
           </h1>
           <p className="text-xl md:text-2xl text-slate-300 max-w-2xl mb-8 leading-relaxed">
-            Universal AI Communication Platform with immersive WebGPU-powered navigation. 
-            <span className="text-blue-400"> 209 tests passing.</span> 
+            Universal AI Communication Platform with immersive WebGPU-powered navigation.
+            <span className="text-blue-400"> 209 tests passing.</span>
             <span className="text-cyan-400"> 60x GPU acceleration.</span>
           </p>
-          
+
           <div className="flex flex-wrap gap-4">
-            <motion.button 
+            <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="px-8 py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-semibold text-lg transition-colors shadow-lg shadow-blue-500/25"
             >
               Enter 3D Experience
             </motion.button>
-            <motion.button 
+            <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="px-8 py-4 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-semibold text-lg transition-colors border border-slate-700"
@@ -96,7 +96,7 @@ export function SplineHero() {
               View on GitHub
             </motion.button>
           </div>
-          
+
           {/* Tech badges */}
           <div className="flex gap-3 mt-8 flex-wrap">
             {['WebGPU', 'Three.js', 'React 19', 'Next.js 16', 'Turbopack'].map((tech) => (

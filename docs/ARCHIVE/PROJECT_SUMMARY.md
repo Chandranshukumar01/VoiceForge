@@ -97,7 +97,7 @@ voiceforge/
 │   ├── pages/
 │   │   └── 1_🎤_Transcribe.py          # ⭐ Performance dashboard
 │   └── streamlit_app.py
-├── mobile/                      # ⭐ NEW: Flutter companion app
+├── landing/                     # Next.js + Vercel marketing site
 │   ├── README.md
 │   └── ARCHITECTURE.md
 ├── docs/
@@ -198,7 +198,7 @@ voiceforge/
 - [x] Voice Cloning (XTTS integration)
 
 ### In Progress (V2.1)
-- [/] Mobile Companion App (Flutter)
+- [x] Browser ML (WebGPU + Transformers.js)
 - [ ] Accessibility & Localization
 - [ ] Production Cloud Deployment (AWS/GCP)
 

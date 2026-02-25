@@ -155,7 +155,7 @@ Instrumentator().instrument(app).expose(app)
 # Include Routers
 from app.api.routes import (
     health_router, auth_router, stt_router, tts_router,
-    transcripts_router, ws_router, translation_router,
+    transcripts_router, translation_router,
     batch_router, analysis_router, audio_router, cloning_router, sign_router,
     s2s_router, sign_bridge_router, legal_router, hardware_router,
     notify_router, sync_router, presence_router, settings_router,
@@ -167,7 +167,7 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(stt_router, prefix="/api/v1")
 app.include_router(tts_router, prefix="/api/v1")
 app.include_router(transcripts_router, prefix="/api/v1")
-app.include_router(ws_router, prefix="/api/v1")
+
 app.include_router(translation_router, prefix="/api/v1")
 app.include_router(batch_router, prefix="/api/v1")
 app.include_router(analysis_router, prefix="/api/v1")

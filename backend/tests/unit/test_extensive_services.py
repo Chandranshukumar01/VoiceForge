@@ -19,6 +19,7 @@ class TestRAGService:
     @pytest.mark.asyncio
     async def test_query_vector_db_mocked(self):
         service = VoiceRAGService()
+        service.encoder = MagicMock()
         mock_db = MagicMock()
 
         with patch.object(service.encoder, 'encode', return_value=[0.1]*384), \

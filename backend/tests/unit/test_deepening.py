@@ -56,7 +56,8 @@ def test_stt_hallucination_filters():
 
 def test_cache_guard():
     # Verify that cache service doesn't crash even if redis mock fails
-    with patch("redis.from_url", side_effect=ImportError("Mocked missing redis")):
+    with patch("redis.from_url", side_effect=ImportError("Mocked missing redis")), \
+         patch.dict("sys.modules", {"diskcache": MagicMock()}):
         cache = get_cache_service()
         assert cache.redis is None
         assert cache.disk_cache is not None

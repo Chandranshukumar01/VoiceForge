@@ -17,7 +17,7 @@ A full-featured synthesis dashboard to convert text to neural speech.
 - **Streaming Playback**: Audio is synthesized on the backend and streamed to the mobile device as binary chunks, then played back immediately.
 
 ### 3. Authentication & State (Phase 13.2)
-- **JWT Authentication**: Secure login and registration with token storage via `flutter_secure_storage`.
+- **JWT Authentication**: Secure login and registration with encrypted token storage.
 - **Route Protection**: `AuthGate` redirects unauthenticated users.
 - **Profile Management**: View user details and logout.
 - **UI**: Material Design 3 forms with validation.
@@ -28,7 +28,7 @@ A full-featured synthesis dashboard to convert text to neural speech.
 - **Auto-Sync**: Pushes unsynced transcripts to the backend when connection is restored.
 
 ### 5. Accessibility & Localization (Phase 15)
-- **Localization**: Full i18n support with `flutter_localizations` (Base: English + Spanish).
+- **Localization**: Full i18n support (Base: English + Spanish).
 - **Visual Accessibility**: 
   - **High Contrast Theme**: Toggleable B&W theme for low vision users.
   - **Settings Screen**: Central hub for app preferences.
@@ -53,8 +53,8 @@ A full-featured synthesis dashboard to convert text to neural speech.
   - **Orchestration**: `docker-compose.yml` manages the API and Redis services together.
 
 ## Architecture Highlights
-- **Framework**: Flutter (Dart)
-- **State Management**: flutter_riverpod (Clean separation of concerns)
+- **Framework**: Next.js 16 (React 19)
+- **State Management**: React hooks + Context API
 - **Networking**: Dio (REST) + web_socket_channel (Streaming)
 - **Local Storage**: Hive (NoSQL) for offline data
 
@@ -84,7 +84,7 @@ Future<void> synthesizeAndPlay(String text, String clientId) async {
 2. **Launch App**: 
    ```bash
    cd mobile
-   flutter run
+   npm run dev
    ```
 3. **Explore**:
    - Use the bottom navigation to switch between **Transcribe** and **Synthesize**.

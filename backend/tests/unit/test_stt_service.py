@@ -38,6 +38,7 @@ class TestSTTService:
         mock_segment.start = 0.0
         mock_segment.end = 1.0
         mock_segment.avg_logprob = -0.1
+        mock_segment.compression_ratio = 1.0
         mock_segment.words = []
         
         mock_info = MagicMock()

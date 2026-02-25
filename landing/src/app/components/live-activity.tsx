@@ -34,7 +34,7 @@ export function LiveActivity() {
   // Fetch GitHub stats
   useEffect(() => {
     let isMounted = true;
-    
+
     const fetchGitHubStats = async () => {
       try {
         const response = await fetch('/api/github-stats', {
@@ -56,7 +56,7 @@ export function LiveActivity() {
 
     fetchGitHubStats();
     const statsInterval = setInterval(fetchGitHubStats, 300000); // Update every 5 minutes
-    
+
     return () => {
       isMounted = false;
       clearInterval(statsInterval);
@@ -66,24 +66,25 @@ export function LiveActivity() {
   // Check HF Space health
   useEffect(() => {
     let isMounted = true;
-    
+
     const checkStatus = async () => {
       try {
         const start = performance.now();
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 5000);
-        
+
         // Use no-cors mode to avoid preflight issues
-        await fetch('https://lordofgaming-voiceforge-demo.hf.space/', {
+        const hfSpaceUrl = process.env.NEXT_PUBLIC_HF_SPACE_URL || 'http://localhost:7860';
+        await fetch(hfSpaceUrl, {
           method: 'HEAD',
           mode: 'no-cors',
           signal: controller.signal,
           cache: 'no-store',
         });
-        
+
         clearTimeout(timeoutId);
         const latency = Math.round(performance.now() - start);
-        
+
         if (isMounted) {
           setStatus({
             online: true,
@@ -107,7 +108,7 @@ export function LiveActivity() {
 
     checkStatus();
     const statusInterval = setInterval(checkStatus, 30000);
-    
+
     return () => {
       isMounted = false;
       clearInterval(statusInterval);
@@ -134,7 +135,7 @@ export function LiveActivity() {
   }
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       className="fixed bottom-4 left-4 z-40"
@@ -153,7 +154,7 @@ export function LiveActivity() {
             <X className="w-4 h-4" />
           </button>
         </div>
-        
+
         {isLoading ? (
           <div className="text-center py-4 text-slate-500 text-sm">Checking status...</div>
         ) : (
@@ -206,7 +207,7 @@ export function LiveActivity() {
 
         <div className="mt-3 pt-3 border-t border-slate-800">
           <p className="text-xs text-slate-500 text-center">
-            Connected to lordofgaming-voiceforge-demo
+            Connected to {process.env.NEXT_PUBLIC_HF_SPACE_URL ? new URL(process.env.NEXT_PUBLIC_HF_SPACE_URL).hostname : 'localhost'}
           </p>
         </div>
       </div>

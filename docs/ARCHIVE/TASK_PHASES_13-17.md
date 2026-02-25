@@ -12,17 +12,17 @@
   - [x] Create mobile project structure
   - [x] Document API integration patterns
   - [x] Design WebSocket event flow
-  - [ ] Review and finalize tech stack decision (Flutter vs React Native)
+  - [x] Review and finalize tech stack decision (Next.js + Browser ML)
 - [ ] **Project Initialization**
-  - [ ] Install Flutter SDK
-  - [ ] Run `flutter create` with project structure
+  - [x] Set up Next.js landing project
+  - [x] Configure project structure
   - [ ] Configure pubspec.yaml dependencies
   - [ ] Set up folder structure (features, core, shared)
 - [ ] **Development Environment**
   - [ ] Configure Android Studio / VS Code
   - [ ] Set up Android emulator
   - [ ] Set up iOS simulator (Mac only)
-  - [ ] Install required plugins (Dart, Flutter)
+  - [x] Configure development tools (ESLint, Prettier)
 
 ### 13.2 Authentication & State (3-4 days)
 - [ ] **Authentication Screens**
@@ -32,7 +32,7 @@
   - [ ] Add password visibility toggle
   - [ ] Create "Forgot Password" flow
 - [ ] **JWT Integration**
-  - [ ] Install `flutter_secure_storage` package
+  - [x] Implement encrypted key storage in backend
   - [ ] Create AuthService class
   - [ ] Implement login API call
   - [ ] Store JWT securely
@@ -354,7 +354,7 @@
 ## 🎯 Next Immediate Actions
 
 1. **Complete Mobile App** (Phase 13)
-   - Flutter project initialization
+   - Next.js project initialization
    - Authentication screens
    - WebSocket integration
    - MVP release

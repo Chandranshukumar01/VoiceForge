@@ -9,7 +9,8 @@ export function useHFStatus() {
     const checkStatus = async () => {
       try {
         const start = performance.now();
-        await fetch('https://lordofgaming-voiceforge-demo.hf.space/health', { 
+        const hfSpaceUrl = process.env.NEXT_PUBLIC_HF_SPACE_URL || 'http://localhost:7860';
+        await fetch(hfSpaceUrl + '/health', {
           method: 'HEAD',
           mode: 'no-cors'
         });
@@ -19,7 +20,7 @@ export function useHFStatus() {
         setHfStatus({ online: false, latency: 0 });
       }
     };
-    
+
     checkStatus();
     const interval = setInterval(checkStatus, 30000);
     return () => clearInterval(interval);
