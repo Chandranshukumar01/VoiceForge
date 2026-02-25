@@ -1,5 +1,6 @@
 import pytest
 import asyncio
+import torch
 from unittest.mock import AsyncMock, patch, MagicMock
 from app.services.speculative_tts import get_speculative_tts
 
@@ -36,15 +37,21 @@ async def test_ssd_timing_metrics():
     mock_stream.__aiter__.return_value = [b"audio_chunk"]
     mock_tts.synthesize_stream.return_value = mock_stream
     
-    # Mock Decoder to simulate active SSD
     mock_decoder = MagicMock()
+    mock_decoder.device = "cpu"
     
     with patch.object(service, 'tts', mock_tts), \
          patch.object(service, 'decoder', mock_decoder), \
          patch('logging.Logger.info') as mock_log:
         
-        async for _ in service.synthesize_speculative("Hello SSD", "voice_alpha"):
-            pass
+        # SOTA: Support proper torch.to() behavior for MagicMocks in SSD
+        mock_input = MagicMock(spec=torch.Tensor)
+        mock_input.to.return_value = mock_input
+        mock_input.device = "cpu"
+        
+        with patch('torch.LongTensor', return_value=mock_input):
+            async for _ in service.synthesize_speculative("Hello SSD", "voice_alpha"):
+                pass
             
         # Check if the statistics log was called
         log_messages = [call.args[0] for call in mock_log.call_args_list]

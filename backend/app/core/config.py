@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     
     # Application
     app_name: str = "VoiceForge Universal"
-    app_version: str = "4.0.0"
+    app_version: str = "5.0.0-SOTA"
     debug: bool = False  # Set via VOICEFORGE_DEBUG env var; False in production
     
     # API Server
@@ -43,8 +43,16 @@ class Settings(BaseSettings):
     
     # AI Services Configuration - OPTIMIZED FOR LOW RAM (8GB system, 92% used)
     use_local_services: bool = True
-    whisper_model: str = "base"  # Reduced from large-v3-turbo (6GB → 1GB RAM)
+    whisper_model: str = "large-v3-turbo"  # 8x faster, same accuracy
     whisper_cpp_path: Optional[str] = None
+    enable_trt_llm: bool = False # Section 7.1: Standardize TRT-LLM toggle
+    enable_openvino: bool = True  # Section 7.2: Standardize OpenVINO toggle
+    
+    @property
+    def ENABLE_TRT_LLM(self) -> bool: return self.enable_trt_llm
+    
+    @property
+    def ENABLE_OPENVINO(self) -> bool: return self.enable_openvino
 
     # LLM & Agent
     ollama_base_url: str = "http://localhost:11434"

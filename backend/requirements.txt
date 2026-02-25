@@ -26,8 +26,9 @@ ollama>=0.1.6
 python-dotenv
 
 # SOTA AI Models
-faster-whisper>=1.1.0  # Supports large-v3-turbo (8x faster)
+faster-whisper>=1.2.1  # Supports large-v3-turbo (8x faster)
 kokoro>=0.9.4
+kokoro-onnx>=0.3.0  # SOTA Kokoro ONNX INT8 bridge
 pyannote.audio>=3.3.2
 whisperx @ git+https://github.com/m-bain/whisperX.git
 transformers>=4.42.4,<5.0.0
@@ -79,6 +80,7 @@ numpy>=2.1.0
 networkx>=3.0
 tenseal>=0.3.0
 opencv-python-headless
+mediapipe>=0.10.10
 onnxruntime>=1.17.0  # Kokoro ONNX INT8 quantization (CPU)
 
 # Testing

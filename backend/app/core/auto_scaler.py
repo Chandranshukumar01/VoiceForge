@@ -289,28 +289,56 @@ class WorkerPoolController:
             self.metrics.last_scale_time = datetime.now()
     
     async def _start_worker(self) -> Optional[Any]:
-        """Start a new worker (placeholder - integrate with Huey)"""
-        if self.worker_factory:
-            try:
-                worker = self.worker_factory()
-                return worker
-            except Exception as e:
-                logger.error(f"Failed to start worker: {e}")
-                return None
-        return None
+        """Start a new Huey worker process"""
+        import subprocess
+        import sys
+        
+        try:
+            # Command to start a Huey worker for this pool
+            # Note: We use -w 1 to allow granular scaling of single-worker processes
+            cmd = [
+                sys.executable, "-m", "huey.bin.huey_consumer",
+                "app.workers.huey_tasks.huey",
+                "-w", "1",
+                "-k", "thread", # Efficient for I/O and model inference with GIL release
+                "-n" # No periodic tasks for auto-scaled workers
+            ]
+            
+            process = subprocess.Popen(
+                cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                start_new_session=True
+            )
+            logger.info(f"🚀 Started Huey worker PID: {process.pid}")
+            return process
+        except Exception as e:
+            logger.error(f"❌ Failed to spawn Huey worker: {e}")
+            return None
     
     async def _stop_worker(self, worker: Any):
-        """Stop a worker gracefully (placeholder - integrate with Huey)"""
+        """Stop a Huey worker process gracefully"""
         try:
-            # Graceful shutdown logic would go here
-            pass
+            if hasattr(worker, 'terminate'):
+                worker.terminate()
+                logger.info(f"⏹️ Terminated Huey worker PID: {worker.pid}")
         except Exception as e:
-            logger.error(f"Error stopping worker: {e}")
+            logger.error(f"❌ Error stopping worker: {e}")
     
     async def _get_queue_depth(self) -> int:
-        """Get current queue depth (placeholder - integrate with Huey)"""
-        # TODO: Implement actual Huey queue depth check
-        return 0
+        """Get current Huey queue depth from Redis"""
+        try:
+            from app.core.huey_config import huey
+            # Huey uses a list named after the Huey instance
+            # We use LLEN which is O(1) in Redis
+            queue_name = huey.name
+            client = huey.storage.conn
+            
+            depth = client.llen(queue_name)
+            return int(depth)
+        except Exception as e:
+            logger.warning(f"⚠️ Could not fetch queue depth: {e}")
+            return 0
     
     async def _get_completed_count(self) -> int:
         """Get completed task count (placeholder)"""

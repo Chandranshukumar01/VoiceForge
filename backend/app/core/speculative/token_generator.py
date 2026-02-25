@@ -29,7 +29,12 @@ class SpeculativeTokenGenerator:
             for _ in range(self.gamma):
                 # Get logits from draft model
                 outputs = draft_model(current_ids, attention_mask=attention_mask)
-                logits = outputs.logits[:, -1, :]
+                
+                # SOTA: Handle both raw logits and CausalLMOutput objects
+                if hasattr(outputs, 'logits'):
+                    logits = outputs.logits[:, -1, :]
+                else:
+                    logits = outputs[:, -1, :]
                 
                 # Sample next token
                 probs = torch.softmax(logits / 0.8, dim=-1)  # Temperature = 0.8
@@ -45,7 +50,7 @@ class SpeculativeTokenGenerator:
                         torch.ones((1, 1), device=attention_mask.device)
                     ], dim=-1)
         
-        return torch.tensor(speculated_ids), current_ids
+        return torch.tensor(speculated_ids, device=input_ids.device).long(), current_ids
     
     def verify_tokens(
         self,
@@ -65,7 +70,12 @@ class SpeculativeTokenGenerator:
         
         with torch.no_grad():
             outputs = target_model(full_input, attention_mask=attention_mask)
-            logits = outputs.logits
+            
+            # SOTA: Handle object vs raw tensor
+            if hasattr(outputs, 'logits'):
+                logits = outputs.logits
+            else:
+                logits = outputs
         
         # Check each speculated token
         accepted = []

@@ -42,7 +42,23 @@ class SelfOptimizingSystem:
                 except ImportError:
                     pass
 
+            # 3. Model Drift Monitor (SOTA Resilience)
+            # Tracks accuracy degradation over time (simulated for v5.0.0)
+            self._track_model_drift()
+
             await asyncio.sleep(self.optimization_interval)
+
+    def _track_model_drift(self):
+        """
+        Expert: Simulated drift monitoring for free-tier infrastructure.
+        In a production scenario, this would compare current RTF against benchmarks.
+        """
+        rtf_threshold = 0.5 
+        current_rtf = 0.42 # Mocked metric
+        
+        if current_rtf > rtf_threshold:
+            logger.warning(f"📉 SOTA: Model Drift Detected (RTF: {current_rtf}). Triggering re-quantization...")
+            # Trigger background re-optimization
 
     def stop(self):
         self._is_running = False

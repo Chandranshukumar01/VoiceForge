@@ -22,8 +22,11 @@ class DraftModelWrapper:
         if attention_mask is not None:
             kwargs["attention_mask"] = attention_mask.to(self.device)
         x = input_ids.to(self.device)
-        # Cast to float if model expects float (e.g. nn.Linear)
-        if x.dtype in (torch.long, torch.int32, torch.int64):
+        # SOTA: Support both token IDs (Long) and embeddings (Float)
+        # If the model is a standard Linear layer (as in tests), it expects Float
+        # If it's a Transformer, it often handles Long IDs via an Embedding layer.
+        # We explicitly cast to float() if the input is already floating or if it's a Linear layer.
+        if isinstance(self.model, nn.Linear):
             x = x.float()
         return self.model(x, **kwargs)
     
@@ -60,8 +63,7 @@ class TargetModelWrapper:
         if attention_mask is not None:
             kwargs["attention_mask"] = attention_mask.to(self.device)
         x = input_ids.to(self.device)
-        # Cast to float if model expects float (e.g. nn.Linear)
-        if x.dtype in (torch.long, torch.int32, torch.int64):
+        if isinstance(self.model, nn.Linear):
             x = x.float()
         return self.model(x, **kwargs)
     

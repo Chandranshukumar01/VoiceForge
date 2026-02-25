@@ -124,18 +124,18 @@ class AdaptiveQuantizationManager:
         "cpu_optimized": QuantizationProfile(
             format=QuantizationFormat.INT8,
             bits=8,
-            backend="auto",
+            backend="onnxruntime", # SOTA: Focus on ONNX for CPU
         ),
         "cpu_standard": QuantizationProfile(
             format=QuantizationFormat.GGUF,
             bits=4,
-            qtype="Q5_K_S",  # Higher quality
+            qtype="Q5_K_S",
             backend="llama-cpp",
         ),
         "edge_device": QuantizationProfile(
             format=QuantizationFormat.GGUF,
             bits=4,
-            qtype="Q4_K_M",  # 2026 SotA for edge
+            qtype="Q4_K_M",
             backend="llama-cpp",
         ),
     }
@@ -289,6 +289,8 @@ class AdaptiveQuantizationManager:
             return self._quantize_awq(model, output_path, calibration_data)
         elif self.profile.format == QuantizationFormat.GPTQ:
             return self._quantize_gptq(model, output_path, calibration_data)
+        elif self.profile.format == QuantizationFormat.INT8:
+            raise ValueError(f"Quantization not supported for {self.profile.format}")
         else:
             raise ValueError(f"Quantization not supported for {self.profile.format}")
     
@@ -340,7 +342,7 @@ class AdaptiveQuantizationManager:
             'parameters_mb': param_size / (1024**2),
             'buffers_mb': buffer_size / (1024**2),
             'total_mb': total_mb,
-            'quantization': self.profile.format.value,
+            'quantization': self.profile.format.value.lower(),
             'bits': self.profile.bits,
         }
     
@@ -349,7 +351,7 @@ class AdaptiveQuantizationManager:
         return {
             'hardware_profile': self.hardware.get_profile(),
             'hardware_specs': self.hardware.get_specs(),
-            'quantization_format': self.profile.format.value,
+            'quantization_format': self.profile.format.value.lower(),
             'quantization_bits': self.profile.bits,
             'loaded_models': len(self.loaded_models),
             'profile': {

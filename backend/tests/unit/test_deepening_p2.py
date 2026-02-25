@@ -49,16 +49,17 @@ async def test_deepfake_detection_real_model():
         security = get_security_service()
         
         with patch("torchaudio.load") as mock_load, \
-             patch.object(security, "_load_deepfake_model"):
+             patch.object(security, "_load_deepfake_model"), \
+             patch.object(security, "device", "cpu"):
             
             import torch
             mock_load.return_value = (torch.zeros(1, 16000), 16000)
             
             mock_aasist = MagicMock()
-            # real_prob = torch.exp(out_prob).flatten()[0].item()
-            # We want real_prob < 0.5 for is_fake = True
-            # exp(-1.0) approx 0.36
-            mock_out_prob = torch.tensor([[-1.0, 0.0]]) 
+            # SpeechBrain AASIST: index 0 is bonafide, index 1 is spoof
+            # Logic: is_fake = real_prob < 0.5
+            # log(0.2) = -1.6, log(0.8) = -0.22
+            mock_out_prob = torch.tensor([[-2.0, 0.0]]) # real_prob = exp(-2) ~ 0.135
             mock_aasist.classify_batch.return_value = (mock_out_prob, None, None, None)
             
             security._deepfake_models["aasist"] = mock_aasist
@@ -75,7 +76,10 @@ async def test_clone_voice_quality_check():
         clone_service = get_clone_service()
         
         with patch("torchaudio.load") as mock_load, \
-             patch("app.services.security_service.get_security_service") as mock_get_sec:
+             patch("app.services.security_service.get_security_service") as mock_get_sec, \
+             patch.object(clone_service, "settings", MagicMock()):
+            
+            clone_service.settings.DEVICE = "cpu"
             
             import torch
             mock_load.return_value = (torch.zeros(1, 16000), 16000)

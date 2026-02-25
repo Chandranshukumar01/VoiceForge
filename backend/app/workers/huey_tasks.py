@@ -1,4 +1,6 @@
 import logging
+import json
+import hashlib
 from huey import crontab
 from app.core.huey_config import huey
 from app.services.stt_service import get_stt_service
@@ -13,20 +15,23 @@ logger = logging.getLogger(__name__)
 
 
 
+from app.core.cascade import get_stt_cascade
+import asyncio
+
 @huey.task()
 def process_transcription_task(audio_path: str, user_id: str = None, language: str = None):
     """
-    Background task to transcribe audio using Huey
+    Background task to transcribe audio using Huey with SOTA Cascade
     """
     db = SessionLocal()
     try:
         logger.info(f"🎤 Starting background transcription for {audio_path}")
 
-        # Initialize Service
-        stt_service = get_stt_service()
+        # Initialize Cascade Service
+        cascade = get_stt_cascade()
 
-        # Transcribe
-        result = stt_service.transcribe(audio_path, language=language)
+        # Transcribe using SOTA Cascade
+        result = asyncio.run(cascade.transcribe_cascade(audio_path, language=language))
 
         # Create Transcript in DB
         transcript = Transcript(
@@ -48,6 +53,28 @@ def process_transcription_task(audio_path: str, user_id: str = None, language: s
         transcript.meta_info["summary"] = analysis.get("summary")
         transcript.meta_info["keywords"] = analysis.get("keywords")
 
+        # Expert: Bridge to Edge Cache (Upstash/Global)
+        # This allows proxy.ts to provide <30ms Instant Replay
+        try:
+            from app.services.cache_service import get_cache_service
+            cache_service = get_cache_service()
+            
+            # Generate a unique hash for this response (STT)
+            audio_hash = hashlib.md5(audio_path.encode()).hexdigest()
+            
+            cache_service.set(
+                f"stt:{audio_hash}", 
+                json.dumps({
+                    "text": transcript.text_content,
+                    "segments": transcript.speaker_segments,
+                    "language": result.get("language")
+                }).encode(),
+                ttl=86400 # 24h cache for SOTA UX
+            )
+            logger.info(f"🌐 Edge Cache synchronized for STT:{audio_hash}")
+        except Exception as cache_err:
+            logger.warning(f"⚠️ Edge synchronization failed: {cache_err}")
+
         db.add(transcript)
         db.commit()
         logger.info(f"✅ Transcription complete for {audio_path}")
@@ -66,11 +93,11 @@ def transcribe_file_path(file_path: str, language: str = None, output_format: st
     Generic task to transcribe a file path directly (for Batch Service)
     """
     try:
-        stt_service = get_stt_service()
-        result = stt_service.transcribe(
+        cascade = get_stt_cascade()
+        result = asyncio.run(cascade.transcribe_cascade(
             audio_path=file_path,
             language=language
-        )
+        ))
 
         return {
             "text": result.get("text"),
@@ -105,6 +132,23 @@ def process_diarization_task(audio_path: str, user_id: str = None, num_speakers:
                 "is_diarized": True
             }
         )
+
+        # Expert: Sync Diarization to Edge Cache
+        try:
+            from app.services.cache_service import get_cache_service
+            cache_service = get_cache_service()
+            audio_hash = hashlib.md5(audio_path.encode()).hexdigest()
+            cache_service.set(
+                f"stt:diarize:{audio_hash}", 
+                json.dumps({
+                    "text": transcript.text_content,
+                    "segments": transcript.speaker_segments,
+                    "language": result.get("language")
+                }).encode(),
+                ttl=86400
+            )
+        except Exception as cache_err:
+            logger.warning(f"⚠️ Diarization Edge sync failed: {cache_err}")
         db.add(transcript)
         db.commit()
         logger.info(f"✅ Diarization complete for {audio_path}")

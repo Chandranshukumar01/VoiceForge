@@ -69,7 +69,7 @@ jobs:
         working-directory: ./backend
         run: |
           pip install pip-audit
-          pip-audit --desc on || true  # Don't block CI, report only
+          pip-audit --strict --desc on
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v5

@@ -14,7 +14,8 @@ import json
 import re
 import numpy as np
 import soundfile as sf
-from typing import Dict, Any
+import torch
+from typing import Dict, Any, Optional, AsyncGenerator
 from app.core.config import get_settings
 from app.core.adaptive import get_adaptive_manager
 
@@ -41,6 +42,7 @@ class TTSService:
 
         # Check tier configuration
         self.tier_config = get_current_config()
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self._pipeline = None
         self._initialized = True
 
@@ -55,12 +57,33 @@ class TTSService:
 
     def _load_kokoro(self):
         if self._pipeline is None:
+            # SOTA Expert Optimization: Favor Kokoro-ONNX on CPU for sub-100ms latency
+            # Favor PyTorch on GPU for native performance
+            if self.device == "cpu":
+                try:
+                    from kokoro_onnx import Kokoro
+                    import requests
+                    
+                    # Expert: check if model exists, if not download a lightweight INT8 version
+                    model_path = "kokoro-v0.19.onnx"
+                    voices_path = "voices.json"
+                    
+                    if not os.path.exists(model_path):
+                        logger.warning(f"⚠️ Kokoro ONNX model missing, using PyTorch fallback...")
+                    else:
+                        self._onnx_model = Kokoro(model_path, voices_path)
+                        self._pipeline = "onnx"
+                        logger.info("✅ Kokoro ONNX (INT8) loaded for CPU synthesis")
+                        return
+                except Exception as e:
+                    logger.warning(f"⚠️ Failed to load Kokoro-ONNX: {e}. Falling back to PyTorch...")
+
             try:
                 from kokoro import KPipeline
                 self._pipeline = KPipeline(lang_code='a')
-                logger.info("✅ Kokoro TTS loaded")
+                logger.info("✅ Kokoro TTS (PyTorch) loaded")
             except Exception as e:
-                logger.error(f"Failed to load Kokoro TTS: {e}")
+                logger.error(f"❌ Failed to load Kokoro TTS: {e}")
                 self._pipeline = False # Mark as failed
 
     def _load_lexicon(self) -> Dict[str, str]:
@@ -134,10 +157,12 @@ class TTSService:
             voice = voice or request_or_text.voice or "af_bella"
             speed = getattr(request_or_text, "speaking_rate", speed)
             lang = getattr(request_or_text, "language", "en-US")
+            use_ssd = getattr(request_or_text, "use_ssd", False)
         else:
             text = request_or_text
             voice = voice or "af_bella"
             lang = "en-US"
+            use_ssd = False
 
         # Apply Pronunciation Lexicon
         text = self._apply_lexicon(text)
@@ -147,14 +172,31 @@ class TTSService:
             # Use Kokoro
             self._load_kokoro()
             if self._pipeline:
-                generator = self._pipeline(text, voice=voice, speed=speed)
-                all_audio = [audio for _, _, audio in generator]
-                full_audio = np.concatenate(all_audio)
+                if use_ssd and self._pipeline != "onnx":
+                    from app.services.speculative_tts import get_speculative_tts
+                    spec_service = get_speculative_tts()
+                    audio_bytes_list = []
+                    async for chunk in spec_service.synthesize_speculative(text, voice, gamma=5):
+                        audio_bytes_list.append(chunk)
+                    audio_bytes = b"".join(audio_bytes_list)
+                    encoding = "WAV"
+                elif self._pipeline == "onnx":
+                    # Expert: Kokoro-ONNX synthesis
+                    samples, sample_rate = self._onnx_model.create(text, voice=voice, speed=speed)
+                    
+                    buffer = io.BytesIO()
+                    sf.write(buffer, samples, sample_rate, format='WAV')
+                    audio_bytes = buffer.getvalue()
+                    encoding = "WAV"
+                else:
+                    generator = self._pipeline(text, voice=voice, speed=speed)
+                    all_audio = [audio for _, _, audio in generator]
+                    full_audio = np.concatenate(all_audio)
 
-                buffer = io.BytesIO()
-                sf.write(buffer, full_audio, 24000, format='WAV')
-                audio_bytes = buffer.getvalue()
-                encoding = "WAV"
+                    buffer = io.BytesIO()
+                    sf.write(buffer, full_audio, 24000, format='WAV')
+                    audio_bytes = buffer.getvalue()
+                    encoding = "WAV"
             else:
                 # Fallback to EdgeTTS Bella if Kokoro fails
                 return await self._synthesize_edge(text, "en-US-AvaNeural", speed)
@@ -172,6 +214,58 @@ class TTSService:
             "duration": len(audio_bytes) / (24000 * 2),  # 24kHz 16-bit mono = 48000 bytes/sec
             "processing_time": time.time() - start_time
         }
+
+    async def synthesize_stream(self, request_or_text: Any, voice: str = None, speed: float = 1.0) -> AsyncGenerator[bytes, None]:
+        """Stream audio chunks for low-latency playback"""
+        # Parse inputs
+        if hasattr(request_or_text, "text"):
+            text = request_or_text.text
+            voice = voice or request_or_text.voice or "af_bella"
+            speed = getattr(request_or_text, "speaking_rate", speed)
+            use_ssd = getattr(request_or_text, "use_ssd", False)
+        else:
+            text = request_or_text
+            voice = voice or "af_bella"
+            use_ssd = False
+
+        text = self._apply_lexicon(text)
+
+        if use_ssd and self._pipeline != "onnx":
+            from app.services.speculative_tts import get_speculative_tts
+            spec_service = get_speculative_tts()
+            async for chunk in spec_service.synthesize_speculative(text, voice):
+                yield chunk
+            return
+
+        if voice.startswith("af_") or voice.startswith("am_"):
+            self._load_kokoro()
+            if self._pipeline == "onnx":
+                # Expert: Kokoro-ONNX Streaming
+                for samples, sample_rate in self._onnx_model.create_stream(text, voice=voice, speed=speed):
+                    buffer = io.BytesIO()
+                    sf.write(buffer, samples, sample_rate, format='WAV')
+                    yield buffer.getvalue()
+            elif self._pipeline:
+                generator = self._pipeline(text, voice=voice, speed=speed)
+                for _, _, audio in generator:
+                    buffer = io.BytesIO()
+                    sf.write(buffer, audio, 24000, format='WAV')
+                    yield buffer.getvalue()
+            else:
+                async for chunk in self._synthesize_edge_stream(text, "en-US-AvaNeural", speed):
+                    yield chunk
+        else:
+            async for chunk in self._synthesize_edge_stream(text, voice, speed):
+                yield chunk
+
+    async def _synthesize_edge_stream(self, text: str, voice: str, speed: float) -> AsyncGenerator[bytes, None]:
+        import edge_tts
+        diff = speed - 1
+        rate_str = f"+{int(diff * 100)}%" if diff >= 0 else f"{int(diff * 100)}%"
+        communicate = edge_tts.Communicate(text, voice, rate=rate_str)
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                yield chunk["data"]
 
     async def _synthesize_edge(self, text: str, voice: str, speed: float) -> Dict[str, Any]:
         import edge_tts

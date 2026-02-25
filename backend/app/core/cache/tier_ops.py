@@ -44,32 +44,35 @@ class TierOperations:
         return entry
     
     async def promote_to_l2(self, model_id: str, model: nn.Module) -> None:
-        """Promote model to L2 (memory-mapped)"""
-        import os
-        mmap_path = f"{self._mmap_dir}/{model_id}.gguf"
+        """Promote model to L2 (memory-mapped) using Safetensors"""
+        from safetensors.torch import save_file
+        mmap_path = f"{self._mmap_dir}/{model_id}.safetensors"
         
-        # Save model state for mmap
+        # Expert: Direct save to safetensors for zero-copy header parsing
         state_dict = model.state_dict()
-        torch.save(state_dict, mmap_path)
+        save_file(state_dict, mmap_path)
         
         # Create mmap handle
-        with open(mmap_path, 'rb') as f:
-            mmapped = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
-            self._l2_handles[model_id] = mmapped
+        # Note: In Safetensors, we don't need a persistent mmap handle in Python 
+        # as load_file is naturally lazy-mapped when accessed via mmap
+        self._l2_handles[model_id] = mmap_path
     
     async def store_on_disk(self, model_id: str, model: nn.Module) -> None:
-        """Store model on disk for L4 caching"""
-        import os
-        disk_path = f"{self._cache_dir}/{model_id}.pt"
-        torch.save(model.state_dict(), disk_path)
+        """Store model on disk for L4 caching using Safetensors"""
+        from safetensors.torch import save_file
+        disk_path = f"{self._cache_dir}/{model_id}.safetensors"
+        save_file(model.state_dict(), disk_path)
         self._disk_cache[model_id] = disk_path
     
     async def store_in_valkey(self, model_id: str, model: nn.Module, ttl: int = 3600) -> None:
-        """Store model in Valkey (L3)"""
+        """Store model in Valkey (L3) with optimal serialization"""
         if not self.valkey:
             return
         
-        serialized = pickle.dumps(model.state_dict())
+        # Expert: Use pickle for state_dict blobs in L3 (Valkey)
+        # We can also use safetensors save_to_bytes
+        from safetensors.torch import save_to_bytes
+        serialized = save_to_bytes(model.state_dict())
         await self.valkey.set(f"model:{model_id}", serialized, ex=ttl)
     
     async def get_from_valkey(self, model_id: str) -> Optional[bytes]:
@@ -78,32 +81,33 @@ class TierOperations:
             return None
         return await self.valkey.get(f"model:{model_id}")
     
-    def load_from_disk_mmap(self, model_id: str) -> Optional[nn.Module]:
-        """Load from disk using mmap for zero-copy access"""
+    def load_from_disk_mmap(self, model_id: str) -> Optional[Dict[str, torch.Tensor]]:
+        """Load from disk using mmap for zero-copy access (Safetensors)"""
+        from safetensors.torch import load_file
         disk_path = self._disk_cache.get(model_id)
-        if not disk_path:
+        if not disk_path or not os.path.exists(disk_path):
             return None
         
         try:
-            with open(disk_path, 'rb') as f:
-                mmapped = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
-                model_data = torch.load(mmapped, map_location='cpu')
-                return model_data
+            # Expert: load_file with device="cpu" leverages mmap under the hood
+            return load_file(disk_path, device="cpu")
         except Exception as e:
-            print(f"Failed to load from disk: {e}")
+            logging.getLogger(__name__).error(f"❌ Failed to load Safetensor from disk: {e}")
             return None
     
-    def load_from_mmap(self, model_id: str, l1_cache: dict) -> Optional[nn.Module]:
-        """Load model from memory-mapped file"""
-        # Return cached model from L1 if available
+    def load_from_mmap(self, model_id: str, l1_cache: dict) -> Optional[Dict[str, torch.Tensor]]:
+        """Load model from memory-mapped file (Safetensors)"""
+        from safetensors.torch import load_file
         if model_id in l1_cache:
             return l1_cache[model_id].data
         
-        mmap_path = f"{self._mmap_dir}/{model_id}.gguf"
+        mmap_path = f"{self._mmap_dir}/{model_id}.safetensors"
         try:
-            state_dict = torch.load(mmap_path, map_location='cpu')
-            return state_dict
-        except (FileNotFoundError, OSError):
+            if os.path.exists(mmap_path):
+                return load_file(mmap_path, device="cpu")
+            return None
+        except (FileNotFoundError, OSError) as e:
+            logging.getLogger(__name__).warning(f"⚠️ Mmap load failed: {e}")
             return None
     
     async def _evict_oldest_l1(self, l1_cache: dict) -> None:

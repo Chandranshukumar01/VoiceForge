@@ -37,13 +37,14 @@ class MultiTierCacheManager:
         self._misses = {tier: 0 for tier in CacheTier}
         self._predictive_enabled = True
         
-        # Model relationship graph for predictive loading
+        # Model relationship graph for predictive loading (SOTA)
         self._relationships = {
             "whisper-tiny": ["whisper-base", "whisper-small"],
             "whisper-base": ["whisper-small", "whisper-medium"],
             "whisper-small": ["whisper-medium", "whisper-large-v3"],
+            "whisper-large-v3-turbo": ["convnext-tiny", "mediapipe-face"],
+            "convnext-tiny": ["convnext-small", "mediapipe-hands"],
             "kokoro-22M": ["kokoro-82M"],
-            "convnext-tiny": ["convnext-small"],
         }
     
     async def get_model(self, model_id: str) -> Optional[nn.Module]:
@@ -141,6 +142,19 @@ class MultiTierCacheManager:
             "memory_usage_mb": total_bytes / (1024 * 1024),
         }
     
+    async def cleanup_l1(self):
+        """Specifically clear L1 cache to relieve memory pressure"""
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.warning("🚨 Triggering L1 Cache Eviction due to system pressure")
+        keys = list(self._l1.keys())
+        for key in keys:
+            # We don't delete from L2/L4, just free up L1 RAM
+            del self._l1[key]
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"💾 L1 Cache cleared. {len(keys)} models evicted from RAM.")
+
     def cleanup(self):
         """Cleanup all resources"""
         self._tier_ops.cleanup()
